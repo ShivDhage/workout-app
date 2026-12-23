@@ -35,7 +35,10 @@ export function Overlays({ children }: { children: ReactNode }) {
         <TopLayer>
           <View
             accessibilityLiveRegion="polite"
-            style={[styles.toast, { bottom: insets.bottom + 64, backgroundColor: colors.control }]}>
+            style={[
+              styles.toast,
+              { bottom: insets.bottom + 64, backgroundColor: colors.control, borderColor: colors.border },
+            ]}>
             <Text style={{ flex: 1 }}>{toast.message}</Text>
             {toast.undo && (
               <Pressable
@@ -81,7 +84,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 16,
     right: 16,
-    borderRadius: 14,
+    maxWidth: 608,
+    marginHorizontal: 'auto',
+    borderRadius: 26,
+    borderWidth: 1,
+    boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
     paddingLeft: 16,
     paddingRight: 6,
     flexDirection: 'row',
@@ -91,5 +98,5 @@ const styles = StyleSheet.create({
   },
   undo: { minHeight: TOUCH, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: '#00000080' },
-  sheet: { padding: 12, gap: 8, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  sheet: { padding: 16, gap: 8, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
 });

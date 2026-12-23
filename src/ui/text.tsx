@@ -4,6 +4,8 @@ import { FONTS, useTheme } from './theme';
 
 const VARIANTS = {
   title: { fontFamily: FONTS.display, fontSize: 40, lineHeight: 44 },
+  display: { fontFamily: FONTS.display, fontSize: 48, lineHeight: 50 },
+  eyebrow: { fontFamily: FONTS.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase' },
   heading: { fontFamily: FONTS.display, fontSize: 26, lineHeight: 30 },
   number: { fontFamily: FONTS.display, fontSize: 24, lineHeight: 28 },
   name: { fontFamily: FONTS.semibold, fontSize: 17, lineHeight: 22 },

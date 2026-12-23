@@ -1,8 +1,8 @@
 import { View } from 'react-native';
-import Body from 'react-native-body-highlighter';
 
 import { bodyMap, muscleNames } from '@/domain/muscles';
 import type { Muscle } from '@/domain/types';
+import { BodyFigure } from '@/platform/body-figure';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
@@ -29,14 +29,12 @@ export function MuscleMap({ primary, secondary }: { primary: Muscle[]; secondary
       style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
       <View style={{ flexDirection: 'row' }}>
         {(['front', 'back'] as const).map((side) => (
-          <Body
+          <BodyFigure
             key={side}
             side={side}
             data={data}
-            scale={0.45}
             colors={[colors.alsoWorking, colors.accent]}
-            defaultFill={colors.body}
-            border="none"
+            fill={colors.body}
           />
         ))}
       </View>

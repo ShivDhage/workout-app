@@ -23,11 +23,12 @@ import { confirm } from '@/platform/confirm';
 import { useExercises, useSettings } from '@/state/data';
 import { useActiveSession, useLastSets, useNow, useSessionActions } from '@/state/session';
 import { Collapsible } from '@/ui/collapsible';
-import { Button, CommitField, Panel, Screen } from '@/ui/controls';
-import { Icon } from '@/ui/icon';
+import { Button, CommitField, IconButton, Panel, Screen } from '@/ui/controls';
+import { Icon, type IconName } from '@/ui/icon';
+import { Press } from '@/ui/press';
 import { useToast } from '@/ui/overlays';
 import { Text } from '@/ui/text';
-import { TOUCH } from '@/ui/theme';
+import { TOUCH, useTheme } from '@/ui/theme';
 
 function Group({ items, ...rest }: { items: SessionExercise[] } & Omit<RowProps, 'item' | 'first' | 'last'>) {
   return (
@@ -55,6 +56,7 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
   const toast = useToast();
   const settings = useSettings();
   const actions = useSessionActions();
+  const { colors } = useTheme();
   const colours = useGroupColours(item.group.kind, item.group.colourIndex);
   const [tips, setTips] = useState(false);
   const exercise = exercises.get(item.exerciseId);
@@ -84,7 +86,7 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
               {session.currentId === item.id && !complete && !skipped ? `Up next · ${detail}` : detail}
             </Text>
           </View>
-          <Icon name={open ? 'up' : 'down'} color="#8E8B9A" />
+          <Icon name={open ? 'up' : 'down'} color={colors.quiet} size={18} />
         </Pressable>
         <Pressable
           accessibilityRole="checkbox"
@@ -105,20 +107,23 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
             actions={rows}
           />
           <View style={styles.buttons}>
-            <Button
+            <Action
+              icon="plus"
               label="Add set"
               onPress={() => {
                 const lastSet = item.sets[item.sets.length - 1];
                 if (lastSet) rows.duplicate(lastSet);
               }}
             />
-            <Button
+            <Action
+              icon="swap"
               label="Swap"
               onPress={() =>
                 router.push({ pathname: '/pick-exercise', params: { sessionId: session.id, swap: item.id } })
               }
             />
-            <Button
+            <Action
+              icon="skip"
               label={skipped ? 'Unskip' : 'Skip'}
               onPress={() =>
                 update((s) => ({
@@ -129,7 +134,7 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
                 }))
               }
             />
-            <Button label={tips ? 'Hide tips' : 'Form tips'} onPress={() => setTips(!tips)} />
+            <Action icon="info" label={tips ? 'Hide tips' : 'Form tips'} onPress={() => setTips(!tips)} />
           </View>
           {tips && <ExerciseDetail exercise={exercise} />}
           <CommitField
@@ -144,10 +149,21 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
   );
 }
 
+function Action({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Press accessibilityRole="button" onPress={onPress} style={[styles.action, { backgroundColor: colors.control }]}>
+      <Icon name={icon} color={colors.text} size={20} />
+      <Text variant="small">{label}</Text>
+    </Press>
+  );
+}
+
 export default function SessionScreen() {
   useScreenAwake();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const session = useActiveSession();
   const exercises = useExercises();
   const previous = useLastSets(session?.exercises.map((e) => e.exerciseId) ?? []);
@@ -180,6 +196,7 @@ export default function SessionScreen() {
   }
   const done = session.exercises.filter((e) => e.status === 'done').length;
   const ticked = session.exercises.reduce((n, e) => n + doneSets(e), 0);
+  const total = session.exercises.reduce((n, e) => n + (e.status === 'skipped' ? doneSets(e) : e.sets.length), 0);
 
   const discard = () =>
     confirm('Discard this workout?', 'The sets you logged will not be saved to history.', 'Discard', async () => {
@@ -193,27 +210,35 @@ export default function SessionScreen() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <Screen contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 130 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Minimise workout"
-            onPress={() => router.back()}
-            style={styles.check}>
-            <Icon name="down" color="#8E8B9A" />
-          </Pressable>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={[styles.top, { paddingTop: insets.top + 8, borderBottomColor: colors.border }]}>
+        <View style={styles.topRow}>
+          <IconButton kind="filled" icon="down" label="Minimise workout" onPress={() => router.back()} />
           <View style={{ flex: 1 }}>
-            <Text variant="title" accessibilityRole="header">
+            <Text variant="heading" accessibilityRole="header" numberOfLines={1}>
               {session.name}
             </Text>
-            <Text quiet>
+            <Text variant="small" quiet>
               {formatClock((now - new Date(session.startedAt).getTime()) / 1000)} elapsed · {done} of{' '}
               {session.exercises.length} done
             </Text>
           </View>
-          <Button kind="primary" label="Finish" onPress={finish} />
+          <Press
+            accessibilityRole="button"
+            onPress={finish}
+            style={[styles.finish, { backgroundColor: colors.accent }]}>
+            <Text variant="label" color="#FFFFFF">
+              Finish
+            </Text>
+          </Press>
         </View>
+        <View aria-hidden style={[styles.progress, { backgroundColor: colors.control }]}>
+          <View
+            style={[styles.fill, { width: `${total ? (ticked / total) * 100 : 0}%`, backgroundColor: colors.accent }]}
+          />
+        </View>
+      </View>
+      <Screen contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>
         {groups.map((items) => (
           <Group
             key={items[0].id}
@@ -237,10 +262,11 @@ export default function SessionScreen() {
           onCommit={(note) => actions.update(session.id, (s) => ({ ...s, note: note.trim() }))}
         />
         <Button
+          icon="share"
           label="Share today's card"
           onPress={() => router.push({ pathname: '/story', params: { sessionId: session.id } })}
         />
-        <Button kind="danger" label="Discard workout" onPress={discard} />
+        <Button kind="danger" icon="trash" label="Discard workout" onPress={discard} />
       </Screen>
       <RestBar session={session} update={(change) => actions.update(session.id, change)} bottom={insets.bottom + 8} />
     </View>
@@ -249,7 +275,13 @@ export default function SessionScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: TOUCH },
+  name: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: TOUCH + 4 },
   check: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  buttons: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  top: { paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: 608, alignSelf: 'center' },
+  finish: { minHeight: TOUCH, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  progress: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
 });

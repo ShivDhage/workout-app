@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/ui/icon';
 import { useTheme } from '@/ui/theme';
 
-export const ICON_SIZE = 40;
+export const ICON_SIZE = 42;
 const ROW_PADDING = 8;
 const CENTRE = ROW_PADDING + ICON_SIZE / 2;
 

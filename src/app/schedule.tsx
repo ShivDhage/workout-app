@@ -7,7 +7,20 @@ import { useSetSetting, useSettings, useWorkouts } from '@/state/data';
 import { newScheduleId, useSchedule, useScheduleChange } from '@/state/schedule';
 import { useQuery } from '@/state/store';
 import { readSettings } from '@/db/settings';
-import { Button, Chip, Choice, Panel, Screen, Stepper, styles } from '@/ui/controls';
+import {
+  Button,
+  Chip,
+  Empty,
+  IconButton,
+  ListGroup,
+  Panel,
+  Screen,
+  SectionTitle,
+  Segmented,
+  Stepper,
+  styles,
+  SwitchRow,
+} from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function ScheduleScreen() {
@@ -73,69 +86,83 @@ export default function ScheduleScreen() {
 
   return (
     <Screen>
-      <Text variant="heading">Every week</Text>
-      {live.length === 0 && <Text quiet>Build a workout first.</Text>}
-      {days.map((day) => (
-        <Panel key={day}>
-          <Text variant="name">{WEEKDAYS[day]}</Text>
-          <View style={styles.wrap}>
-            {live.map((w) => (
-              <Chip
-                key={w.id}
-                label={w.name}
-                selected={weekdayWorkouts(schedule.rules, day, today).includes(w.id)}
-                onPress={() => toggle(day, w.id)}
-              />
-            ))}
+      {live.length === 0 && <Empty icon="dumbbell" title="No workouts yet" text="Build a workout first." />}
+      <SectionTitle title="Every week" />
+      <ListGroup>
+        {days.map((day) => (
+          <View key={day} style={{ padding: 14, gap: 10 }}>
+            <Text variant="name">{WEEKDAYS[day]}</Text>
+            <View style={styles.wrap}>
+              {live.map((w) => (
+                <Chip
+                  key={w.id}
+                  label={w.name}
+                  selected={weekdayWorkouts(schedule.rules, day, today).includes(w.id)}
+                  onPress={() => toggle(day, w.id)}
+                />
+              ))}
+              {live.length === 0 && <Text quiet>Rest</Text>}
+            </View>
           </View>
-        </Panel>
-      ))}
+        ))}
+      </ListGroup>
 
-      <Text variant="heading">This week only</Text>
-      <Text quiet>Move, skip or add a workout without changing the repeating plan.</Text>
-      {week.map((date) => (
-        <Panel key={date}>
-          <Text variant="name">{formatDate(date)}</Text>
-          {plannedOn(date, schedule).map((id) => (
-            <Button key={id} label={`${name(id)} · Change`} onPress={() => dayMenu(date, id)} />
-          ))}
-          <Button
-            icon="plus"
-            label="Add"
-            disabled={live.length === 0}
-            onPress={() =>
-              showMenu(
-                `Add on ${formatDate(date)}`,
-                live.map((w) => ({
-                  label: w.name,
-                  onPress: () =>
-                    change(
-                      schedule,
-                      { ...schedule, overrides: addToDay(schedule.overrides, date, w.id, newScheduleId) },
-                      `Added ${w.name}`,
-                    ),
-                })),
-              )
-            }
-          />
-        </Panel>
-      ))}
+      <SectionTitle title="This week only" note="Move, skip or add a workout without changing the repeating plan." />
+      <ListGroup>
+        {week.map((date) => (
+          <View
+            key={date}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, paddingLeft: 14 }}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text variant="name">{formatDate(date)}</Text>
+              {plannedOn(date, schedule).length === 0 && (
+                <Text variant="small" quiet>
+                  Rest
+                </Text>
+              )}
+              {plannedOn(date, schedule).map((id) => (
+                <Button key={id} icon="edit" label={`${name(id)} · Change`} onPress={() => dayMenu(date, id)} />
+              ))}
+            </View>
+            <IconButton
+              kind="filled"
+              icon="plus"
+              label={`Add on ${formatDate(date)}`}
+              disabled={live.length === 0}
+              onPress={() =>
+                showMenu(
+                  `Add on ${formatDate(date)}`,
+                  live.map((w) => ({
+                    label: w.name,
+                    onPress: () =>
+                      change(
+                        schedule,
+                        { ...schedule, overrides: addToDay(schedule.overrides, date, w.id, newScheduleId) },
+                        `Added ${w.name}`,
+                      ),
+                  })),
+                )
+              }
+            />
+          </View>
+        ))}
+      </ListGroup>
 
+      <SectionTitle title="Options" />
       <Panel>
-        <Choice
+        <Segmented
           label="Week starts on"
           options={['monday', 'sunday'] as const}
           value={settings.weekStartsOn === 1 ? 'monday' : 'sunday'}
-          onChange={(v) => v && setSetting('week_starts_on', v === 'monday' ? '1' : '0')}
+          onChange={(v) => setSetting('week_starts_on', v === 'monday' ? '1' : '0')}
         />
-        <Choice
+        <SwitchRow
           label="Reminder on training days"
-          options={['off', 'on'] as const}
-          value={reminderOn ? 'on' : 'off'}
-          onChange={(v) => (v === 'on' ? setReminder(hour, minute) : setSetting('reminder_time', ''))}
+          value={reminderOn}
+          onChange={(on) => (on ? setReminder(hour, minute) : setSetting('reminder_time', ''))}
         />
         {reminderOn && (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
             <Stepper
               label="hour"
               value={hour}

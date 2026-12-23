@@ -12,8 +12,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#111015",
-        "foregroundImage": "./assets/images/icon.png"
+        "backgroundColor": "#B21E55",
+        "backgroundImage": "./assets/images/adaptive-background.png",
+        "foregroundImage": "./assets/images/adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.shivdhage.workout"

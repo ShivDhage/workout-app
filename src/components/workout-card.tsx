@@ -7,7 +7,7 @@ import { Collapsible } from '@/ui/collapsible';
 import { Panel } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
-import { TOUCH } from '@/ui/theme';
+import { TOUCH, useTheme } from '@/ui/theme';
 
 import { ExerciseDetail } from './exercise-detail';
 import { RailRow, useGroupColours } from './group-rail';
@@ -23,6 +23,7 @@ function Group({
   openId: string | null;
   onToggle: (id: string) => void;
 }) {
+  const { colors } = useTheme();
   const colours = useGroupColours(group.kind, group.colourIndex);
   const soloWarmup = group.kind === 'warmup' && group.exercises.length === 1;
   return (
@@ -47,7 +48,7 @@ function Group({
                   {detail}
                 </Text>
               </View>
-              <Icon name={open ? 'up' : 'down'} color="#8E8B9A" />
+              <Icon name={open ? 'up' : 'down'} color={colors.quiet} size={18} />
             </Pressable>
             <Collapsible open={open}>
               {exercise && (
@@ -83,5 +84,5 @@ export function WorkoutRail({ workout, exercises }: { workout: Workout; exercise
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: TOUCH },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: TOUCH + 4 },
 });

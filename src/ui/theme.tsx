@@ -4,8 +4,10 @@ import { Appearance, Platform, useColorScheme } from 'react-native';
 export const PALETTES = {
   dark: {
     background: '#111015',
-    panel: '#1E1C24',
-    control: '#2C2A35',
+    panel: '#1C1A22',
+    control: '#2A2833',
+    border: '#FFFFFF12',
+    danger: '#FF6B8B',
     text: '#F4F3F7',
     quiet: '#A9A6B5',
     accent: '#C2255C',
@@ -21,7 +23,9 @@ export const PALETTES = {
   light: {
     background: '#F0EFF4',
     panel: '#FFFFFF',
-    control: '#F0EFF4',
+    control: '#EBE9F1',
+    border: '#1B1A2014',
+    danger: '#B4123F',
     text: '#1B1A20',
     quiet: '#6D6B78',
     accent: '#C2255C',
@@ -67,3 +71,4 @@ export const FONTS = {
 } as const;
 
 export const TOUCH = 48;
+export const RADIUS = { panel: 22, button: 16, inner: 12 } as const;

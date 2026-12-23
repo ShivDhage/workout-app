@@ -10,7 +10,7 @@ import type { Workout } from '@/domain/types';
 import { useWorkouts } from '@/state/data';
 import { readPrefs } from '@/state/session';
 import { useStore } from '@/state/store';
-import { Button, Field, Screen } from '@/ui/controls';
+import { Field, ListGroup, ListRow, Screen, SectionTitle } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function AddPastScreen() {
@@ -61,12 +61,16 @@ export default function AddPastScreen() {
       <Field label="Date (year-month-day)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
       <Field label="Start time (24 hour)" value={time} onChangeText={setTime} keyboardType="numbers-and-punctuation" />
       {!valid && <Text quiet>Enter a date and time that have already happened.</Text>}
-      <Text variant="heading">Which workout?</Text>
-      {workouts
-        ?.filter((w) => w.groups.length > 0)
-        .map((w) => (
-          <Button key={w.id} label={w.name} disabled={!valid} onPress={() => add(w)} />
-        ))}
+      <SectionTitle title="Which workout?" />
+      {valid && workouts?.some((w) => w.groups.length > 0) && (
+        <ListGroup>
+          {workouts
+            .filter((w) => w.groups.length > 0)
+            .map((w) => (
+              <ListRow key={w.id} icon="dumbbell" title={w.name} detail={w.focus} onPress={() => add(w)} />
+            ))}
+        </ListGroup>
+      )}
       {workouts && !workouts.some((w) => w.groups.length > 0) && <Text quiet>Build a workout first.</Text>}
     </Screen>
   );

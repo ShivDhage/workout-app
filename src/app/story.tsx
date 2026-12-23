@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { PixelRatio, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BACKGROUNDS, StoryCanvas, StoryCard } from '@/components/story-canvas';
 import { readSettings } from '@/db/settings';
@@ -12,8 +12,11 @@ import { capture, instagramAvailable, saveImages, shareImage, shareToInstagram }
 import { useExercises, usePatchSetting, useSetSetting, useWorkouts } from '@/state/data';
 import { useSession } from '@/state/session';
 import { useQuery } from '@/state/store';
-import { Button, Choice, CommitField, Panel, Screen, Stepper } from '@/ui/controls';
+import { Button, CommitField, Panel, Screen, Segmented, Stepper, SwitchRow } from '@/ui/controls';
+import { Icon } from '@/ui/icon';
+import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
+import { useTheme } from '@/ui/theme';
 
 type Options = {
   format: 'full' | 'card';
@@ -45,6 +48,7 @@ export default function StoryScreen() {
   const setSetting = useSetSetting();
   const patchSetting = usePatchSetting();
   const { width } = useWindowDimensions();
+  const { colors } = useTheme();
   const shots = useRef<(ComponentRef<typeof View> | null)[]>([]);
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -158,20 +162,22 @@ export default function StoryScreen() {
         ))}
       </View>
       <Screen>
-        <View style={{ alignSelf: 'center', borderRadius: 16, overflow: 'hidden' }}>
-          {canvas(current, previewScale)}
+        {/* A dark stage, so the image reads as the thing you are about to post. */}
+        <View style={[stage.box, { backgroundColor: colors.panel, borderColor: colors.border }]}>
+          <View style={{ borderRadius: 16, overflow: 'hidden' }}>{canvas(current, previewScale)}</View>
         </View>
         {pages.length > 1 && (
-          <Choice
+          <Segmented
             label="Image"
             options={pages.map((_, i) => String(i + 1))}
             value={String(current + 1)}
-            onChange={(v) => v && setPage(Number(v) - 1)}
+            onChange={(v) => setPage(Number(v) - 1)}
           />
         )}
         {instagram && (
           <Button
             kind="primary"
+            icon="share"
             label="Instagram story"
             disabled={busy || !ready}
             onPress={() =>
@@ -182,108 +188,127 @@ export default function StoryScreen() {
             }
           />
         )}
-        <Button
-          kind={instagram ? 'secondary' : 'primary'}
-          label={pages.length > 1 ? `Save ${pages.length} images` : 'Save image'}
-          disabled={busy || !ready}
-          onPress={() =>
-            run(async () => {
-              const uris: string[] = [];
-              for (let i = 0; i < pages.length; i++) uris.push(await exportPage(i));
-              await saveImages(uris);
-              return 'Saved to Photos.';
-            })
-          }
-        />
-        <Button
-          label="More"
-          disabled={busy || !ready}
-          onPress={() =>
-            run(async () => {
-              await shareImage(await exportPage(current));
-              return '';
-            })
-          }
-        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button
+            grow
+            kind={instagram ? 'secondary' : 'primary'}
+            icon="download"
+            label={pages.length > 1 ? `Save ${pages.length} images` : 'Save image'}
+            disabled={busy || !ready}
+            onPress={() =>
+              run(async () => {
+                const uris: string[] = [];
+                for (let i = 0; i < pages.length; i++) uris.push(await exportPage(i));
+                await saveImages(uris);
+                return 'Saved to Photos.';
+              })
+            }
+          />
+          <Button
+            icon="more"
+            label="More"
+            disabled={busy || !ready}
+            onPress={() =>
+              run(async () => {
+                await shareImage(await exportPage(current));
+                return '';
+              })
+            }
+          />
+        </View>
         {message !== '' && <Text accessibilityLiveRegion="polite">{message}</Text>}
 
         <Panel>
-          <Choice
+          <Segmented
             label="Format"
             options={['full', 'card'] as const}
             names={{ full: 'Full story', card: 'Card only (sticker)' }}
             value={options.format}
-            onChange={(format) => format && set({ format })}
+            onChange={(format) => set({ format })}
           />
           {!card && (
             <>
-              <Choice
-                label="Background"
-                options={[...BACKGROUNDS.map((b) => b.name), 'My photo']}
-                value={options.usePhoto ? 'My photo' : BACKGROUNDS[options.background]?.name}
-                onChange={(v) => {
-                  if (v === 'My photo') return raw.story_photo ? set({ usePhoto: true }) : pickPhoto();
-                  set({
-                    usePhoto: false,
-                    background: Math.max(
-                      0,
-                      BACKGROUNDS.findIndex((b) => b.name === v),
-                    ),
-                  });
-                }}
-              />
+              <Text variant="label" quiet>
+                Background
+              </Text>
+              <View style={stage.swatches}>
+                {BACKGROUNDS.map((b, i) => {
+                  const picked = !options.usePhoto && options.background === i;
+                  return (
+                    <Press
+                      key={b.name}
+                      accessibilityRole="button"
+                      accessibilityLabel={b.name}
+                      accessibilityState={{ selected: picked }}
+                      onPress={() => set({ usePhoto: false, background: i })}
+                      style={[stage.ring, picked && { borderColor: colors.text }]}>
+                      <View style={[stage.swatch, { backgroundColor: b.from }]}>
+                        <View style={[stage.glow, { backgroundColor: b.glow }]} />
+                      </View>
+                    </Press>
+                  );
+                })}
+                <Press
+                  accessibilityRole="button"
+                  accessibilityLabel="My photo"
+                  accessibilityState={{ selected: options.usePhoto }}
+                  onPress={() => (raw.story_photo ? set({ usePhoto: true }) : pickPhoto())}
+                  style={[stage.ring, options.usePhoto && { borderColor: colors.text }]}>
+                  <View style={[stage.swatch, stage.photo, { backgroundColor: colors.control }]}>
+                    <Icon name="image" color={colors.text} size={20} />
+                  </View>
+                </Press>
+              </View>
               {options.usePhoto && (
                 <>
-                  <Button label="Choose another photo" onPress={pickPhoto} />
-                  <Text variant="label" quiet>
-                    Dimming
-                  </Text>
-                  <Stepper
-                    label="dimming"
-                    value={Math.round(options.dim * 100)}
-                    display={`${Math.round(options.dim * 100)}%`}
-                    step={10}
-                    max={80}
-                    onChange={(v) => set({ dim: v / 100 })}
-                  />
+                  <Button icon="image" label="Choose another photo" onPress={pickPhoto} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Text variant="name" style={{ flex: 1 }}>
+                      Dimming
+                    </Text>
+                    <Stepper
+                      label="dimming"
+                      value={Math.round(options.dim * 100)}
+                      display={`${Math.round(options.dim * 100)}%`}
+                      step={10}
+                      max={80}
+                      onChange={(v) => set({ dim: v / 100 })}
+                    />
+                  </View>
                 </>
               )}
             </>
           )}
-          <Choice
+          <Segmented
             label="Card colour"
             options={['light', 'dark'] as const}
             value={options.card}
-            onChange={(v) => v && set({ card: v })}
+            onChange={(v) => set({ card: v })}
           />
-          <Choice
+          <Segmented
             label="Circles"
             options={['planned', 'completed'] as const}
             names={{ planned: 'Planned', completed: 'Ticked when done' }}
             value={options.mode}
-            onChange={(mode) => mode && set({ mode })}
+            onChange={(mode) => set({ mode })}
           />
-          <Choice
-            label="Weights"
-            options={['hide', 'show'] as const}
-            value={options.weights ? 'show' : 'hide'}
-            onChange={(v) => v && set({ weights: v === 'show' })}
-          />
+          <SwitchRow label="Show weights" value={options.weights} onChange={(weights) => set({ weights })} />
           {!card && (
             <>
-              <Choice
-                label="Handle"
-                options={['hide', 'show'] as const}
-                value={options.showHandle ? 'show' : 'hide'}
-                onChange={(v) => v && set({ showHandle: v === 'show' })}
+              <SwitchRow
+                label="Show my handle"
+                value={options.showHandle}
+                onChange={(showHandle) => set({ showHandle })}
               />
-              <CommitField
-                label="Your Instagram handle"
-                value={handle}
-                autoCapitalize="none"
-                autoCorrect={false}
-                onCommit={(t) => setSetting('handle', t.trim())}
-              />
+              {options.showHandle && (
+                <CommitField
+                  label="Your Instagram handle"
+                  value={handle}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  onCommit={(t) => setSetting('handle', t.trim())}
+                />
+              )}
             </>
           )}
         </Panel>
@@ -291,3 +316,12 @@ export default function StoryScreen() {
     </View>
   );
 }
+
+const stage = StyleSheet.create({
+  box: { alignItems: 'center', padding: 16, borderRadius: 28, borderCurve: 'continuous', borderWidth: 1 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ring: { padding: 3, borderRadius: 28, borderWidth: 2, borderColor: 'transparent' },
+  swatch: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden' },
+  glow: { position: 'absolute', width: 28, height: 28, borderRadius: 14, right: -6, top: -6, opacity: 0.85 },
+  photo: { alignItems: 'center', justifyContent: 'center' },
+});

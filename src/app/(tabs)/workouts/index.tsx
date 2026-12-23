@@ -1,24 +1,27 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 
 import library from '@/data/library.json';
+import { localDate, WEEKDAYS } from '@/domain/dates';
 import { duplicateWorkout, emptyWorkout, exerciseCount } from '@/domain/builder';
 import { estimateMinutes } from '@/domain/estimate';
 import { mainMuscles, muscleNames } from '@/domain/muscles';
 import { sampleWorkout } from '@/domain/sample';
+import { weekdayWorkouts } from '@/domain/schedule';
 import type { Exercise, Workout } from '@/domain/types';
 import { ensurePhotos } from '@/platform/files';
 import { showMenu } from '@/platform/menu';
 import { newId, useExercises, useSetSetting, useSettings, useWorkoutActions, useWorkouts } from '@/state/data';
-import { Button, IconButton, Screen, styles } from '@/ui/controls';
+import { useSchedule } from '@/state/schedule';
+import { Button, Empty, Header, IconButton, Panel, Screen } from '@/ui/controls';
+import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
 export default function WorkoutsScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const schedule = useSchedule();
   const { colors } = useTheme();
   const workouts = useWorkouts();
   const exercises = useExercises();
@@ -74,6 +77,11 @@ export default function WorkoutsScreen() {
   const card = (workout: Workout) => {
     const count = exerciseCount(workout);
     const muscles = mainMuscles(workout, exercises);
+    const days = schedule
+      ? [1, 2, 3, 4, 5, 6, 0]
+          .filter((d) => weekdayWorkouts(schedule.rules, d, localDate()).includes(workout.id))
+          .map((d) => WEEKDAYS[d].slice(0, 3))
+      : [];
     const facts = [
       workout.focus,
       `${count.exercises} ${count.exercises === 1 ? 'exercise' : 'exercises'}${count.warmup ? ' + warm up' : ''}`,
@@ -82,42 +90,79 @@ export default function WorkoutsScreen() {
         : '',
     ].filter(Boolean);
     return (
-      <View
-        key={workout.id}
-        style={[styles.panel, { backgroundColor: colors.panel, flexDirection: 'row', alignItems: 'center' }]}>
-        <Pressable
-          accessibilityRole="button"
-          style={{ flex: 1, gap: 2, minHeight: 56, justifyContent: 'center' }}
-          onPress={() => router.push(`/workouts/${workout.id}`)}>
-          <Text variant="heading">{workout.name}</Text>
-          <Text variant="small" quiet>
-            {facts.join(' · ')}
-          </Text>
-          {muscles.length > 0 && <Text variant="small">{muscleNames(muscles)}</Text>}
-        </Pressable>
-        <IconButton icon="more" label={`Options for ${workout.name}`} onPress={() => menu(workout)} />
-      </View>
+      <Panel key={workout.id} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+        {/* One bar per block, in the same colours as the rail inside. */}
+        <View aria-hidden style={{ flexDirection: 'row', height: 5, gap: 2 }}>
+          {workout.groups.map((g) => (
+            <View
+              key={g.id}
+              style={{
+                flex: g.exercises.length,
+                backgroundColor:
+                  g.kind === 'warmup' ? colors.accent : colors.groups[g.colourIndex % colors.groups.length][0],
+              }}
+            />
+          ))}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', padding: 16, gap: 8 }}>
+          <Press
+            accessibilityRole="button"
+            style={{ flex: 1, gap: 4 }}
+            onPress={() => router.push(`/workouts/${workout.id}`)}>
+            <Text variant="title">{workout.name}</Text>
+            <Text variant="small" quiet>
+              {facts.join(' · ')}
+            </Text>
+            {muscles.length > 0 && <Text variant="small">{muscleNames(muscles)}</Text>}
+            {days.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 6 }}>
+                {days.map((d) => (
+                  <View
+                    key={d}
+                    style={{
+                      backgroundColor: colors.accentSoft,
+                      borderRadius: 999,
+                      paddingHorizontal: 10,
+                      paddingVertical: 3,
+                    }}>
+                    <Text variant="label">{d}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </Press>
+          <IconButton icon="more" label={`Options for ${workout.name}`} onPress={() => menu(workout)} />
+        </View>
+      </Panel>
     );
   };
 
+  const fresh = workouts.length === 0 && !settings.onboarded;
   return (
-    <Screen contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 90 }}>
-      <Text variant="title" accessibilityRole="header">
-        Workouts
-      </Text>
-      {workouts.length === 0 && !settings.onboarded ? (
-        <View style={{ gap: 12 }}>
-          <Text>Start with a sample full body workout, or build your own.</Text>
+    <Screen tab>
+      <Header title="Workouts">
+        {!fresh && <IconButton kind="primary" icon="plus" label="New workout" onPress={createEmpty} />}
+      </Header>
+      {fresh ? (
+        <Empty
+          icon="dumbbell"
+          title="Start your first workout"
+          text="Start with a sample full body workout, or build your own.">
           <Button kind="primary" label="Add sample Workout A" onPress={addSample} />
           <Button label="Start empty" onPress={() => setSetting('onboarded', '1')} />
-        </View>
+        </Empty>
       ) : (
         <>
-          {live.length === 0 && <Text quiet>No workouts yet. Tap New workout to build one.</Text>}
+          {live.length === 0 && (
+            <Empty icon="dumbbell" title="No workouts yet" text="Build one from the exercise library.">
+              <Button kind="primary" icon="plus" label="Build a workout" onPress={createEmpty} />
+            </Empty>
+          )}
           {live.map(card)}
-          <Button kind="primary" icon="plus" label="New workout" onPress={createEmpty} />
           {archived.length > 0 && (
             <Button
+              kind="plain"
+              icon="box"
               label={showArchived ? 'Hide archived' : `Show archived (${archived.length})`}
               onPress={() => setShowArchived(!showArchived)}
             />

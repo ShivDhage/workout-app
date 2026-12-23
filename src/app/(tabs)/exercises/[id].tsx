@@ -3,8 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ExerciseDetail } from '@/components/exercise-detail';
 import { muscleNames } from '@/domain/muscles';
 import { useExercises } from '@/state/data';
-import { Button, Panel, Screen } from '@/ui/controls';
-import { Text } from '@/ui/text';
+import { Header, ListGroup, ListRow, Panel, Screen } from '@/ui/controls';
 
 export default function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -13,19 +12,21 @@ export default function ExerciseScreen() {
   if (!exercise) return null;
   return (
     <Screen contentContainerStyle={{ paddingBottom: 120 }}>
-      <Text variant="title" accessibilityRole="header">
-        {exercise.name}
-      </Text>
-      <Text quiet>
-        {[muscleNames(exercise.primaryMuscles), exercise.equipment, exercise.mechanic, exercise.movementPattern]
-          .filter(Boolean)
-          .join(' · ')}
-      </Text>
+      <Header
+        eyebrow={muscleNames(exercise.primaryMuscles)}
+        title={exercise.name}
+        subtitle={[exercise.equipment, exercise.mechanic, exercise.movementPattern]
+          .filter((fact) => fact && fact !== 'other')
+          .join(' · ')
+          .replace(/^./, (c) => c.toUpperCase())}
+      />
       <Panel>
         <ExerciseDetail exercise={exercise} />
       </Panel>
-      <Button label="Progress and records" onPress={() => router.push(`/progress/${exercise.id}`)} />
-      <Button label="Edit exercise" onPress={() => router.push(`/edit-exercise/${exercise.id}`)} />
+      <ListGroup>
+        <ListRow icon="chart" title="Progress and records" onPress={() => router.push(`/progress/${exercise.id}`)} />
+        <ListRow icon="edit" title="Edit exercise" onPress={() => router.push(`/edit-exercise/${exercise.id}`)} />
+      </ListGroup>
     </Screen>
   );
 }

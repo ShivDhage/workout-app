@@ -1,14 +1,12 @@
 import { Linking } from 'react-native';
 
-import { Button, Panel, Screen } from '@/ui/controls';
+import { Button, Header, Panel, Screen } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function AboutScreen() {
   return (
     <Screen>
-      <Text variant="title" accessibilityRole="header">
-        About
-      </Text>
+      <Header title="About" />
       <Panel>
         <Text variant="name">Exercise data and photos</Text>
         <Text>

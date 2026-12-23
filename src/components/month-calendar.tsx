@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { formatDate, monthGrid, monthName, WEEKDAYS, type DateKey } from '@/domain/dates';
 import { IconButton, Panel } from '@/ui/controls';
-import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
@@ -46,23 +45,34 @@ export function MonthCalendar({
       </View>
       {monthGrid(month.year, month.month, weekStartsOn).map((week, i) => (
         <View key={i} style={styles.week}>
-          {week.map((date, j) => (
-            <Pressable
-              key={date ?? j}
-              disabled={!date}
-              accessibilityRole="button"
-              accessibilityLabel={date ? `${formatDate(date)}${trained.has(date) ? ', trained' : ''}` : undefined}
-              accessibilityState={{ selected: selected === date }}
-              onPress={() => onSelect(selected === date ? null : date)}
-              style={[
-                styles.day,
-                selected === date && { backgroundColor: colors.control },
-                date === today && { borderColor: colors.quiet, borderWidth: 1 },
-              ]}>
-              {date && <Text variant="small">{Number(date.slice(8))}</Text>}
-              {date && trained.has(date) && <Icon name="check" color={colors.accent} size={14} />}
-            </Pressable>
-          ))}
+          {week.map((date, j) => {
+            const done = !!date && trained.has(date);
+            const picked = selected === date && !!date;
+            return (
+              <Pressable
+                key={date ?? j}
+                disabled={!date}
+                accessibilityRole="button"
+                accessibilityLabel={date ? `${formatDate(date)}${done ? ', trained' : ''}` : undefined}
+                accessibilityState={{ selected: picked }}
+                onPress={() => onSelect(picked ? null : date)}
+                style={styles.day}>
+                <View
+                  style={[
+                    styles.dot,
+                    done && { backgroundColor: colors.accent },
+                    picked && { borderColor: colors.text, borderWidth: 2 },
+                    date === today && !done && !picked && { borderColor: colors.accent, borderWidth: 2 },
+                  ]}>
+                  {date && (
+                    <Text variant={done ? 'label' : 'small'} color={done ? '#FFFFFF' : undefined}>
+                      {Number(date.slice(8))}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       ))}
     </Panel>
@@ -72,5 +82,6 @@ export function MonthCalendar({
 const styles = StyleSheet.create({
   week: { flexDirection: 'row' },
   head: { flex: 1, textAlign: 'center' },
-  day: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  day: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 });

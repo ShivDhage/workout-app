@@ -22,6 +22,11 @@ Phases 5 to 9 are in [SPEC.md](SPEC.md). Version 1 is phases 1 to 4.
 - Tried in Expo Go and installed by sideloading, because there is no Mac.
 - `docs.expo.dev` was unreachable for the agent CLI, so APIs were checked against the installed type definitions.
 
+## Visual polish
+
+Done on every version 1 screen ([plan](plans/polish.md)), checked in the browser preview in dark and light at 375 and
+402 points wide. The preview now has a bottom tab bar like the phone.
+
 ## Not yet checked on a device
 
 Native tab bar and its bottom accessory, action sheets, swipes, drag to reorder, keep-awake, notifications, haptics,

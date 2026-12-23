@@ -94,7 +94,7 @@ export function NumberValue({
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, flex: 1 },
+  box: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderCurve: 'continuous', flex: 1 },
   step: { width: 32, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   value: { flex: 1, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
   input: { fontFamily: FONTS.display, fontSize: 24, textAlign: 'center', padding: 0 },

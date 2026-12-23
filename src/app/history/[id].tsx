@@ -12,7 +12,7 @@ import { formatNumber, fromKg } from '@/domain/units';
 import { useExercises, useSettings } from '@/state/data';
 import { useSession, useSessionActions } from '@/state/session';
 import { useStore } from '@/state/store';
-import { Button, CommitField, Panel, Screen } from '@/ui/controls';
+import { Button, CommitField, Header, Panel, Screen, Stats } from '@/ui/controls';
 import { useToast } from '@/ui/overlays';
 import { Text } from '@/ui/text';
 import { TOUCH, useTheme } from '@/ui/theme';
@@ -72,16 +72,22 @@ export default function HistoryEntryScreen() {
           ),
         }}
       />
-      <Text variant="title" accessibilityRole="header">
-        {session.name}
-      </Text>
-      <Text quiet>
-        {formatDate(session.localDate, true)} · {time(session.startedAt)} · {formatClock(totals.seconds)}
-      </Text>
-      <Text>
-        {totals.exercisesDone} of {totals.exercisesTotal} exercises · {totals.sets} sets ·{' '}
-        {Math.round(fromKg(totals.volumeKg, settings.unit)).toLocaleString()} {settings.unit}
-      </Text>
+      <Header
+        eyebrow={formatDate(session.localDate, true)}
+        title={session.name}
+        subtitle={`Started ${time(session.startedAt)}`}
+      />
+      <Stats
+        items={[
+          { label: 'Duration', value: formatClock(totals.seconds) },
+          { label: 'Exercises', value: `${totals.exercisesDone} of ${totals.exercisesTotal}` },
+          { label: 'Sets', value: String(totals.sets) },
+          {
+            label: 'Volume',
+            value: `${Math.round(fromKg(totals.volumeKg, settings.unit)).toLocaleString()} ${settings.unit}`,
+          },
+        ]}
+      />
       {session.note !== '' && !editing && <Text quiet>{session.note}</Text>}
 
       {editing && (
@@ -171,8 +177,12 @@ export default function HistoryEntryScreen() {
           </Panel>
         );
       })}
-      <Button label="Share" onPress={() => router.push({ pathname: '/story', params: { sessionId: session.id } })} />
-      {editing && <Button kind="danger" label="Delete this workout" onPress={remove} />}
+      <Button
+        icon="share"
+        label="Share"
+        onPress={() => router.push({ pathname: '/story', params: { sessionId: session.id } })}
+      />
+      {editing && <Button kind="danger" icon="trash" label="Delete this workout" onPress={remove} />}
     </Screen>
   );
 }

@@ -6,7 +6,7 @@ import { setsCsv } from '@/domain/csv';
 import { localDate } from '@/domain/dates';
 import { keepSafetyCopy, pickText, shareText } from '@/platform/documents';
 import { useStore } from '@/state/store';
-import { Button, Panel, Screen } from '@/ui/controls';
+import { Button, Header, Panel, Screen } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function BackupScreen() {
@@ -35,9 +35,7 @@ export default function BackupScreen() {
   const contents = chosen && describeBackup(chosen);
   return (
     <Screen>
-      <Text variant="title" accessibilityRole="header">
-        Backup
-      </Text>
+      <Header title="Backup" subtitle="Keep a copy somewhere safe." />
       <Panel>
         <Text>
           A backup holds your workouts, history, schedule, exercises and settings. Your own video clips and story photos
@@ -45,12 +43,14 @@ export default function BackupScreen() {
         </Text>
         <Button
           kind="primary"
+          icon="upload"
           label="Export backup"
           onPress={run(async () =>
             shareText(`workout-backup-${localDate()}.json`, JSON.stringify(await exportBackup(db)), 'application/json'),
           )}
         />
         <Button
+          icon="download"
           label="Export sets as CSV"
           onPress={run(async () =>
             shareText(`workout-sets-${localDate()}.csv`, setsCsv(await listSessions(db)), 'text/csv'),

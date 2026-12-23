@@ -1,5 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { View } from 'react-native';
 
+import { Hero, HeroButton } from '@/components/hero';
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
 import { useSessionActions } from '@/state/session';
@@ -29,32 +31,39 @@ export default function WorkoutScreen() {
   return (
     <Screen contentContainerStyle={{ paddingBottom: 120 }}>
       <Stack.Screen options={{ title: '' }} />
-      <Text variant="title" accessibilityRole="header">
-        {workout.name}
-      </Text>
-      <Text quiet>
-        {[
-          workout.focus,
-          `${count.exercises} exercises${count.warmup ? ' + warm up' : ''}`,
-          `about ${workout.estimatedMinutes ?? estimateMinutes(workout, settings.restSeconds)} min`,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </Text>
+      <Hero
+        eyebrow="Workout"
+        title={workout.name}
+        facts={[
+          { icon: 'flame', text: workout.focus },
+          { icon: 'dumbbell', text: `${count.exercises} exercises${count.warmup ? ' + warm up' : ''}` },
+          {
+            icon: 'clock',
+            text: `about ${workout.estimatedMinutes ?? estimateMinutes(workout, settings.restSeconds)} min`,
+          },
+        ]}>
+        {workout.groups.length > 0 && (
+          <HeroButton
+            icon="play"
+            label="Start workout"
+            onPress={async () => {
+              await sessions.start(workout);
+              router.push('/session');
+            }}
+          />
+        )}
+      </Hero>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button
+          grow
+          icon="share"
+          label="Share"
+          onPress={() => router.push({ pathname: '/story', params: { workoutId: workout.id } })}
+        />
+        <Button grow icon="edit" label="Edit workout" onPress={edit} />
+      </View>
       {workout.groups.length === 0 && <Text quiet>This workout is empty. Tap Edit workout to add exercises.</Text>}
       <WorkoutRail workout={workout} exercises={exercises} />
-      {workout.groups.length > 0 && (
-        <Button
-          kind="primary"
-          label="Start workout"
-          onPress={async () => {
-            await sessions.start(workout);
-            router.push('/session');
-          }}
-        />
-      )}
-      <Button label="Share" onPress={() => router.push({ pathname: '/story', params: { workoutId: workout.id } })} />
-      <Button label="Edit workout" onPress={edit} />
     </Screen>
   );
 }

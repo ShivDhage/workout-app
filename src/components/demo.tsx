@@ -138,14 +138,14 @@ export function Demo({ exercise }: { exercise: Exercise }) {
         </Text>
       )}
       {!clip && !video && (
-        <Button label="Find a demo" onPress={() => Linking.openURL(youTubeSearchUrl(exercise.name))} />
+        <Button icon="play" label="Find a demo" onPress={() => Linking.openURL(youTubeSearchUrl(exercise.name))} />
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: 14, overflow: 'hidden', justifyContent: 'center' },
+  frame: { borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', justifyContent: 'center' },
   fill: { width: '100%', height: '100%' },
   message: { textAlign: 'center', padding: 16 },
 });

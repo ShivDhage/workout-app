@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
+import { Hero, HeroButton } from '@/components/hero';
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
 import { formatDate, localDate, weekday, WEEKDAYS, weekOf } from '@/domain/dates';
@@ -12,8 +12,9 @@ import type { Workout } from '@/domain/types';
 import { useExercises, useSettings, useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
 import { useActiveSession, useSessionActions, useSessions } from '@/state/session';
-import { Button, Screen } from '@/ui/controls';
+import { Button, Empty, Header, IconButton, ListGroup, ListRow, Panel, Screen, SectionTitle } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
+import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
@@ -21,7 +22,6 @@ let reopened = false;
 
 export default function TodayScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const workouts = useWorkouts();
   const exercises = useExercises();
@@ -58,22 +58,20 @@ export default function TodayScreen() {
   const card = (workout: Workout, label: string) => {
     const count = exerciseCount(workout);
     return (
-      <View key={workout.id} style={{ gap: 10 }}>
-        <View>
-          <Text variant="heading">{workout.name}</Text>
-          <Text variant="small" quiet>
-            {[
-              workout.focus,
-              `${count.exercises} exercises${count.warmup ? ' + warm up' : ''}`,
-              `about ${estimateMinutes(workout, settings.restSeconds)} min`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </View>
+      <View key={workout.id} style={{ gap: 12 }}>
+        <Hero
+          eyebrow="Today's workout"
+          title={workout.name}
+          facts={[
+            { icon: 'flame', text: workout.focus },
+            { icon: 'dumbbell', text: `${count.exercises} exercises${count.warmup ? ' + warm up' : ''}` },
+            { icon: 'clock', text: `about ${estimateMinutes(workout, settings.restSeconds)} min` },
+          ]}>
+          {!active && <HeroButton icon="play" label={label} onPress={() => start(workout)} />}
+        </Hero>
         <WorkoutRail workout={workout} exercises={exercises} />
-        {!active && <Button kind="primary" label={label} onPress={() => start(workout)} />}
         <Button
+          icon="share"
           label="Share today's card"
           onPress={() => {
             // Once it is done today, share what was actually lifted, ticks included.
@@ -88,83 +86,95 @@ export default function TodayScreen() {
   const offer = next?.workoutIds.map((id) => byId.get(id)).find(Boolean);
 
   return (
-    <Screen contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 120 }}>
-      <View>
-        <Text variant="title" accessibilityRole="header">
-          Today
-        </Text>
-        <Text quiet>{WEEKDAYS[weekday(today)]}</Text>
-      </View>
-      <View style={styles.week}>
+    <Screen tab>
+      <Header eyebrow={formatDate(today)} title="Today">
+        <IconButton kind="filled" icon="calendar" label="Weekly schedule" onPress={() => router.push('/schedule')} />
+      </Header>
+      <Panel style={styles.week}>
         {weekOf(today, settings.weekStartsOn).map((date) => {
           const ids = plannedOn(date, schedule);
           const status = dayStatus(date, today, ids, trained);
           const selected = date === today;
-          const ink = selected ? colors.background : colors.text;
+          const ink = selected ? '#FFFFFF' : colors.text;
           const initial = byId.get(ids[0])?.name.trim().split(/\s+/).pop()?.slice(0, 1).toUpperCase();
           return (
-            <Pressable
+            <Press
               key={date}
               accessibilityRole="button"
               accessibilityLabel={`${formatDate(date)}, ${status === 'missed' ? 'not done' : status}`}
               onPress={() => router.push('/schedule')}
-              style={[styles.day, { backgroundColor: selected ? colors.text : colors.panel }]}>
-              <Text variant="small" color={selected ? colors.background : colors.quiet}>
+              style={[styles.day, selected && { backgroundColor: colors.accent }]}>
+              <Text variant="small" color={selected ? '#FFFFFF' : colors.quiet}>
                 {WEEKDAYS[weekday(date)].slice(0, 1)}
               </Text>
-              {status === 'done' ? (
-                <Icon name="check" color={colors.accent} size={20} />
-              ) : (
-                <Text variant="number" color={status === 'missed' ? colors.quiet : ink}>
-                  {status === 'planned' ? initial : status === 'missed' ? '–' : '·'}
-                </Text>
-              )}
-            </Pressable>
+              <View
+                style={[
+                  styles.mark,
+                  status === 'done' && { backgroundColor: selected ? '#FFFFFF' : colors.accentSoft },
+                ]}>
+                {status === 'done' ? (
+                  <Icon name="check" color={colors.accent} size={18} />
+                ) : (
+                  <Text variant="number" color={status === 'planned' ? ink : selected ? '#FFFFFF' : colors.quiet}>
+                    {status === 'planned' ? initial : status === 'missed' ? '–' : '·'}
+                  </Text>
+                )}
+              </View>
+              <Text variant="small" color={selected ? '#FFFFFF' : colors.quiet}>
+                {Number(date.slice(8))}
+              </Text>
+            </Press>
           );
         })}
-      </View>
+      </Panel>
 
-      {active && <Button kind="primary" label={`Resume ${active.name}`} onPress={() => router.push('/session')} />}
-      {doneToday.map((s) => (
-        <Button
-          key={s.id}
-          icon="check"
-          label={`${s.name} done today`}
-          onPress={() => router.push(`/history/${s.id}`)}
-        />
-      ))}
+      {active && (
+        <Button kind="primary" icon="play" label={`Resume ${active.name}`} onPress={() => router.push('/session')} />
+      )}
+      {doneToday.length > 0 && (
+        <ListGroup>
+          {doneToday.map((s) => (
+            <ListRow
+              key={s.id}
+              icon="check"
+              title={`${s.name} done today`}
+              detail="See what you lifted"
+              onPress={() => router.push(`/history/${s.id}`)}
+            />
+          ))}
+        </ListGroup>
+      )}
 
       {planned.map((w) => card(w, doneToday.some((s) => s.workoutId === w.id) ? 'Start again' : 'Start workout'))}
 
-      {planned.length === 0 && (
-        <View style={{ gap: 10 }}>
-          <Text variant="heading">{next ? 'Rest day' : 'Nothing scheduled'}</Text>
-          {next && offer ? (
-            <>
-              <Text quiet>
-                Next up: {offer.name} on {formatDate(next.date)}.
-              </Text>
-              {offer.groups.length > 0 && !active && <Button label="Train anyway" onPress={() => start(offer)} />}
-              <WorkoutRail workout={offer} exercises={exercises} />
-            </>
-          ) : (
-            <>
-              <Text quiet>
-                {usable.length
-                  ? 'Set up your week, or start a workout now.'
-                  : 'Build a workout in the Workouts tab, then give it a day.'}
-              </Text>
-              {!active && usable.map((w) => <Button key={w.id} label={`Start ${w.name}`} onPress={() => start(w)} />)}
-            </>
-          )}
-        </View>
-      )}
-      <Button label="Weekly schedule" onPress={() => router.push('/schedule')} />
+      {planned.length === 0 &&
+        (next && offer ? (
+          <View style={{ gap: 12 }}>
+            <SectionTitle title="Rest day" note={`Next up: ${offer.name} on ${formatDate(next.date)}.`} />
+            {offer.groups.length > 0 && !active && (
+              <Button icon="play" label="Train anyway" onPress={() => start(offer)} />
+            )}
+            <WorkoutRail workout={offer} exercises={exercises} />
+          </View>
+        ) : (
+          <Empty
+            icon="calendar"
+            title="Nothing scheduled"
+            text={
+              usable.length
+                ? 'Set up your week, or start a workout now.'
+                : 'Build a workout in the Workouts tab, then give it a day.'
+            }>
+            {!active && usable.map((w) => <Button key={w.id} label={`Start ${w.name}`} onPress={() => start(w)} />)}
+            <Button kind="primary" label="Plan your week" onPress={() => router.push('/schedule')} />
+          </Empty>
+        ))}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  week: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, minHeight: 64, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  week: { flexDirection: 'row', gap: 2, padding: 6 },
+  day: { flex: 1, minHeight: 84, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  mark: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

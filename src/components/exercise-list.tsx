@@ -1,16 +1,26 @@
 // Search and filters, shared by the Exercises tab and the picker.
 import { useState, type ReactElement } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { muscleNames } from '@/domain/muscles';
 import { searchExercises, type ExerciseFilters } from '@/domain/search';
 import { EQUIPMENT, MUSCLES, PATTERNS, type Exercise } from '@/domain/types';
 import { useLibrary } from '@/state/data';
-import { Button, Choice, Field, styles } from '@/ui/controls';
+import { Button, Choice, Empty, IconButton, ListRow, Panel, useTabInsets } from '@/ui/controls';
+import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
-import { TOUCH, useTheme } from '@/ui/theme';
+import { FONTS, RADIUS, TOUCH, useTheme } from '@/ui/theme';
 
-export function ExerciseList({ onPick, header }: { onPick: (exercise: Exercise) => void; header?: ReactElement }) {
+export function ExerciseList({
+  onPick,
+  header,
+  tab,
+}: {
+  onPick: (exercise: Exercise) => void;
+  header?: ReactElement;
+  tab?: boolean;
+}) {
+  const insets = useTabInsets();
   const { colors } = useTheme();
   const library = useLibrary();
   const [query, setQuery] = useState('');
@@ -22,29 +32,43 @@ export function ExerciseList({ onPick, header }: { onPick: (exercise: Exercise) 
 
   return (
     <FlatList
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior={tab ? 'never' : 'automatic'}
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 8 }}
+      contentContainerStyle={[
+        { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 640, alignSelf: 'center' },
+        tab && { paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
       data={results}
       keyExtractor={(e) => e.id}
       ListHeaderComponent={
-        <View style={{ gap: 10, paddingBottom: 4 }}>
+        <View style={{ gap: 12, paddingBottom: 12 }}>
           {header}
-          <Field
-            label="Search by name"
-            value={query}
-            onChangeText={setQuery}
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-          />
-          <Button
-            label={showFilters ? 'Hide filters' : active ? `Filters (${active})` : 'Filters'}
-            onPress={() => setShowFilters(!showFilters)}
-          />
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <View style={[search.box, { backgroundColor: colors.control }]}>
+              <Icon name="search" color={colors.quiet} size={18} />
+              <TextInput
+                accessibilityLabel="Search by name"
+                placeholder="Search by name"
+                placeholderTextColor={colors.quiet}
+                value={query}
+                onChangeText={setQuery}
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                maxFontSizeMultiplier={1.3}
+                style={[search.input, { color: colors.text }]}
+              />
+            </View>
+            <IconButton
+              kind={showFilters || active ? 'primary' : 'filled'}
+              icon="sliders"
+              label={showFilters ? 'Hide filters' : active ? `Filters (${active})` : 'Filters'}
+              onPress={() => setShowFilters(!showFilters)}
+            />
+          </View>
           {showFilters && (
-            <View style={{ gap: 12 }}>
+            <Panel>
               <Choice
                 label="Muscle"
                 options={MUSCLES}
@@ -74,27 +98,42 @@ export function ExerciseList({ onPick, header }: { onPick: (exercise: Exercise) 
                 clearable
               />
               {active > 0 && <Button label="Clear filters" onPress={() => setFilters({})} />}
-            </View>
+            </Panel>
           )}
           {library && (
-            <Text variant="small" quiet>
+            <Text variant="eyebrow" quiet>
               {results.length} exercises
             </Text>
           )}
         </View>
       }
-      ListEmptyComponent={library ? <Text quiet>No matches. Try fewer words or clear the filters.</Text> : undefined}
-      renderItem={({ item }) => (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onPick(item)}
-          style={[styles.panel, { backgroundColor: colors.panel, minHeight: TOUCH, gap: 2 }]}>
-          <Text variant="name">{item.name}</Text>
-          <Text variant="small" quiet>
-            {muscleNames(item.primaryMuscles)} · {item.equipment}
-          </Text>
-        </Pressable>
-      )}
+      ListEmptyComponent={
+        library ? <Empty icon="search" title="No matches" text="Try fewer words or clear the filters." /> : undefined
+      }
+      renderItem={({ item, index }) => {
+        const first = index === 0;
+        const last = index === results.length - 1;
+        return (
+          <View
+            style={[
+              { backgroundColor: colors.panel, borderColor: colors.border, borderLeftWidth: 1, borderRightWidth: 1 },
+              first && { borderTopWidth: 1, borderTopLeftRadius: RADIUS.panel, borderTopRightRadius: RADIUS.panel },
+              last && { borderBottomLeftRadius: RADIUS.panel, borderBottomRightRadius: RADIUS.panel },
+              { borderBottomWidth: 1, overflow: 'hidden' },
+            ]}>
+            <ListRow
+              title={item.name}
+              detail={[muscleNames(item.primaryMuscles), item.equipment].filter(Boolean).join(' · ')}
+              onPress={() => onPick(item)}
+            />
+          </View>
+        );
+      }}
     />
   );
 }
+
+const search = StyleSheet.create({
+  box: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 24, paddingHorizontal: 14 },
+  input: { flex: 1, minHeight: TOUCH, fontFamily: FONTS.regular, fontSize: 16 },
+});

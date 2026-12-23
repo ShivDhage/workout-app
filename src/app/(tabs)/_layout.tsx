@@ -16,23 +16,23 @@ export default function TabsLayout() {
           <WorkoutAccessory session={active} />
         </NativeTabs.BottomAccessory>
       ) : null}
-      <NativeTabs.Trigger name="(today)">
+      <NativeTabs.Trigger name="(today)" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="today" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="workouts">
+      <NativeTabs.Trigger name="workouts" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Workouts</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="dumbbell.fill" md="fitness_center" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="history">
+      <NativeTabs.Trigger name="history" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="history" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="exercises">
+      <NativeTabs.Trigger name="exercises" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Exercises</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
+      <NativeTabs.Trigger name="settings" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="gearshape.fill" md="settings" />
       </NativeTabs.Trigger>
