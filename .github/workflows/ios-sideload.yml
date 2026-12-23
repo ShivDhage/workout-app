@@ -1,11 +1,11 @@
 # Builds an unsigned iPhone app that Sideloadly signs and installs from Windows.
-# Run it from the Actions tab, or push a tag such as ipa-2. A run uses GitHub's Mac minutes.
+# Run it from the Actions tab, or push a branch named ipa/something. A run uses GitHub's Mac minutes.
 name: Build iPhone app
 
 on:
   workflow_dispatch:
   push:
-    tags: ['ipa-*']
+    branches: ['ipa/**']
 
 permissions:
   contents: read

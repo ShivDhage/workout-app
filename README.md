@@ -28,7 +28,7 @@ The PC has to stay on. Data in Expo Go is separate from data in the installed ap
 ## Install it as its own app (free)
 
 1. On GitHub: **Actions → Build iPhone app**. Open the latest successful run and download `Workout-ipa`, then unzip it.
-   To build again, push a tag: `git tag ipa-2; git push origin ipa-2`. (The **Run workflow** button appears once this
+   To build again from the latest code: `git push origin phase-1:ipa/build`. (The **Run workflow** button appears once this
    branch is merged into `main`.)
 2. Install [Sideloadly](https://sideloadly.io) with the iTunes and iCloud versions its site links to.
 3. Plug in the iPhone, drag `Workout.ipa` into Sideloadly, enter your Apple ID and press Start.
