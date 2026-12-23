@@ -10,7 +10,7 @@ import { parseTime, parseYouTubeId } from '@/domain/youtube';
 import { storeClip } from '@/platform/files';
 import { newId, useExercises, useMedia } from '@/state/data';
 import { useStore } from '@/state/store';
-import { Button, Chip, Choice, Field, Panel, Screen, styles } from '@/ui/controls';
+import { Button, Chip, Choice, CommitField, Field, Panel, Screen, styles } from '@/ui/controls';
 import { useToast } from '@/ui/overlays';
 import { Text } from '@/ui/text';
 
@@ -198,6 +198,32 @@ function Form({ initial, isNew }: { initial: Exercise; isNew: boolean }) {
         }}
         value={e.metricType}
         onChange={(v) => v && set({ metricType: v })}
+      />
+      <Choice
+        label="Weight unit"
+        options={['default', 'lb', 'kg'] as const}
+        names={{ default: 'Same as settings', lb: 'lb', kg: 'kg' }}
+        value={e.unitOverride ?? 'default'}
+        onChange={(v) => v && set({ unitOverride: v === 'default' ? null : v })}
+      />
+      <CommitField
+        label="Weight step (blank for 5 lb or 2.5 kg)"
+        keyboardType="decimal-pad"
+        value={e.weightStep == null ? '' : String(e.weightStep)}
+        onCommit={(t) => set({ weightStep: Number(t.replace(',', '.')) > 0 ? Number(t.replace(',', '.')) : null })}
+      />
+      <CommitField
+        label="Default rest in seconds (blank for the settings value)"
+        keyboardType="number-pad"
+        value={e.defaultRestSeconds == null ? '' : String(e.defaultRestSeconds)}
+        onCommit={(t) => set({ defaultRestSeconds: /^\d+$/.test(t.trim()) ? Number(t) : null })}
+      />
+      <Choice
+        label="Records"
+        options={['on', 'off'] as const}
+        names={{ on: 'Track records', off: 'Do not track' }}
+        value={e.trackRecords ? 'on' : 'off'}
+        onChange={(v) => v && set({ trackRecords: v === 'on' })}
       />
       {(Object.keys(CUE_LABELS) as (keyof typeof CUE_LABELS)[]).map((key) => (
         <Field

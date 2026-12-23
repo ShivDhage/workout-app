@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
+import { useSessionActions } from '@/state/session';
 import { estimateMinutes } from '@/domain/estimate';
 import { useExercises, useSettings, useWorkouts } from '@/state/data';
 import { Button, Screen } from '@/ui/controls';
@@ -13,6 +14,7 @@ export default function WorkoutScreen() {
   const workouts = useWorkouts();
   const exercises = useExercises();
   const settings = useSettings();
+  const sessions = useSessionActions();
   if (!workouts || !exercises || !settings) return null;
   const workout = workouts.find((w) => w.id === id);
   if (!workout)
@@ -41,6 +43,17 @@ export default function WorkoutScreen() {
       </Text>
       {workout.groups.length === 0 && <Text quiet>This workout is empty. Tap Edit workout to add exercises.</Text>}
       <WorkoutRail workout={workout} exercises={exercises} />
+      {workout.groups.length > 0 && (
+        <Button
+          kind="primary"
+          label="Start workout"
+          onPress={async () => {
+            await sessions.start(workout);
+            router.push('/session');
+          }}
+        />
+      )}
+      <Button label="Share" onPress={() => router.push({ pathname: '/story', params: { workoutId: workout.id } })} />
       <Button label="Edit workout" onPress={edit} />
     </Screen>
   );

@@ -30,3 +30,15 @@ export async function storeClip(sourceUri: string, name: string): Promise<void> 
 export function clipUri(name: string): string {
   return new File(Paths.document, 'clips', name).uri;
 }
+
+/** Copies a background photo for the story into app storage and returns its name. */
+export async function storeStoryPhoto(sourceUri: string): Promise<string> {
+  const name = `background-${Date.now()}.${sourceUri.split('.').pop()?.toLowerCase() || 'jpg'}`;
+  await new File(sourceUri).copy(new File(folder('story'), name));
+  return name;
+}
+
+export function storyPhotoUri(name: string): string | null {
+  const file = new File(Paths.document, 'story', name);
+  return file.exists ? file.uri : null;
+}

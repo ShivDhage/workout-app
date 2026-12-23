@@ -32,6 +32,26 @@ export const MIGRATIONS: string[] = [
      target_seconds INTEGER, sort_order INTEGER NOT NULL, ${STAMPS});
    CREATE INDEX planned_sets_item ON planned_sets(workout_exercise_id);
    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, id TEXT NOT NULL, ${STAMPS});`,
+  `CREATE TABLE sessions (
+     id TEXT PRIMARY KEY, workout_id TEXT, workout_name_snapshot TEXT NOT NULL, local_date TEXT NOT NULL,
+     started_at TEXT NOT NULL, ended_at TEXT, status TEXT NOT NULL, note TEXT NOT NULL, rest_ends_at TEXT,
+     rest_seconds INTEGER, current_exercise_id TEXT, ${STAMPS});
+   CREATE TABLE session_exercises (
+     id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES sessions(id), exercise_id TEXT NOT NULL REFERENCES exercises(id),
+     name_snapshot TEXT NOT NULL, group_snapshot TEXT NOT NULL, plan_snapshot TEXT, status TEXT NOT NULL,
+     swapped_from_exercise_id TEXT, note TEXT NOT NULL, sort_order INTEGER NOT NULL, ${STAMPS});
+   CREATE INDEX session_exercises_session ON session_exercises(session_id);
+   CREATE INDEX session_exercises_exercise ON session_exercises(exercise_id);
+   CREATE TABLE session_sets (
+     id TEXT PRIMARY KEY, session_exercise_id TEXT NOT NULL REFERENCES session_exercises(id), set_type TEXT NOT NULL,
+     side TEXT NOT NULL, weight_value REAL, weight_unit TEXT, weight_kg REAL, reps INTEGER, seconds INTEGER,
+     distance_m REAL, rpe REAL, completed_at TEXT, sort_order INTEGER NOT NULL, ${STAMPS});
+   CREATE INDEX session_sets_exercise ON session_sets(session_exercise_id);`,
+  `CREATE TABLE schedule_rules (
+     id TEXT PRIMARY KEY, weekday INTEGER NOT NULL, workout_id TEXT NOT NULL, sort_order INTEGER NOT NULL,
+     starts_on TEXT NOT NULL, ends_on TEXT, ${STAMPS});
+   CREATE TABLE schedule_overrides (
+     id TEXT PRIMARY KEY, date TEXT NOT NULL, workout_id TEXT NOT NULL, action TEXT NOT NULL, moved_to TEXT, ${STAMPS});`,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {

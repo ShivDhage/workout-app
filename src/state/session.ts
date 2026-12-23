@@ -1,0 +1,160 @@
+import { randomUUID } from 'expo-crypto';
+import { useEffect, useState } from 'react';
+
+import { getExercise } from '@/db/exercises';
+import { getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import { readSettings } from '@/db/settings';
+import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
+import { newSet } from '@/domain/builder';
+import type { Db } from '@/db/types';
+import type { Exercise, Workout } from '@/domain/types';
+import { cancel, scheduleAt } from '@/platform/notifications';
+
+import { useQuery, useStore } from './store';
+
+const REST_ID = 'rest-over';
+const IDLE_ID = 'workout-idle';
+const IDLE_MINUTES = 90;
+
+export const useActiveSession = () => useQuery('active-session', getActiveSession);
+export const useSessions = () => useQuery('sessions', listSessions);
+export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id));
+export const useLastSets = (ids: string[]) => useQuery(`last:${ids.join()}`, (db) => lastSets(db, ids));
+
+export async function readPrefs(db: Db): Promise<Prefs> {
+  const s = await readSettings(db);
+  return { unit: s.unit === 'kg' ? 'kg' : 'lb', restSeconds: Number(s.rest_seconds ?? 90) };
+}
+
+/** Keeps the rest and idle reminders in step with what was just saved. */
+function syncReminders(session: Session) {
+  if (session.status !== 'active') {
+    cancel(REST_ID);
+    cancel(IDLE_ID);
+    return;
+  }
+  if (session.restEndsAt) scheduleAt(REST_ID, new Date(session.restEndsAt), 'Rest is over', 'Time for your next set.');
+  else cancel(REST_ID);
+  scheduleAt(
+    IDLE_ID,
+    new Date(Date.now() + IDLE_MINUTES * 60_000),
+    'Still working out?',
+    `Finish ${session.name} to save it to your history.`,
+  );
+}
+
+export function useSessionActions() {
+  const { write } = useStore();
+
+  /** Changes are applied to the stored copy, so quick taps cannot overwrite each other. */
+  const update = (id: string, change: (s: Session) => Session) =>
+    write(async (db) => {
+      const current = await getSession(db, id);
+      if (!current) return;
+      const next = change(current);
+      await saveSession(db, next);
+      if (next.status === 'active') syncReminders(next);
+    });
+
+  return {
+    update,
+    /** Returns the new session's id, or the one already running. */
+    async start(workout: Workout): Promise<string> {
+      let id = '';
+      await write(async (db) => {
+        const running = await getActiveSession(db);
+        if (running) {
+          id = running.id;
+          return;
+        }
+        const ids = workout.groups.flatMap((g) => g.exercises.map((e) => e.exerciseId));
+        const exercises = new Map<string, Exercise>();
+        for (const exerciseId of new Set(ids)) {
+          const e = await getExercise(db, exerciseId);
+          if (e) exercises.set(e.id, e);
+        }
+        const session = buildSession(workout, exercises, await lastSets(db, ids), await readPrefs(db), randomUUID);
+        await saveSession(db, session);
+        syncReminders(session);
+        id = session.id;
+      });
+      return id;
+    },
+    async finish(id: string) {
+      await update(id, (s) => {
+        const done: Session = {
+          ...s,
+          status: 'finished',
+          endedAt: new Date().toISOString(),
+          restEndsAt: null,
+          restSeconds: null,
+        };
+        syncReminders(done);
+        return done;
+      });
+    },
+    async discard(id: string) {
+      await update(id, (s) => {
+        const gone: Session = { ...s, status: 'discarded', endedAt: new Date().toISOString(), restEndsAt: null };
+        syncReminders(gone);
+        return gone;
+      });
+    },
+    async addExercise(sessionId: string, exercise: Exercise) {
+      await write(async (db) => {
+        const session = await getSession(db, sessionId);
+        if (!session) return;
+        const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
+        const planned = Array.from({ length: Math.max(1, last.length || 3) }, () =>
+          newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
+        );
+        const added = sessionExercise(
+          exercise,
+          null,
+          { key: randomUUID(), kind: 'single', colourIndex: session.exercises.length % 3 },
+          prefill(exercise, planned, last, await readPrefs(db), randomUUID),
+          randomUUID,
+        );
+        await saveSession(db, { ...session, currentId: added.id, exercises: [...session.exercises, added] });
+      });
+    },
+    /** The new exercise gets the same number of unticked sets. */
+    async swapExercise(sessionId: string, itemId: string, exercise: Exercise) {
+      await write(async (db) => {
+        const session = await getSession(db, sessionId);
+        const old = session?.exercises.find((e) => e.id === itemId);
+        if (!session || !old) return;
+        const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
+        const planned = old.sets.map(() =>
+          newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
+        );
+        const sets = prefill(exercise, planned, last, await readPrefs(db), randomUUID);
+        const swapped = {
+          ...old,
+          exerciseId: exercise.id,
+          name: exercise.name,
+          swappedFromId: old.swappedFromId ?? old.exerciseId,
+          status: 'pending' as const,
+          sets,
+        };
+        await saveSession(db, { ...session, exercises: session.exercises.map((e) => (e.id === itemId ? swapped : e)) });
+      });
+    },
+  };
+}
+
+/** The current time, ticking once a second while `running`. */
+export function useNow(running: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(timer);
+  }, [running]);
+  return now;
+}
+
+export function useRest(session: Session | null | undefined) {
+  const now = useNow(session?.status === 'active');
+  return { now, left: session ? restLeft(session, now) : 0 };
+}

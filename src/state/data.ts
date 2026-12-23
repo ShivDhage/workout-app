@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { listExercises, listMedia } from '@/db/exercises';
-import { readSettings, writeSetting } from '@/db/settings';
+import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
 import type { Exercise, WeightUnit, Workout } from '@/domain/types';
 import type { ThemePreference } from '@/ui/theme';
@@ -36,6 +36,7 @@ export type Settings = {
   unit: WeightUnit;
   restSeconds: number;
   onboarded: boolean;
+  weekStartsOn: 0 | 1;
 };
 
 export function useSettings(): Settings | undefined {
@@ -46,13 +47,18 @@ export function useSettings(): Settings | undefined {
     unit: (raw.unit as WeightUnit) ?? 'lb',
     restSeconds: Number(raw.rest_seconds ?? 90),
     onboarded: raw.onboarded === '1',
+    weekStartsOn: raw.week_starts_on === '0' ? 0 : 1,
   };
 }
 
 export function useSetSetting() {
   const { write } = useStore();
-  return (key: 'theme' | 'unit' | 'rest_seconds' | 'onboarded', value: string) =>
-    write((db) => writeSetting(db, key, value, newId()));
+  return (key: string, value: string) => write((db) => writeSetting(db, key, value, newId()));
+}
+
+export function usePatchSetting() {
+  const { write } = useStore();
+  return (key: string, patch: object) => write((db) => patchSetting(db, key, patch, newId()));
 }
 
 export function useWorkoutActions() {

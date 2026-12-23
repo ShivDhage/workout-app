@@ -8,3 +8,9 @@ export async function storeClip(_sourceUri: string, _name: string): Promise<void
 export function clipUri(name: string): string {
   return name;
 }
+export async function storeStoryPhoto(sourceUri: string): Promise<string> {
+  return sourceUri;
+}
+export function storyPhotoUri(name: string): string | null {
+  return name;
+}

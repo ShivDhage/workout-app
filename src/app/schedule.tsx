@@ -1,0 +1,159 @@
+import { View } from 'react-native';
+
+import { formatDate, localDate, weekOf, WEEKDAYS } from '@/domain/dates';
+import { addToDay, moveDay, plannedOn, setWeekday, skipOnDay, weekdayWorkouts } from '@/domain/schedule';
+import { showMenu } from '@/platform/menu';
+import { useSetSetting, useSettings, useWorkouts } from '@/state/data';
+import { newScheduleId, useSchedule, useScheduleChange } from '@/state/schedule';
+import { useQuery } from '@/state/store';
+import { readSettings } from '@/db/settings';
+import { Button, Chip, Choice, Panel, Screen, Stepper, styles } from '@/ui/controls';
+import { Text } from '@/ui/text';
+
+export default function ScheduleScreen() {
+  const workouts = useWorkouts();
+  const schedule = useSchedule();
+  const settings = useSettings();
+  const raw = useQuery('settings', readSettings);
+  const change = useScheduleChange();
+  const setSetting = useSetSetting();
+  if (!workouts || !schedule || !settings || !raw) return null;
+
+  const today = localDate();
+  const live = workouts.filter((w) => !w.archivedAt);
+  const name = (id: string) => workouts.find((w) => w.id === id)?.name ?? 'Workout';
+  const week = weekOf(today, settings.weekStartsOn);
+  const days = week.map((_, i) => (i + settings.weekStartsOn) % 7);
+  const [hour, minute] = (raw.reminder_time || '07:00').split(':').map(Number);
+  const reminderOn = !!raw.reminder_time;
+  const setReminder = (h: number, m: number) =>
+    setSetting('reminder_time', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+
+  const toggle = (day: number, id: string) => {
+    const current = weekdayWorkouts(schedule.rules, day, today);
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    change(
+      schedule,
+      { ...schedule, rules: setWeekday(schedule.rules, day, next, today, newScheduleId) },
+      `Updated ${WEEKDAYS[day]}s`,
+    );
+  };
+
+  const dayMenu = (date: string, id: string) =>
+    showMenu(`${name(id)}, ${formatDate(date)}`, [
+      {
+        label: 'Move to another day',
+        onPress: () =>
+          showMenu(
+            'Move to',
+            week
+              .filter((d) => d !== date)
+              .map((to) => ({
+                label: formatDate(to),
+                onPress: () =>
+                  change(
+                    schedule,
+                    { ...schedule, overrides: moveDay(schedule.overrides, date, to, id, newScheduleId) },
+                    `Moved to ${formatDate(to)}`,
+                  ),
+              })),
+          ),
+      },
+      {
+        label: 'Skip this week',
+        destructive: true,
+        onPress: () =>
+          change(
+            schedule,
+            { ...schedule, overrides: skipOnDay(schedule.overrides, date, id, newScheduleId) },
+            'Skipped for this week',
+          ),
+      },
+    ]);
+
+  return (
+    <Screen>
+      <Text variant="heading">Every week</Text>
+      {live.length === 0 && <Text quiet>Build a workout first.</Text>}
+      {days.map((day) => (
+        <Panel key={day}>
+          <Text variant="name">{WEEKDAYS[day]}</Text>
+          <View style={styles.wrap}>
+            {live.map((w) => (
+              <Chip
+                key={w.id}
+                label={w.name}
+                selected={weekdayWorkouts(schedule.rules, day, today).includes(w.id)}
+                onPress={() => toggle(day, w.id)}
+              />
+            ))}
+          </View>
+        </Panel>
+      ))}
+
+      <Text variant="heading">This week only</Text>
+      <Text quiet>Move, skip or add a workout without changing the repeating plan.</Text>
+      {week.map((date) => (
+        <Panel key={date}>
+          <Text variant="name">{formatDate(date)}</Text>
+          {plannedOn(date, schedule).map((id) => (
+            <Button key={id} label={`${name(id)} · Change`} onPress={() => dayMenu(date, id)} />
+          ))}
+          <Button
+            icon="plus"
+            label="Add"
+            disabled={live.length === 0}
+            onPress={() =>
+              showMenu(
+                `Add on ${formatDate(date)}`,
+                live.map((w) => ({
+                  label: w.name,
+                  onPress: () =>
+                    change(
+                      schedule,
+                      { ...schedule, overrides: addToDay(schedule.overrides, date, w.id, newScheduleId) },
+                      `Added ${w.name}`,
+                    ),
+                })),
+              )
+            }
+          />
+        </Panel>
+      ))}
+
+      <Panel>
+        <Choice
+          label="Week starts on"
+          options={['monday', 'sunday'] as const}
+          value={settings.weekStartsOn === 1 ? 'monday' : 'sunday'}
+          onChange={(v) => v && setSetting('week_starts_on', v === 'monday' ? '1' : '0')}
+        />
+        <Choice
+          label="Reminder on training days"
+          options={['off', 'on'] as const}
+          value={reminderOn ? 'on' : 'off'}
+          onChange={(v) => (v === 'on' ? setReminder(hour, minute) : setSetting('reminder_time', ''))}
+        />
+        {reminderOn && (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Stepper
+              label="hour"
+              value={hour}
+              display={String(hour).padStart(2, '0')}
+              max={23}
+              onChange={(h) => setReminder(h, minute)}
+            />
+            <Stepper
+              label="minute"
+              value={minute}
+              display={String(minute).padStart(2, '0')}
+              step={5}
+              max={55}
+              onChange={(m) => setReminder(hour, m)}
+            />
+          </View>
+        )}
+      </Panel>
+    </Screen>
+  );
+}

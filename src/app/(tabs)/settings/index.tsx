@@ -44,6 +44,7 @@ export default function SettingsScreen() {
           onChange={(v) => setSetting('rest_seconds', String(v))}
         />
       </Panel>
+      <Button label="Backup and export" onPress={() => router.push('/settings/backup')} />
       <Button label="About" onPress={() => router.push('/settings/about')} />
     </Screen>
   );

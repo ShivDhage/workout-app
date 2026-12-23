@@ -24,6 +24,7 @@ export default function ExerciseScreen() {
       <Panel>
         <ExerciseDetail exercise={exercise} />
       </Panel>
+      <Button label="Progress and records" onPress={() => router.push(`/progress/${exercise.id}`)} />
       <Button label="Edit exercise" onPress={() => router.push(`/edit-exercise/${exercise.id}`)} />
     </Screen>
   );

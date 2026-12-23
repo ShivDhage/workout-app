@@ -88,7 +88,7 @@ export default function WorkoutsScreen() {
         <Pressable
           accessibilityRole="button"
           style={{ flex: 1, gap: 2, minHeight: 56, justifyContent: 'center' }}
-          onPress={() => router.push(`/workout/${workout.id}`)}>
+          onPress={() => router.push(`/workouts/${workout.id}`)}>
           <Text variant="heading">{workout.name}</Text>
           <Text variant="small" quiet>
             {facts.join(' · ')}

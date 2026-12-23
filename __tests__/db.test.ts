@@ -1,10 +1,15 @@
 /** @jest-environment node */
 import library from '@/data/library.json';
 import { listExercises, listMedia, saveExercise, setMedia, setMediaDeleted } from '@/db/exercises';
-import { migrate } from '@/db/migrations';
+import { MIGRATIONS, migrate } from '@/db/migrations';
 import { seedLibrary, type Library } from '@/db/seed';
-import { readSettings, writeSetting } from '@/db/settings';
+import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import type { Db, SqlValue } from '@/db/types';
+import { exportBackup, parseBackup, restoreBackup } from '@/db/backup';
+import { getActiveSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import { buildSession, completeSet } from '@/domain/session';
+import { readSchedule, saveSchedule } from '@/db/schedule';
+import { setWeekday } from '@/domain/schedule';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
 import { groupWithNext, removeExercise, updateItem } from '@/domain/builder';
 import { estimateMinutes } from '@/domain/estimate';
@@ -62,7 +67,9 @@ describe('database', () => {
     await migrate(db);
     await seedLibrary(db, { ...(library as Library), version: 'next' });
     expect(await listExercises(db)).toHaveLength(library.exercises.length);
-    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []))?.user_version).toBe(1);
+    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []))?.user_version).toBe(
+      MIGRATIONS.length,
+    );
   });
 
   it('never overwrites an edited exercise or brings back removed media', async () => {
@@ -120,5 +127,72 @@ describe('database', () => {
     await writeSetting(db, 'unit', 'kg', 'x');
     await writeSetting(db, 'unit', 'lb', 'y');
     expect((await readSettings(db)).unit).toBe('lb');
+  });
+});
+
+describe('logging and backup', () => {
+  async function logged() {
+    const { db } = await ready();
+    const workout = await sample(db);
+    await saveWorkout(db, workout);
+    const exercises = new Map((await listExercises(db)).map((e) => [e.id, e]));
+    const session = buildSession(workout, exercises, new Map(), { unit: 'lb', restSeconds: 90 }, newId);
+    await saveSession(db, session);
+    return { db, workout, session };
+  }
+
+  it('keeps every ticked set of an unfinished workout', async () => {
+    const { db, session } = await logged();
+    const e = session.exercises[1];
+    const next = completeSet(session, e.id, e.sets[0].id, 90);
+    await saveSession(db, next);
+    expect(await getActiveSession(db)).toEqual(next);
+    expect(await listSessions(db)).toEqual([]);
+  });
+
+  it('leaves history alone when the workout changes, and finds last time', async () => {
+    const { db, workout, session } = await logged();
+    const e = session.exercises[1];
+    const ticked = completeSet(session, e.id, e.sets[0].id, 90);
+    await saveSession(db, { ...ticked, status: 'finished', endedAt: new Date().toISOString() });
+    await saveWorkout(db, removeExercise(workout, e.plan!.id));
+    const [kept] = await listSessions(db);
+    expect(kept.exercises.map((x) => x.name)).toContain(e.name);
+    expect((await lastSets(db, [e.exerciseId])).get(e.exerciseId)).toHaveLength(1);
+  });
+
+  it('restores a backup onto a fresh install so it matches', async () => {
+    const { db } = await logged();
+    const text = JSON.stringify(await exportBackup(db));
+    const fresh = (await ready()).db;
+    await restoreBackup(fresh, parseBackup(text));
+    expect((await exportBackup(fresh)).tables).toEqual(JSON.parse(text).tables);
+    expect(() => parseBackup('{}')).toThrow();
+  });
+});
+
+describe('schedule storage', () => {
+  it('saves, removes and hides rules for archived workouts', async () => {
+    const { db } = await ready();
+    const workout = await sample(db);
+    await saveWorkout(db, workout);
+    const rules = setWeekday([], 1, [workout.id], '2026-12-21', newId);
+    await saveSchedule(db, { rules, overrides: [] });
+    expect((await readSchedule(db)).rules).toEqual(rules);
+    await saveWorkout(db, { ...workout, archivedAt: '2026-12-22' });
+    expect((await readSchedule(db)).rules).toEqual([]);
+    await saveWorkout(db, workout);
+    expect((await readSchedule(db)).rules).toEqual(rules);
+    await saveSchedule(db, { rules: [], overrides: [] });
+    expect((await readSchedule(db)).rules).toEqual([]);
+  });
+});
+
+describe('JSON settings', () => {
+  it('keeps both of two quick changes', async () => {
+    const { db } = await ready();
+    await patchSetting(db, 'story_options', { card: 'dark' }, newId());
+    await patchSetting(db, 'story_options', { weights: true }, newId());
+    expect(JSON.parse((await readSettings(db)).story_options)).toEqual({ card: 'dark', weights: true });
   });
 });

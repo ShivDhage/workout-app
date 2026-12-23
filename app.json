@@ -23,6 +23,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/without-push",
       "expo-router",
       [
         "expo-splash-screen",
@@ -49,7 +50,29 @@
             "deploymentTarget": "26.0"
           }
         }
-      ]
+      ],
+      "expo-sharing",
+      [
+        "react-native-share",
+        {
+          "ios": [
+            "instagram-stories",
+            "instagram"
+          ],
+          "android": [
+            "com.instagram.android"
+          ]
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow saving your story images.",
+          "savePhotosPermission": "Allow saving your story images.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

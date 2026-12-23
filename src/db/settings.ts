@@ -16,3 +16,12 @@ export async function writeSetting(db: Db, key: string, value: string, id: strin
     [key, value, id, now, now],
   );
 }
+
+/** Merges into a JSON setting. Reads inside the write, so two quick taps both stick. */
+export async function patchSetting(db: Db, key: string, patch: object, id: string): Promise<void> {
+  let value: object = {};
+  try {
+    value = JSON.parse((await readSettings(db))[key] ?? '{}');
+  } catch {}
+  await writeSetting(db, key, JSON.stringify({ ...value, ...patch }), id);
+}

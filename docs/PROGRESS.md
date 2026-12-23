@@ -3,9 +3,9 @@
 | Phase | Status |
 | --- | --- |
 | 1. Workout cards and exercise library | Built, waiting to be tried on the iPhone |
-| 2. Logging, history and backup | Not started |
-| 3. Weekly schedule | Not started |
-| 4. Instagram story export | Not started |
+| 2. Logging, history and backup | Built, waiting to be tried on the iPhone |
+| 3. Weekly schedule | Built, waiting to be tried on the iPhone |
+| 4. Instagram story export | Built, waiting to be tried on the iPhone |
 
 Phases 5 to 9 are in [SPEC.md](SPEC.md). Version 1 is phases 1 to 4.
 
@@ -17,5 +17,6 @@ Phases 5 to 9 are in [SPEC.md](SPEC.md). Version 1 is phases 1 to 4.
 
 ## Not yet checked on a device
 
-Native tab bar, action sheets, swipe to remove, drag to reorder, photo and clip storage, YouTube playback, haptics,
-VoiceOver and large text.
+Native tab bar and its bottom accessory, action sheets, swipes, drag to reorder, keep-awake, notifications, haptics,
+photo and clip storage, YouTube playback, story image size, saving to Photos, Instagram sharing, backup files through
+the Files app, VoiceOver and large text.
