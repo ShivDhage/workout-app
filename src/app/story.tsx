@@ -98,20 +98,24 @@ export default function StoryScreen() {
   const previewWidth = Math.min(width - 32, 320);
   const previewScale = previewWidth / (card ? STORY.cardWidth : STORY.width);
 
+  const heading = (index: number) => ({
+    day: WEEKDAYS[weekday(date)],
+    title: name,
+    subtitle: pages.length > 1 ? `${subtitle} · ${index + 1} of ${pages.length}` : subtitle,
+    handle: options.showHandle && handle ? `@${handle}` : '',
+    background: options.background,
+  });
+
   const canvas = (index: number, scale: number, onPhotoLoad?: () => void) =>
     card ? (
-      <StoryCard scale={scale} groups={pages[index]} density={density} options={options} />
+      <StoryCard scale={scale} groups={pages[index]} density={density} options={options} heading={heading(index)} />
     ) : (
       <StoryCanvas
         scale={scale}
         groups={pages[index]}
         density={density}
         options={options}
-        day={WEEKDAYS[weekday(date)]}
-        title={name}
-        subtitle={pages.length > 1 ? `${subtitle} · ${index + 1} of ${pages.length}` : subtitle}
-        handle={options.showHandle && handle ? `@${handle}` : ''}
-        background={options.background}
+        heading={heading(index)}
         photoUri={photoUri}
         dim={options.dim}
         onPhotoLoad={onPhotoLoad}
@@ -122,7 +126,7 @@ export default function StoryScreen() {
     capture(
       { current: shots.current[index] ?? null },
       card ? STORY.cardWidth : STORY.width,
-      card ? cardHeight(pages[index], density) : STORY.height,
+      card ? cardHeight(pages[index], density, heading(index).handle !== '') : STORY.height,
     );
 
   const run = async (task: () => Promise<string>) => {
@@ -226,28 +230,28 @@ export default function StoryScreen() {
             value={options.format}
             onChange={(format) => set({ format })}
           />
-          {!card && (
-            <>
-              <Text variant="label" quiet>
-                Background
-              </Text>
-              <View style={stage.swatches}>
-                {BACKGROUNDS.map((b, i) => {
-                  const picked = !options.usePhoto && options.background === i;
-                  return (
-                    <Press
-                      key={b.name}
-                      accessibilityRole="button"
-                      accessibilityLabel={b.name}
-                      accessibilityState={{ selected: picked }}
-                      onPress={() => set({ usePhoto: false, background: i })}
-                      style={[stage.ring, picked && { borderColor: colors.text }]}>
-                      <View style={[stage.swatch, { backgroundColor: b.from }]}>
-                        <View style={[stage.glow, { backgroundColor: b.glow }]} />
-                      </View>
-                    </Press>
-                  );
-                })}
+          <>
+            <Text variant="label" quiet>
+              {card ? 'Colour' : 'Background'}
+            </Text>
+            <View style={stage.swatches}>
+              {BACKGROUNDS.map((b, i) => {
+                const picked = !options.usePhoto && options.background === i;
+                return (
+                  <Press
+                    key={b.name}
+                    accessibilityRole="button"
+                    accessibilityLabel={b.name}
+                    accessibilityState={{ selected: picked }}
+                    onPress={() => set({ usePhoto: false, background: i })}
+                    style={[stage.ring, picked && { borderColor: colors.text }]}>
+                    <View style={[stage.swatch, { backgroundColor: b.from }]}>
+                      <View style={[stage.glow, { backgroundColor: b.glow }]} />
+                    </View>
+                  </Press>
+                );
+              })}
+              {!card && (
                 <Press
                   accessibilityRole="button"
                   accessibilityLabel="My photo"
@@ -258,27 +262,27 @@ export default function StoryScreen() {
                     <Icon name="image" color={colors.text} size={20} />
                   </View>
                 </Press>
-              </View>
-              {options.usePhoto && (
-                <>
-                  <Button icon="image" label="Choose another photo" onPress={pickPhoto} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Text variant="name" style={{ flex: 1 }}>
-                      Dimming
-                    </Text>
-                    <Stepper
-                      label="dimming"
-                      value={Math.round(options.dim * 100)}
-                      display={`${Math.round(options.dim * 100)}%`}
-                      step={10}
-                      max={80}
-                      onChange={(v) => set({ dim: v / 100 })}
-                    />
-                  </View>
-                </>
               )}
-            </>
-          )}
+            </View>
+            {!card && options.usePhoto && (
+              <>
+                <Button icon="image" label="Choose another photo" onPress={pickPhoto} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Text variant="name" style={{ flex: 1 }}>
+                    Dimming
+                  </Text>
+                  <Stepper
+                    label="dimming"
+                    value={Math.round(options.dim * 100)}
+                    display={`${Math.round(options.dim * 100)}%`}
+                    step={10}
+                    max={80}
+                    onChange={(v) => set({ dim: v / 100 })}
+                  />
+                </View>
+              </>
+            )}
+          </>
           <Segmented
             label="Card colour"
             options={['light', 'dark'] as const}
@@ -286,31 +290,29 @@ export default function StoryScreen() {
             onChange={(v) => set({ card: v })}
           />
           <Segmented
-            label="Circles"
+            label="Ticks"
             options={['planned', 'completed'] as const}
-            names={{ planned: 'Planned', completed: 'Ticked when done' }}
+            names={{ planned: 'No ticks', completed: 'Ticked when done' }}
             value={options.mode}
             onChange={(mode) => set({ mode })}
           />
           <SwitchRow label="Show weights" value={options.weights} onChange={(weights) => set({ weights })} />
-          {!card && (
-            <>
-              <SwitchRow
-                label="Show my handle"
-                value={options.showHandle}
-                onChange={(showHandle) => set({ showHandle })}
+          <>
+            <SwitchRow
+              label="Show my handle"
+              value={options.showHandle}
+              onChange={(showHandle) => set({ showHandle })}
+            />
+            {options.showHandle && (
+              <CommitField
+                label="Your Instagram handle"
+                value={handle}
+                autoCapitalize="none"
+                autoCorrect={false}
+                onCommit={(t) => setSetting('handle', t.trim())}
               />
-              {options.showHandle && (
-                <CommitField
-                  label="Your Instagram handle"
-                  value={handle}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  onCommit={(t) => setSetting('handle', t.trim())}
-                />
-              )}
-            </>
-          )}
+            )}
+          </>
         </Panel>
       </Screen>
     </View>

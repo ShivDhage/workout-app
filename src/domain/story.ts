@@ -5,16 +5,18 @@ import type { Session } from './session';
 import type { Exercise, GroupKind, WeightUnit, Workout } from './types';
 
 export const STORY = { width: 1080, height: 1920, safe: 250, cardWidth: 920, minText: 26 } as const;
-const HEADER = 220;
-const HANDLE = 90;
-export const CARD_PAD = 16;
+/** The title band at the top of the card. */
+export const HEADER = 236;
+/** Room for the handle under the list. */
+export const FOOTER = 72;
+export const CARD_PAD = 20;
 export const PANEL_PAD = 8;
-export const GROUP_GAP = 12;
-export const MAX_CARD_HEIGHT = STORY.height - STORY.safe * 2 - HEADER - HANDLE;
+export const GROUP_GAP = 10;
+export const MAX_CARD_HEIGHT = STORY.height - STORY.safe * 2;
 
 export const DENSITIES = [
-  { row: 96, icon: 56, name: 34, detail: 28 },
-  { row: 74, icon: 46, name: 30, detail: 26 },
+  { row: 82, icon: 48, name: 36, detail: 30 },
+  { row: 66, icon: 40, name: 31, detail: 27 },
 ] as const;
 export type Density = (typeof DENSITIES)[number];
 
@@ -27,7 +29,8 @@ export type StoryRow = {
   weight: string;
   done: boolean;
 };
-export type StoryGroup = { key: string; kind: GroupKind; colourIndex: number; rows: StoryRow[] };
+/** A superset (`linked`, drawn on one rail), or a run of exercises that each stand alone. */
+export type StoryGroup = { key: string; linked: boolean; rows: StoryRow[] };
 export type StoryLayout = { density: Density; pages: StoryGroup[][] };
 
 function weightText(sets: { weight: number | null; unit: WeightUnit | null }[]): string {
@@ -105,19 +108,25 @@ export function rowsFromSession(session: Session): StoryRow[] {
     });
 }
 
+/** Lone exercises share a block, so a workout without supersets stays one tight list. */
 function toGroups(rows: StoryRow[]): StoryGroup[] {
+  const size = new Map<string, number>();
+  for (const r of rows) size.set(r.groupKey, (size.get(r.groupKey) ?? 0) + 1);
   const groups: StoryGroup[] = [];
   for (const r of rows) {
+    const linked = size.get(r.groupKey)! > 1;
+    const key = linked ? r.groupKey : 'list';
     const last = groups[groups.length - 1];
-    if (last && last.key === r.groupKey) last.rows.push(r);
-    else groups.push({ key: r.groupKey, kind: r.kind, colourIndex: r.colourIndex, rows: [r] });
+    if (last && last.key === key) last.rows.push(r);
+    else groups.push({ key, linked, rows: [r] });
   }
   return groups;
 }
 
-export function cardHeight(groups: StoryGroup[], density: Density): number {
+export function cardHeight(groups: StoryGroup[], density: Density, footer = true): number {
   const rows = groups.reduce((n, g) => n + g.rows.length, 0);
-  return CARD_PAD * 2 + rows * density.row + groups.length * PANEL_PAD * 2 + Math.max(0, groups.length - 1) * GROUP_GAP;
+  const list = rows * density.row + groups.length * PANEL_PAD * 2 + Math.max(0, groups.length - 1) * GROUP_GAP;
+  return HEADER + CARD_PAD * 2 + list + (footer ? FOOTER : 0);
 }
 
 /** Comfortable rows, then tighter rows, then more pages. A group is split only if it does not fit a page. */
