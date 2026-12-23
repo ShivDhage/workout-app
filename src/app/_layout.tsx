@@ -63,6 +63,7 @@ function Screens() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="edit-workout/[id]" options={{ presentation: 'modal', title: 'Edit workout' }} />
           <Stack.Screen name="edit-sets/[workoutId]" options={{ presentation: 'modal', title: 'Sets and reps' }} />
+          <Stack.Screen name="import" options={{ presentation: 'modal', title: 'Import from text' }} />
           <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', headerShown: false }} />
           <Stack.Screen name="summary/[id]" options={{ presentation: 'modal', title: 'Summary' }} />
           <Stack.Screen name="add-past" options={{ presentation: 'modal', title: 'Add a past workout' }} />

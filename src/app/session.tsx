@@ -99,6 +99,11 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
       </View>
       <Collapsible open={open}>
         <View style={{ gap: 10, paddingTop: 6 }}>
+          {item.plan?.note ? (
+            <Text variant="small" quiet>
+              {item.plan.note}
+            </Text>
+          ) : null}
           <SetTable
             item={item}
             exercise={exercise}

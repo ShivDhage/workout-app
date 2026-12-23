@@ -7,7 +7,7 @@ import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
 import { formatDate, localDate, weekday, WEEKDAYS, weekOf } from '@/domain/dates';
 import { estimateMinutes } from '@/domain/estimate';
-import { dayStatus, nextPlanned, plannedOn } from '@/domain/schedule';
+import { alternatingOn, dayStatus, nextPlanned, plannedOn, weekLetter } from '@/domain/schedule';
 import type { Workout } from '@/domain/types';
 import { useExercises, useSettings, useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
@@ -41,6 +41,7 @@ export default function TodayScreen() {
   if (!workouts || !exercises || !settings || !schedule || !sessions || active === undefined) return null;
 
   const today = localDate();
+  const anchor = alternatingOn(schedule.rules, today);
   const trained = new Set(sessions.map((s) => s.localDate));
   const byId = new Map(workouts.map((w) => [w.id, w]));
   const planned = plannedOn(today, schedule)
@@ -87,7 +88,7 @@ export default function TodayScreen() {
 
   return (
     <Screen tab>
-      <Header eyebrow={formatDate(today)} title="Today">
+      <Header eyebrow={`${formatDate(today)}${anchor ? ` · Week ${weekLetter(anchor, today)}` : ''}`} title="Today">
         <IconButton kind="filled" icon="calendar" label="Weekly schedule" onPress={() => router.push('/schedule')} />
       </Header>
       <Panel style={styles.week}>

@@ -78,9 +78,11 @@ export default function WorkoutsScreen() {
     const count = exerciseCount(workout);
     const muscles = mainMuscles(workout, exercises);
     const days = schedule
-      ? [1, 2, 3, 4, 5, 6, 0]
-          .filter((d) => weekdayWorkouts(schedule.rules, d, localDate()).includes(workout.id))
-          .map((d) => WEEKDAYS[d].slice(0, 3))
+      ? ([null, 'A', 'B'] as const).flatMap((week) =>
+          [1, 2, 3, 4, 5, 6, 0]
+            .filter((d) => weekdayWorkouts(schedule.rules, d, localDate(), week).includes(workout.id))
+            .map((d) => `${week ? `${week} · ` : ''}${WEEKDAYS[d].slice(0, 3)}`),
+        )
       : [];
     const facts = [
       workout.focus,
@@ -149,6 +151,7 @@ export default function WorkoutsScreen() {
           title="Start your first workout"
           text="Start with a sample full body workout, or build your own.">
           <Button kind="primary" label="Add sample Workout A" onPress={addSample} />
+          <Button icon="download" label="Import from text" onPress={() => router.push('/import')} />
           <Button label="Start empty" onPress={() => setSetting('onboarded', '1')} />
         </Empty>
       ) : (
@@ -159,6 +162,9 @@ export default function WorkoutsScreen() {
             </Empty>
           )}
           {live.map(card)}
+          {live.length > 0 && (
+            <Button icon="download" label="Import from text" onPress={() => router.push('/import')} />
+          )}
           {archived.length > 0 && (
             <Button
               kind="plain"

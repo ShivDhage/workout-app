@@ -5,6 +5,10 @@ import {
   moveDay,
   nextPlanned,
   plannedOn,
+  setAlternating,
+  setThisWeek,
+  weekdayWorkouts,
+  weekLetter,
   setWeekday,
   skipOnDay,
   type Schedule,
@@ -86,5 +90,40 @@ describe('schedule', () => {
     expect(dayStatus('2026-12-22', '2026-12-23', ['a'], trained)).toBe('missed');
     expect(dayStatus('2026-12-23', '2026-12-23', ['a'], trained)).toBe('planned');
     expect(dayStatus('2026-12-24', '2026-12-23', [], trained)).toBe('rest');
+  });
+});
+
+describe('alternating weeks', () => {
+  const alternating = () => {
+    let rules = setAlternating(plan().rules, MON, MON, newId);
+    // Week B trains on Tuesday only.
+    for (const day of [1, 3, 5, 0]) rules = setWeekday(rules, day, [], MON, newId, 'B', MON);
+    return setWeekday(rules, 2, ['c'], MON, newId, 'B', MON);
+  };
+
+  it('takes turns, also across years and before the anchor', () => {
+    const s = { rules: alternating(), overrides: [] };
+    expect(week(s)).toEqual(['a', '', 'a', '', 'a', '', 'b']);
+    expect(week(s, '2026-12-28')).toEqual(['', 'c', '', '', '', '', '']);
+    expect(week(s, '2027-01-04')).toEqual(week(s));
+    expect([weekLetter(MON, '2026-12-20'), weekLetter(MON, '2027-03-15')]).toEqual(['B', 'A']);
+    expect(nextPlanned('2026-12-27', s)).toEqual({ date: '2026-12-29', workoutIds: ['c'] });
+  });
+
+  it('can be told which week it is without rewriting the past', () => {
+    const later = '2026-12-30';
+    const rules = setThisWeek(alternating(), 'A', '2026-12-28', later, newId);
+    const s = { rules, overrides: [] };
+    expect(plannedOn('2026-12-29', s)).toEqual(['c']);
+    expect(plannedOn('2026-12-30', s)).toEqual(['a']);
+    expect(plannedOn(MON, s)).toEqual(['a']);
+    expect(weekdayWorkouts(rules, 2, later, 'B')).toEqual(['c']);
+  });
+
+  it('goes back to one week by keeping week A', () => {
+    const rules = setAlternating(alternating(), null, '2027-01-06', newId);
+    const s = { rules, overrides: [] };
+    expect(week(s, '2027-01-11')).toEqual(['a', '', 'a', '', 'a', '', 'b']);
+    expect(plannedOn('2026-12-29', s)).toEqual(['c']);
   });
 });

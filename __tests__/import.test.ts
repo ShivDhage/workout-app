@@ -1,0 +1,204 @@
+import library from '@/data/library.json';
+import { buildWorkout, customExercise, matchExercise, parseWorkouts } from '@/domain/import';
+import { summariseSets } from '@/domain/summary';
+import type { Exercise } from '@/domain/types';
+
+let n = 0;
+const newId = () => `id${n++}`;
+const all = library.exercises.map((e) => ({ ...e, isCustom: false })) as unknown as Exercise[];
+
+const TEXT = `Push day:
+Warm up: Stairs [1][5 min]
+Barbell bench press [4][8-10]
++ DB lateral raise [3][12]
+
+- Chest dips [3][12,10,8]
+3. Plank [3][30s]
+One-arm shoulder press [4][6 each side]
+
+# Pull day
+Chin-up [3][max]
+`;
+
+describe('parseWorkouts', () => {
+  it('reads headings, warm ups, supersets, lists, times and sides', () => {
+    const { workouts, errors } = parseWorkouts(TEXT);
+    expect(errors).toEqual([]);
+    expect(workouts.map((w) => w.name)).toEqual(['Push day', 'Pull day']);
+    const [stairs, bench, raise, dips, plank, press] = workouts[0].items;
+    expect(stairs).toMatchObject({ name: 'Stairs', warmup: true });
+    expect(stairs.sets).toEqual([{ repsMin: null, repsMax: null, seconds: 300 }]);
+    expect(bench.sets).toHaveLength(4);
+    expect(bench.sets[0]).toEqual({ repsMin: 8, repsMax: 10, seconds: null });
+    expect(raise.superset).toBe(true);
+    expect(dips.superset).toBe(false);
+    expect(dips.sets.map((s) => s.repsMin)).toEqual([12, 10, 8]);
+    expect(plank).toMatchObject({ name: 'Plank' });
+    expect(press.eachSide).toBe(true);
+  });
+
+  it('accepts a warm up section and works without a heading', () => {
+    const { workouts } = parseWorkouts('Warm up:\nStairs [1][5 min]\n\nGoblet squat [4][6]');
+    expect(workouts[0].name).toBeNull();
+    expect(workouts[0].items.map((i) => i.warmup)).toEqual([true, false]);
+  });
+
+  it('accepts the usual written styles', () => {
+    const { workouts, errors } = parseWorkouts(
+      'Bench Press 4x8-10\nSquat: 5 x 5\nDeadlift - 3 sets of 5\nPlank 3×30s\nSplit squat 3x10 each side\n' +
+        'Curl (3x12)\nA1. Pull-up 4xmax\nA2) Dip 4x8\nB1 Row 3x12,10,8\nFarmer walk 2x1 min',
+    );
+    expect(errors).toEqual([]);
+    const items = workouts[0].items;
+    expect(items.map((i) => i.name)).toEqual([
+      'Bench Press',
+      'Squat',
+      'Deadlift',
+      'Plank',
+      'Split squat',
+      'Curl',
+      'Pull-up',
+      'Dip',
+      'Row',
+      'Farmer walk',
+    ]);
+    expect(items.map((i) => i.sets.length)).toEqual([4, 5, 3, 3, 3, 3, 4, 4, 3, 2]);
+    expect(items.map((i) => i.superset)).toEqual([false, false, false, false, false, false, false, true, false, false]);
+    expect(items[4].eachSide).toBe(true);
+    expect(items[9].sets[0].seconds).toBe(60);
+  });
+
+  it('says which lines it could not read', () => {
+    const { workouts, errors } = parseWorkouts('Squats, heavy\nBench [0][8]\nRow [3][lots]\n[3][8]\nCurl [3][10]');
+    expect(errors.map((e) => e.line)).toEqual([1, 2, 3, 4]);
+    expect(workouts[0].items.map((i) => i.name)).toEqual(['Curl']);
+  });
+});
+
+describe('matchExercise', () => {
+  it('matches names, short forms and plurals exactly', () => {
+    for (const typed of ['DB chest press', 'Goblet squats', 'barbell bench press']) {
+      expect(matchExercise(typed, all).kind).toBe('exact');
+    }
+  });
+
+  it('offers a guess for a partial name and nothing for gibberish', () => {
+    const close = matchExercise('Lateral raise', all);
+    expect(close.kind).toBe('close');
+    expect(close.exercise?.name.toLowerCase()).toContain('lateral raise');
+    expect(matchExercise('Zorbing flips', all).kind).toBe('none');
+  });
+});
+
+describe('buildWorkout', () => {
+  it('groups the warm up and supersets and keeps the sets', () => {
+    const [push] = parseWorkouts(TEXT).workouts;
+    const made = new Map<string, Exercise>();
+    const workout = buildWorkout(
+      'Push day',
+      push.items,
+      (item) => {
+        const exercise = matchExercise(item.name, all).exercise ?? customExercise(item, newId);
+        made.set(exercise.id, exercise);
+        return exercise;
+      },
+      newId,
+      1,
+    );
+    expect(workout.groups.map((g) => [g.kind, g.exercises.length])).toEqual([
+      ['warmup', 1],
+      ['superset', 2],
+      ['single', 1],
+      ['single', 1],
+      ['single', 1],
+    ]);
+    expect(summariseSets(workout.groups[2].exercises[0])).toBe('12, 10, 8');
+    expect(summariseSets(workout.groups[1].exercises[0])).toBe('4 × 8–10');
+  });
+});
+
+// Made up, in the shape of a long written programme.
+const DOCUMENT = `# My plan
+
+## Notes
+
+1. **Pace:** keep moving.
+2. Walk 1 x a day if you can.
+
+## Before you start
+
+1. Wall sit: 1 × 25 sec, to wake up.
+2. Swing your legs.
+3. Shake your arms.
+
+## Stages
+
+1. **Hops, 4x a month:** skips 2 × 9, tuck jump 2 × 2.
+2. **Swimming:** easy only.
+
+## Week A: Circuit (Tue / Sat)
+
+Rest when you like.
+
+### Easy version
+
+1. Wall push-up: 2 × 11-14
+2. ⭐ Side lunge: 2 × 7-9 each leg
+3. Bench dips: 2 × 6-7 (until you can, do floor dips 2 × 9)
+4. Curl superset (cable curl + rope pressdown): 2 × 9-11
+5. Bird dog: 2 × 4 per side
+
+## Week B: Halves
+
+### Top
+
+1. Floor press: 3 × 4, then 1 × 4+
+2. Machine fly + shrugs, back to back: 2 × 9-11 / 2 × 13-16
+3. ⭐ Rope slams (Stage 2+)
+
+### Bottom (sled day)
+
+1. ⭐ Skipping drill
+2. Sled push or wall sit: 2 × 9-11
+3. Good morning, back extension or kettlebell swing: 2 × 9-11
+`;
+
+describe('a written programme', () => {
+  const { workouts, errors, skipped } = parseWorkouts(DOCUMENT);
+
+  it('keeps the workouts and leaves the rest out', () => {
+    expect(workouts.map((w) => [w.name, w.week, w.focus, w.items.length])).toEqual([
+      ['Circuit easy', 'A', '', 6],
+      ['Top', 'B', '', 4],
+      ['Bottom', 'B', 'sled day', 3],
+    ]);
+    expect(skipped).toEqual(['Notes', 'Before you start', 'Stages', 'Week A: Circuit (Tue / Sat)']);
+    expect(errors).toEqual([]);
+  });
+
+  it('keeps remarks, swaps and add-ons as notes', () => {
+    const [full, push, legs] = workouts;
+    expect(full.items[1]).toMatchObject({ name: 'Side lunge', eachSide: true, note: '⭐ Optional' });
+    expect(full.items[2].note).toBe('until you can, do floor dips 2 × 9');
+    expect(full.items[3]).toMatchObject({ name: 'Cable curl', superset: false });
+    expect(full.items[4]).toMatchObject({ name: 'Rope pressdown', superset: true });
+    expect(push.items[0].sets).toHaveLength(4);
+    expect(push.items[0].sets[3]).toEqual({ repsMin: 4, repsMax: null, seconds: null });
+    expect(push.items.slice(1, 3).map((i) => [i.name, i.superset, i.sets[0].repsMax])).toEqual([
+      ['Machine fly', false, 11],
+      ['Shrugs', true, 16],
+    ]);
+    expect(push.items[3]).toMatchObject({ name: 'Rope slams', note: '⭐ Optional. Stage 2+' });
+    expect(legs.items[0]).toMatchObject({ name: 'Skipping drill' });
+    expect(legs.items[1]).toMatchObject({ name: 'Sled push', note: 'Or wall sit' });
+    expect(legs.items[2]).toMatchObject({ name: 'Good morning', note: 'Or back extension, kettlebell swing' });
+  });
+});
+
+describe('matching movements', () => {
+  const find = (name: string) => matchExercise(name, all).exercise?.name;
+  it('keeps the word that names the movement over the equipment', () => {
+    expect(find('Barbell Romanian deadlift')).toBe('Romanian deadlift');
+    expect(find('Pull-ups')).toBe('Pull-up');
+  });
+});

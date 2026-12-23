@@ -54,6 +54,18 @@ The computer has to stay on. Data in Expo Go is separate from data in the instal
 `npm audit fix --force`: it swaps Expo for an old version. If `git pull` complains about `package-lock.json`, run
 `git restore package.json package-lock.json` and pull again.
 
+## Import workouts from text
+
+Workouts, then **Import from text**. Paste one exercise per line, such as `Floor press [2][9-11]` or
+`Sled push 3 x 4, then 1 x 4+`. A longer written plan can be pasted whole: each section of exercises under a `##` or `###`
+heading becomes a workout, other sections are left out, and remarks are kept as notes on the exercise. Check the
+preview before importing; tap any exercise to change what it matched.
+
+## A and B weeks
+
+On the weekly schedule, switch **Repeats** to **A and B weeks**, say which one this week is, then give each week its
+days.
+
 ## Install it as its own app (free)
 
 1. On GitHub: **Actions → Build iPhone app**. Open the latest successful run and download `Workout-ipa`, then unzip it.

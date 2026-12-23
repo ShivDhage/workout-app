@@ -78,7 +78,10 @@ export default function EditSetsScreen() {
                   onChange={(reps) =>
                     patchSet(set.id, {
                       repsMin: reps,
-                      repsMax: Math.max(reps, set.repsMin === set.repsMax ? reps : (set.repsMax ?? reps)),
+                      repsMax:
+                        set.repsMin != null && set.repsMax == null
+                          ? null
+                          : Math.max(reps, set.repsMin === set.repsMax ? reps : (set.repsMax ?? reps)),
                     })
                   }
                 />

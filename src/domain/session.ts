@@ -259,7 +259,8 @@ export function updatedWorkout(
     const planned = ticked.map((s, i): PlannedSet => {
       const old = done.plan?.sets[i];
       const inRange =
-        old?.repsMin != null && s.reps != null && s.reps >= old.repsMin && s.reps <= (old.repsMax ?? old.repsMin);
+        // An open top ("5+") takes any number from the bottom up.
+        old?.repsMin != null && s.reps != null && s.reps >= old.repsMin && s.reps <= (old.repsMax ?? Infinity);
       return {
         id: old?.id ?? newId(),
         setType: s.setType,

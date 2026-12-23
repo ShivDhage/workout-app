@@ -9,7 +9,12 @@ export type Rule = {
   sortOrder: number;
   startsOn: DateKey;
   endsOn: DateKey | null;
+  /** Null repeats every week. A or B repeats every other week. */
+  week: WeekLetter | null;
+  /** The first day of some A week, set together with `week`. */
+  anchor: DateKey | null;
 };
+export type WeekLetter = 'A' | 'B';
 export type Override = {
   id: string;
   date: DateKey;
@@ -20,9 +25,25 @@ export type Override = {
 export type Schedule = { rules: Rule[]; overrides: Override[] };
 export type DayStatus = 'done' | 'planned' | 'missed' | 'rest';
 
+const DAY = 86_400_000;
+
+export function weekLetter(anchor: DateKey, date: DateKey): WeekLetter {
+  const weeks = Math.floor((Date.parse(date) - Date.parse(anchor)) / (7 * DAY));
+  return weeks % 2 === 0 ? 'A' : 'B';
+}
+
+const activeOn = (r: Rule, date: DateKey) => r.startsOn <= date && (r.endsOn === null || date <= r.endsOn);
+const inWeek = (r: Rule, date: DateKey) =>
+  r.week === null || r.anchor === null || weekLetter(r.anchor, date) === r.week;
+
+/** The anchor of the alternating plan on a date, or null when every week is the same. */
+export function alternatingOn(rules: Rule[], date: DateKey): DateKey | null {
+  return rules.find((r) => r.week !== null && activeOn(r, date))?.anchor ?? null;
+}
+
 export function plannedOn(date: DateKey, { rules, overrides }: Schedule): string[] {
   const ids = rules
-    .filter((r) => r.weekday === weekday(date) && r.startsOn <= date && (r.endsOn === null || date <= r.endsOn))
+    .filter((r) => r.weekday === weekday(date) && activeOn(r, date) && inWeek(r, date))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((r) => r.workoutId);
   const gone = new Set(overrides.filter((o) => o.date === date && o.action !== 'add').map((o) => o.workoutId));
@@ -49,22 +70,35 @@ export function nextPlanned(after: DateKey, schedule: Schedule): { date: DateKey
   return null;
 }
 
-/** The workouts that repeat on a weekday from `today` onward. */
-export function weekdayWorkouts(rules: Rule[], day: number, today: DateKey): string[] {
+/** The workouts that repeat on a weekday from `today` onward, in one of the two weeks if they alternate. */
+export function weekdayWorkouts(rules: Rule[], day: number, today: DateKey, week: WeekLetter | null = null): string[] {
   return rules
-    .filter((r) => r.weekday === day && r.startsOn <= today && (r.endsOn === null || today <= r.endsOn))
+    .filter((r) => r.weekday === day && r.week === week && activeOn(r, today))
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((r) => r.workoutId);
 }
 
+/** Ends a rule yesterday, or removes it if it never applied to a past day. */
+const retire = (r: Rule, today: DateKey): Rule[] => (r.startsOn < today ? [{ ...r, endsOn: addDays(today, -1) }] : []);
+
+const isCurrent = (r: Rule, today: DateKey) => r.endsOn === null || r.endsOn >= today;
+
 /** Ends the old rules yesterday and starts new ones today, so past weeks keep their plan. */
-export function setWeekday(rules: Rule[], day: number, workoutIds: string[], today: DateKey, newId: NewId): Rule[] {
+export function setWeekday(
+  rules: Rule[],
+  day: number,
+  workoutIds: string[],
+  today: DateKey,
+  newId: NewId,
+  week: WeekLetter | null = null,
+  anchor: DateKey | null = null,
+): Rule[] {
+  const same = (r: Rule) => r.weekday === day && r.week === week;
   const kept = rules.flatMap((r) => {
-    const current = r.weekday === day && (r.endsOn === null || r.endsOn >= today);
-    if (!current || (workoutIds.includes(r.workoutId) && r.endsOn === null)) return [r];
-    return r.startsOn < today ? [{ ...r, endsOn: addDays(today, -1) }] : [];
+    if (!same(r) || !isCurrent(r, today) || (workoutIds.includes(r.workoutId) && r.endsOn === null)) return [r];
+    return retire(r, today);
   });
-  const open = new Set(kept.filter((r) => r.weekday === day && r.endsOn === null).map((r) => r.workoutId));
+  const open = new Set(kept.filter((r) => same(r) && r.endsOn === null).map((r) => r.workoutId));
   const added = workoutIds
     .filter((id) => !open.has(id))
     .map((workoutId): Rule => ({
@@ -74,8 +108,53 @@ export function setWeekday(rules: Rule[], day: number, workoutIds: string[], tod
       sortOrder: workoutIds.indexOf(workoutId),
       startsOn: today,
       endsOn: null,
+      week,
+      anchor,
     }));
   return [...kept, ...added];
+}
+
+/** Replaces each rule that still applies with new ones from today. */
+function replaceFrom(rules: Rule[], today: DateKey, next: (r: Rule) => Partial<Rule>[], newId: NewId): Rule[] {
+  return rules.flatMap((r) => {
+    if (!isCurrent(r, today)) return [r];
+    const from = r.startsOn > today ? r.startsOn : today;
+    return [...retire(r, today), ...next(r).map((change) => ({ ...r, ...change, id: newId(), startsOn: from }))];
+  });
+}
+
+/**
+ * Turns alternating A and B weeks on or off. Turning it on starts both weeks as copies of the one week,
+ * with `today` in week A. Turning it off keeps week A.
+ */
+export function setAlternating(rules: Rule[], anchor: DateKey | null, today: DateKey, newId: NewId): Rule[] {
+  return replaceFrom(
+    rules,
+    today,
+    (r) => {
+      if (anchor)
+        return r.week === null
+          ? [
+              { week: 'A', anchor },
+              { week: 'B', anchor },
+            ]
+          : [{ anchor }];
+      return r.week === 'B' ? [] : [{ week: null, anchor: null }];
+    },
+    newId,
+  );
+}
+
+/** Says which week it is now. `weekStart` is the first day of the week holding `today`. */
+export function setThisWeek(
+  rules: Rule[],
+  letter: WeekLetter,
+  weekStart: DateKey,
+  today: DateKey,
+  newId: NewId,
+): Rule[] {
+  const anchor = letter === 'A' ? weekStart : addDays(weekStart, -7);
+  return replaceFrom(rules, today, (r) => [r.week === null ? {} : { anchor }], newId);
 }
 
 const find = (overrides: Override[], test: (o: Override) => boolean) => overrides.find(test);

@@ -12,6 +12,7 @@ function setLabel(set: PlannedSet): string {
   if (set.repsMin != null && set.repsMax != null && set.repsMin !== set.repsMax) {
     return `${set.repsMin}–${set.repsMax}`;
   }
+  if (set.repsMax == null) return `${set.repsMin}+`;
   return String(set.repsMin ?? set.repsMax);
 }
 

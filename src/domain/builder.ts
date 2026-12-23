@@ -4,7 +4,7 @@ import type { Exercise, NewId, PlannedSet, Workout, WorkoutExercise, WorkoutGrou
 export const GROUP_COLOURS = 3;
 
 /** Drops empty groups, keeps the warm up first, and renumbers kinds and colours. */
-function tidy(workout: Workout, groups: WorkoutGroup[]): Workout {
+export function tidy(workout: Workout, groups: WorkoutGroup[]): Workout {
   const filled = groups.filter((g) => g.exercises.length > 0);
   const ordered = [...filled.filter((g) => g.kind === 'warmup'), ...filled.filter((g) => g.kind !== 'warmup')];
   let colour = 0;

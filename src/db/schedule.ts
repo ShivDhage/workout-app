@@ -13,6 +13,8 @@ export async function readSchedule(db: Db): Promise<Schedule> {
     sort_order: number;
     starts_on: string;
     ends_on: string | null;
+    week: Rule['week'];
+    anchor: string | null;
   }>(`SELECT * FROM schedule_rules WHERE deleted_at IS NULL AND ${live}`, []);
   const overrides = await db.getAllAsync<{
     id: string;
@@ -29,6 +31,8 @@ export async function readSchedule(db: Db): Promise<Schedule> {
       sortOrder: r.sort_order,
       startsOn: r.starts_on,
       endsOn: r.ends_on,
+      week: r.week,
+      anchor: r.anchor,
     })),
     overrides: overrides.map((o): Override => ({
       id: o.id,
@@ -55,6 +59,8 @@ export async function saveSchedule(db: Db, next: Schedule): Promise<void> {
           sort_order: r.sortOrder,
           starts_on: r.startsOn,
           ends_on: r.endsOn,
+          week: r.week,
+          anchor: r.anchor,
         },
         now,
       );

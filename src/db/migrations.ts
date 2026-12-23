@@ -52,6 +52,9 @@ export const MIGRATIONS: string[] = [
      starts_on TEXT NOT NULL, ends_on TEXT, ${STAMPS});
    CREATE TABLE schedule_overrides (
      id TEXT PRIMARY KEY, date TEXT NOT NULL, workout_id TEXT NOT NULL, action TEXT NOT NULL, moved_to TEXT, ${STAMPS});`,
+  // Alternating A and B weeks. NULL keeps a rule repeating every week.
+  `ALTER TABLE schedule_rules ADD COLUMN week TEXT;
+   ALTER TABLE schedule_rules ADD COLUMN anchor TEXT;`,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {

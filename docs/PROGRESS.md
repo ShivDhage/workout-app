@@ -22,6 +22,11 @@ Phases 5 to 9 are in [SPEC.md](SPEC.md). Version 1 is phases 1 to 4.
 - Tried in Expo Go and installed by sideloading, because there is no Mac.
 - `docs.expo.dev` was unreachable for the agent CLI, so APIs were checked against the installed type definitions.
 
+## Added after version 1
+
+- Import workouts from pasted text, including a whole written plan.
+- Alternating A and B weeks in the schedule (a small part of phase 8).
+
 ## Visual polish
 
 Done on every version 1 screen ([plan](plans/polish.md)), checked in the browser preview in dark and light at 375 and
