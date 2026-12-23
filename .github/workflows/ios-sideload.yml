@@ -1,0 +1,43 @@
+# Builds an unsigned iPhone app that Sideloadly signs and installs from Windows.
+# Run it from the Actions tab, or push a tag such as ipa-2. A run uses GitHub's Mac minutes.
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['ipa-*']
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Workout.xcworkspace -scheme Workout -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+      - name: Package the .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Workout.app Payload/
+          zip -qry Workout.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Workout-ipa
+          path: Workout.ipa
+          retention-days: 30

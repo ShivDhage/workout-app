@@ -1,0 +1,485 @@
+{
+ "exercises": {
+  "Stairmaster": {
+   "cues": [
+    "Stand tall on the steps and hold the rails lightly.",
+    "Step at an easy pace, pressing through the whole foot.",
+    "Breathe steadily enough that you could still talk.",
+    "Leaning your weight on the rails."
+   ],
+   "name": "Stairs",
+   "aliases": [
+    "Stair climber"
+   ]
+  },
+  "Dumbbell_Bench_Press": {
+   "cues": [
+    "Lie back with a bell over each shoulder, feet flat and shoulder blades pulled down.",
+    "Lower until your elbows are just below the bench, then press up and slightly in.",
+    "In on the way down, out as you press.",
+    "Flaring your elbows straight out or bouncing at the bottom."
+   ],
+   "name": "DB chest press",
+   "aliases": [
+    "Dumbbell chest press"
+   ]
+  },
+  "Goblet_Squat": {
+   "cues": [
+    "Hold the bell at your chest, feet just past shoulder width.",
+    "Sit down between your knees, then drive the floor away.",
+    "In on the way down, out as you stand.",
+    "Heels lifting or knees caving in."
+   ],
+   "name": "Goblet squat",
+   "equipment": "dumbbell",
+   "primary": [
+    "quadriceps",
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings",
+    "adductors",
+    "abdominals"
+   ]
+  },
+  "Side_Lateral_Raise": {
+   "cues": [
+    "Stand tall with the bells at your sides and a soft bend in your elbows.",
+    "Raise your arms out to shoulder height, then lower slowly.",
+    "Out as you raise, in as you lower.",
+    "Swinging your body or shrugging your shoulders."
+   ],
+   "name": "DB lateral raise",
+   "aliases": [
+    "Dumbbell lateral raise"
+   ]
+  },
+  "Bent_Over_Two-Dumbbell_Row": {
+   "cues": [
+    "Hinge at the hips with a flat back and let the bells hang.",
+    "Pull your elbows toward your hips, then lower under control.",
+    "Out as you pull, in as you lower.",
+    "Rounding your back or jerking the weight up."
+   ],
+   "name": "DB row",
+   "aliases": [
+    "Dumbbell bent-over row"
+   ]
+  },
+  "Dumbbell_One-Arm_Shoulder_Press": {
+   "cues": [
+    "Stand braced with one bell at shoulder height, palm forward or in.",
+    "Press straight up until your arm is straight, then lower to the shoulder.",
+    "Out as you press, in as you lower.",
+    "Leaning away from the weight or arching your lower back."
+   ],
+   "name": "One-arm shoulder press",
+   "secondary": [
+    "triceps",
+    "abdominals"
+   ]
+  },
+  "Dips_-_Chest_Version": {
+   "cues": [
+    "Support yourself on the bars and tip your chest forward.",
+    "Lower until you feel a stretch across your chest, then press up.",
+    "In on the way down, out as you press.",
+    "Dropping fast or going deeper than your shoulders like."
+   ],
+   "name": "Chest dips"
+  },
+  "Reverse_Flyes": {
+   "cues": [
+    "Lie chest down on an incline bench, or hinge forward, with light bells.",
+    "Open your arms wide with soft elbows and squeeze your shoulder blades.",
+    "Out as you open, in as you return.",
+    "Going heavy and swinging the bells."
+   ],
+   "name": "DB reverse fly",
+   "aliases": [
+    "Rear delt fly"
+   ]
+  },
+  "Front_Dumbbell_Raise": {
+   "cues": [
+    "Stand tall with the bells in front of your thighs.",
+    "Raise to shoulder height with nearly straight arms, then lower slowly.",
+    "Out as you raise, in as you lower.",
+    "Leaning back to get the weight up."
+   ],
+   "name": "Front dumbbell raise"
+  },
+  "Barbell_Bench_Press_-_Medium_Grip": {
+   "cues": [
+    "Lie with your eyes under the bar, feet planted and shoulder blades pulled back.",
+    "Lower the bar to your lower chest, then press up and slightly back.",
+    "In before you lower, out as you press.",
+    "Bouncing off your chest or lifting your hips."
+   ],
+   "name": "Barbell bench press"
+  },
+  "Barbell_Incline_Bench_Press_-_Medium_Grip": {
+   "cues": [
+    "Set the bench to about 30 degrees and grip just wider than your shoulders.",
+    "Lower to your upper chest, then press straight up.",
+    "In on the way down, out as you press.",
+    "Setting the bench so steep it becomes a shoulder press."
+   ],
+   "name": "Incline barbell bench press"
+  },
+  "Incline_Dumbbell_Press": {
+   "cues": [
+    "Set the bench to about 30 degrees with the bells at chest height.",
+    "Press up and slightly together, then lower with control.",
+    "Out as you press, in as you lower.",
+    "Arching hard or letting your elbows drop too far."
+   ],
+   "name": "Incline DB press"
+  },
+  "Dumbbell_Flyes": {
+   "cues": [
+    "Lie back with the bells over your chest and a soft bend in your elbows.",
+    "Open your arms in a wide arc until your chest stretches, then hug back up.",
+    "In as you open, out as you close.",
+    "Straightening your elbows or going too deep."
+   ],
+   "name": "DB fly"
+  },
+  "Pushups": {
+   "cues": [
+    "Place hands just wider than your shoulders and make a straight line from head to heels.",
+    "Lower your chest toward the floor, then push away.",
+    "In on the way down, out as you push.",
+    "Sagging hips or flared elbows."
+   ],
+   "name": "Push-up",
+   "aliases": [
+    "Press up"
+   ]
+  },
+  "Butterfly": {
+   "cues": [
+    "Set the seat so the handles are level with your chest.",
+    "Bring your hands together in an arc, pause, then open slowly.",
+    "Out as you close, in as you open.",
+    "Letting the weight yank your shoulders back."
+   ],
+   "name": "Pec deck"
+  },
+  "Barbell_Squat": {
+   "cues": [
+    "Rest the bar on your upper back, brace, and set your feet about shoulder width.",
+    "Sit down and back to at least parallel, then drive up through mid-foot.",
+    "Big breath in before you descend, out near the top.",
+    "Knees caving in or your chest folding forward."
+   ],
+   "name": "Barbell back squat",
+   "aliases": [
+    "Back squat"
+   ]
+  },
+  "Front_Barbell_Squat": {
+   "cues": [
+    "Rest the bar on the front of your shoulders with your elbows high.",
+    "Squat straight down with a tall chest, then stand.",
+    "In and brace before each rep, out as you finish.",
+    "Letting your elbows drop."
+   ],
+   "name": "Front squat"
+  },
+  "Leg_Press": {
+   "cues": [
+    "Sit with your back flat on the pad and feet shoulder width on the platform.",
+    "Lower until your knees reach about 90 degrees, then press without locking hard.",
+    "In as you lower, out as you press.",
+    "Your hips curling off the pad."
+   ]
+  },
+  "Leg_Extensions": {
+   "cues": [
+    "Line your knees up with the pivot and put the pad just above your ankles.",
+    "Straighten your legs, squeeze, then lower slowly.",
+    "Out as you lift, in as you lower.",
+    "Kicking the weight up."
+   ],
+   "name": "Leg extension"
+  },
+  "Lying_Leg_Curls": {
+   "cues": [
+    "Lie face down with your knees just off the bench and the pad above your heels.",
+    "Curl your heels toward your glutes, then lower slowly.",
+    "Out as you curl, in as you lower.",
+    "Lifting your hips to cheat the weight."
+   ],
+   "name": "Lying leg curl"
+  },
+  "Seated_Leg_Curl": {
+   "cues": [
+    "Sit with your knees at the pivot and the thigh pad snug.",
+    "Curl your heels under the seat, then return slowly.",
+    "Out as you curl, in as you return.",
+    "Letting the stack slam down."
+   ]
+  },
+  "Romanian_Deadlift": {
+   "cues": [
+    "Stand holding the bar with soft knees and your shoulders back.",
+    "Push your hips back until your hamstrings stretch, then stand tall.",
+    "In as you hinge, out as you stand.",
+    "Rounding your back or turning it into a squat."
+   ],
+   "name": "Romanian deadlift",
+   "aliases": [
+    "RDL"
+   ]
+  },
+  "Barbell_Deadlift": {
+   "cues": [
+    "Bar over mid-foot, grip outside your knees, back flat.",
+    "Push the floor away and keep the bar close until you stand tall.",
+    "Brace with a big breath before each pull, out at the top.",
+    "Jerking the bar or rounding your lower back."
+   ],
+   "name": "Deadlift"
+  },
+  "Barbell_Hip_Thrust": {
+   "cues": [
+    "Upper back on a bench, padded bar over your hips, feet flat.",
+    "Drive your hips up until your torso is level, squeeze, then lower.",
+    "Out as you lift, in as you lower.",
+    "Over-arching your lower back at the top."
+   ],
+   "name": "Hip thrust"
+  },
+  "Dumbbell_Lunges": {
+   "cues": [
+    "Stand tall with a bell in each hand.",
+    "Step forward, drop your back knee toward the floor, then push back up.",
+    "In on the way down, out as you rise.",
+    "Your front knee collapsing inward."
+   ],
+   "name": "DB lunge"
+  },
+  "Split_Squat_with_Dumbbells": {
+   "cues": [
+    "Take a long split stance, often with your back foot raised.",
+    "Lower straight down, then drive through your front foot.",
+    "In on the way down, out as you rise.",
+    "Bouncing your back knee on the floor."
+   ],
+   "name": "DB split squat",
+   "aliases": [
+    "Bulgarian split squat"
+   ]
+  },
+  "Standing_Calf_Raises": {
+   "cues": [
+    "Put the balls of your feet on the edge and the pads on your shoulders.",
+    "Rise as high as you can, pause, then lower into a stretch.",
+    "Out as you rise, in as you lower.",
+    "Short bouncy reps."
+   ],
+   "name": "Standing calf raise"
+  },
+  "Pullups": {
+   "cues": [
+    "Hang with your hands just wider than your shoulders.",
+    "Pull your elbows down until your chin clears the bar, then lower fully.",
+    "Out as you pull, in as you lower.",
+    "Kicking or half reps."
+   ],
+   "name": "Pull-up"
+  },
+  "Chin-Up": {
+   "cues": [
+    "Hang with palms facing you at shoulder width.",
+    "Pull until your chin clears the bar, then lower with control.",
+    "Out as you pull, in as you lower.",
+    "Swinging or shrugging at the top."
+   ],
+   "name": "Chin-up"
+  },
+  "Wide-Grip_Lat_Pulldown": {
+   "cues": [
+    "Lock your thighs under the pad and take a wide grip.",
+    "Pull the bar to your upper chest, then let it rise slowly.",
+    "Out as you pull, in as you return.",
+    "Leaning far back and using momentum."
+   ],
+   "name": "Lat pulldown"
+  },
+  "Seated_Cable_Rows": {
+   "cues": [
+    "Sit tall with knees soft and arms straight.",
+    "Pull the handle to your stomach, squeeze, then reach forward.",
+    "Out as you pull, in as you reach.",
+    "Rocking your torso back and forth."
+   ],
+   "name": "Seated cable row"
+  },
+  "Bent_Over_Barbell_Row": {
+   "cues": [
+    "Hinge forward with a flat back, bar hanging below your shoulders.",
+    "Row the bar to your lower ribs, then lower under control.",
+    "Brace and pull, breathe in at the bottom.",
+    "Standing up as the set gets hard."
+   ],
+   "name": "Barbell row"
+  },
+  "One-Arm_Dumbbell_Row": {
+   "cues": [
+    "Put one hand and knee on a bench with your back flat.",
+    "Pull the bell toward your hip, then lower to a full stretch.",
+    "Out as you pull, in as you lower.",
+    "Twisting your torso open."
+   ],
+   "name": "One-arm DB row"
+  },
+  "Face_Pull": {
+   "cues": [
+    "Set a rope at face height and step back until your arms are straight.",
+    "Pull toward your forehead with elbows high and hands apart.",
+    "Out as you pull, in as you return.",
+    "Using so much weight that you lean back."
+   ],
+   "name": "Face pull"
+  },
+  "Standing_Military_Press": {
+   "cues": [
+    "Bar at your collarbones, feet hip width, glutes and abs tight.",
+    "Press straight up, moving your head through once the bar passes.",
+    "In at the bottom, out as you press.",
+    "Leaning back and pressing from your chest."
+   ],
+   "name": "Barbell overhead press",
+   "aliases": [
+    "Military press",
+    "OHP"
+   ]
+  },
+  "Dumbbell_Shoulder_Press": {
+   "cues": [
+    "Sit or stand with the bells at shoulder height.",
+    "Press up until your arms are straight, then lower to your ears.",
+    "Out as you press, in as you lower.",
+    "Arching your lower back."
+   ],
+   "name": "DB shoulder press"
+  },
+  "Arnold_Dumbbell_Press": {
+   "cues": [
+    "Sit with the bells in front of your shoulders, palms facing you.",
+    "Press up while turning your palms forward, then reverse it.",
+    "Out as you press, in as you lower.",
+    "Rushing the rotation."
+   ],
+   "name": "Arnold press"
+  },
+  "Barbell_Curl": {
+   "cues": [
+    "Stand tall with your elbows at your sides.",
+    "Curl the bar up without moving your elbows, then lower fully.",
+    "Out as you curl, in as you lower.",
+    "Swinging your hips."
+   ],
+   "name": "Barbell curl"
+  },
+  "Dumbbell_Bicep_Curl": {
+   "cues": [
+    "Stand with the bells at your sides, palms forward.",
+    "Curl to your shoulders, then lower until your arms are straight.",
+    "Out as you curl, in as you lower.",
+    "Elbows drifting forward."
+   ],
+   "name": "DB curl"
+  },
+  "Hammer_Curls": {
+   "cues": [
+    "Hold the bells with palms facing each other.",
+    "Curl up keeping that grip, then lower slowly.",
+    "Out as you curl, in as you lower.",
+    "Using your back to lift."
+   ],
+   "name": "Hammer curl"
+  },
+  "Triceps_Pushdown": {
+   "cues": [
+    "Stand close to the cable with your elbows pinned to your sides.",
+    "Push down until your arms are straight, then return to about 90 degrees.",
+    "Out as you push, in as you return.",
+    "Elbows flaring or your shoulders rolling forward."
+   ],
+   "name": "Triceps pushdown"
+  },
+  "Lying_Dumbbell_Tricep_Extension": {
+   "cues": [
+    "Lie back with the bells above your shoulders, palms facing.",
+    "Bend only your elbows to lower beside your head, then extend.",
+    "In as you lower, out as you extend.",
+    "Letting your elbows spread wide."
+   ],
+   "name": "Lying DB triceps extension"
+  },
+  "Plank": {
+   "cues": [
+    "Forearms under your shoulders, body in one straight line.",
+    "Hold still while squeezing your glutes and abs.",
+    "Slow, steady breaths the whole time.",
+    "Hips sagging or piking up."
+   ],
+   "name": "Plank"
+  },
+  "Crunches": {
+   "cues": [
+    "Lie on your back with your knees bent and feet flat.",
+    "Curl your ribs toward your hips, then lower slowly.",
+    "Out as you curl, in as you lower.",
+    "Pulling on your neck."
+   ],
+   "name": "Crunch"
+  },
+  "Hanging_Leg_Raise": {
+   "cues": [
+    "Hang from a bar with your shoulders engaged.",
+    "Raise your legs by curling your hips up, then lower without swinging.",
+    "Out as you lift, in as you lower.",
+    "Swinging for momentum."
+   ]
+  },
+  "custom:db-deadlift": {
+   "aliases": [
+    "Dumbbell deadlift"
+   ],
+   "cues": [
+    "Bells just outside your feet, hips back, chest up and back flat.",
+    "Push through your feet and stand tall, then hinge back down.",
+    "Brace as you lift, breathe in at the bottom.",
+    "Rounding your back or letting the bells drift forward."
+   ]
+  }
+ },
+ "extra": [
+  {
+   "id": "custom:db-deadlift",
+   "name": "DB deadlift",
+   "force": "pull",
+   "category": "strength",
+   "equipment": "dumbbell",
+   "mechanic": "compound",
+   "primaryMuscles": [
+    "glutes",
+    "hamstrings"
+   ],
+   "secondaryMuscles": [
+    "lower back",
+    "quadriceps",
+    "traps"
+   ],
+   "instructions": [
+    "Hinge to the bells, keep a flat back, and stand up tall."
+   ],
+   "images": []
+  }
+ ]
+}

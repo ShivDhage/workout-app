@@ -1,0 +1,102 @@
+import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
+import {
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+} from '@expo-google-fonts/figtree';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import library from '@/data/library.json';
+import { migrate } from '@/db/migrations';
+import { seedLibrary, type Library } from '@/db/seed';
+import type { Db } from '@/db/types';
+import { useSettings } from '@/state/data';
+import { StoreProvider } from '@/state/store';
+import { Overlays } from '@/ui/overlays';
+import { ThemeProvider, useTheme } from '@/ui/theme';
+
+SplashScreen.preventAutoHideAsync();
+
+async function prepare(database: SQLiteDatabase) {
+  const db = database as unknown as Db;
+  await migrate(db);
+  await seedLibrary(db, library as Library);
+}
+
+function Themed({ children }: { children: ReactNode }) {
+  const settings = useSettings();
+  if (!settings) return null;
+  return <ThemeProvider preference={settings.theme}>{children}</ThemeProvider>;
+}
+
+function Screens() {
+  const { colors, scheme } = useTheme();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  return (
+    <NavigationTheme
+      value={{
+        ...base,
+        colors: {
+          ...base.colors,
+          primary: colors.accent,
+          background: colors.background,
+          card: colors.background,
+          text: colors.text,
+        },
+      }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Overlays>
+        <Stack
+          screenOptions={{
+            headerTransparent: false,
+            headerShadowVisible: false,
+            headerBackButtonDisplayMode: 'minimal',
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="edit-workout/[id]" options={{ presentation: 'modal', title: 'Edit workout' }} />
+          <Stack.Screen name="edit-sets/[workoutId]" options={{ presentation: 'modal', title: 'Sets and reps' }} />
+          <Stack.Screen name="pick-exercise" options={{ presentation: 'modal', title: 'Add exercise' }} />
+          <Stack.Screen name="edit-exercise/[id]" options={{ presentation: 'modal', title: 'Edit exercise' }} />
+        </Stack>
+      </Overlays>
+    </NavigationTheme>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
+    BarlowCondensed_700Bold,
+  });
+  if (!fontsLoaded) return null;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <SQLiteProvider databaseName="workout.db" onInit={prepare}>
+          <StoreProvider>
+            <Themed>
+              <Screens />
+              <HideSplash />
+            </Themed>
+          </StoreProvider>
+        </SQLiteProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function HideSplash() {
+  SplashScreen.hide();
+  return null;
+}

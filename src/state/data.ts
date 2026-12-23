@@ -1,0 +1,77 @@
+import { randomUUID } from 'expo-crypto';
+
+import { listExercises, listMedia } from '@/db/exercises';
+import { readSettings, writeSetting } from '@/db/settings';
+import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
+import type { Exercise, WeightUnit, Workout } from '@/domain/types';
+import type { ThemePreference } from '@/ui/theme';
+import { useToast } from '@/ui/overlays';
+
+import { useQuery, useStore } from './store';
+
+export const newId = () => randomUUID();
+
+/** All exercises by id, including deleted ones so old workouts keep their names. */
+export function useExercises() {
+  return useQuery('exercises', async (db) => {
+    const all = await listExercises(db, true);
+    return new Map(all.map((e) => [e.id, e]));
+  });
+}
+
+export function useLibrary(): Exercise[] | undefined {
+  return useQuery('library', (db) => listExercises(db));
+}
+
+export function useMedia(exerciseId: string) {
+  return useQuery(`media:${exerciseId}`, (db) => listMedia(db, exerciseId));
+}
+
+export function useWorkouts() {
+  return useQuery('workouts', listWorkouts);
+}
+
+export type Settings = {
+  theme: ThemePreference;
+  unit: WeightUnit;
+  restSeconds: number;
+  onboarded: boolean;
+};
+
+export function useSettings(): Settings | undefined {
+  const raw = useQuery('settings', readSettings);
+  if (!raw) return undefined;
+  return {
+    theme: (raw.theme as ThemePreference) ?? 'dark',
+    unit: (raw.unit as WeightUnit) ?? 'lb',
+    restSeconds: Number(raw.rest_seconds ?? 90),
+    onboarded: raw.onboarded === '1',
+  };
+}
+
+export function useSetSetting() {
+  const { write } = useStore();
+  return (key: 'theme' | 'unit' | 'rest_seconds' | 'onboarded', value: string) =>
+    write((db) => writeSetting(db, key, value, newId()));
+}
+
+export function useWorkoutActions() {
+  const { write } = useStore();
+  const toast = useToast();
+  const save = (workout: Workout) => write((db) => saveWorkout(db, workout));
+  return {
+    save,
+    /** Saves a change and offers to put the previous version back. */
+    change(before: Workout, after: Workout, message: string) {
+      save(after);
+      toast({ message, undo: () => save(before) });
+    },
+    remove(workout: Workout) {
+      write((db) => setWorkoutDeleted(db, workout.id, true));
+      toast({
+        message: `Deleted ${workout.name}`,
+        undo: () => write((db) => setWorkoutDeleted(db, workout.id, false)),
+      });
+    },
+  };
+}
