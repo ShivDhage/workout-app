@@ -145,7 +145,7 @@ export default function StoryScreen() {
   return (
     <View style={{ flex: 1 }}>
       {/* Full-size copies kept off screen, so the preview's scaling never affects the export. */}
-      <View pointerEvents="none" accessibilityElementsHidden style={{ position: 'absolute', left: -5000, top: 0 }}>
+      <View pointerEvents="none" aria-hidden style={{ position: 'absolute', left: -5000, top: 0 }}>
         {pages.map((_, i) => (
           <View
             key={`${options.format}-${i}`}

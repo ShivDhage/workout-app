@@ -1,4 +1,3 @@
-import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -19,6 +18,7 @@ import {
   type SessionSet,
 } from '@/domain/session';
 import type { Exercise } from '@/domain/types';
+import { useScreenAwake } from '@/platform/keep-awake';
 import { confirm } from '@/platform/confirm';
 import { useExercises, useSettings } from '@/state/data';
 import { useActiveSession, useLastSets, useNow, useSessionActions } from '@/state/session';
@@ -145,7 +145,7 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
 }
 
 export default function SessionScreen() {
-  useKeepAwake();
+  useScreenAwake();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const session = useActiveSession();

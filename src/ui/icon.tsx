@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 const PATHS = {
@@ -21,15 +22,18 @@ export type IconName = keyof typeof PATHS;
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
   const filled = name === 'flame';
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden>
-      <Path
-        d={PATHS[name]}
-        stroke={color}
-        strokeWidth={name === 'more' ? 3.2 : 2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill={filled ? color : 'none'}
-      />
-    </Svg>
+    // Hidden on a View, because Svg passes accessibility props straight to the DOM on the web.
+    <View aria-hidden>
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path
+          d={PATHS[name]}
+          stroke={color}
+          strokeWidth={name === 'more' ? 3.2 : 2.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill={filled ? color : 'none'}
+        />
+      </Svg>
+    </View>
   );
 }

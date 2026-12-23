@@ -19,13 +19,40 @@ To get newer changes later, run `git pull` and `npm install` in that folder.
 
 ## Try it with Expo Go (quickest)
 
-1. Install **Expo Go** from the App Store.
-2. Put the iPhone and the PC on the same Wi-Fi.
-3. Run `npm start` and scan the QR code with the iPhone camera.
+1. Make a free account at [expo.dev/signup](https://expo.dev/signup). On the computer, in the project folder, run
+   `npx expo login`.
+2. Install **Expo Go** from the App Store and sign in with the **same account** (account icon, top right). An iPhone will
+   not open the project without this.
+3. Run `npm run phone` and scan the QR code with the iPhone camera.
 
-If it will not connect, allow Node.js through Windows Firewall, or run `npm start -- --tunnel`.
+`npm run phone` goes through a public tunnel, so it works from WSL and across networks. It is slower to load, and its
+random address can be opened by anyone who has it, so stop it with Ctrl+C when you are done.
 
-The PC has to stay on. Data in Expo Go is separate from data in the installed app below.
+`npm start` is faster, but the phone must reach the computer directly over the same Wi-Fi. From Windows PowerShell, allow
+Node.js through the firewall when asked. From WSL it does not work by default, because WSL has its own private network.
+On Windows 11 22H2 or newer you can change that once:
+
+1. Put this in `C:\Users\<you>\.wslconfig`:
+
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   ```
+
+2. In PowerShell as administrator:
+
+   ```powershell
+   New-NetFirewallHyperVRule -Name Expo -DisplayName Expo -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 8081
+   wsl --shutdown
+   ```
+
+The computer has to stay on. Data in Expo Go is separate from data in the installed app below.
+
+### npm messages
+
+`deprecated` lines during `npm install` are notices about the tools' own dependencies, not errors. Do not run
+`npm audit fix --force`: it swaps Expo for an old version. If `git pull` complains about `package-lock.json`, run
+`git restore package.json package-lock.json` and pull again.
 
 ## Install it as its own app (free)
 
@@ -56,7 +83,8 @@ The direct button needs a Meta (Facebook) App ID and the installed app. It is hi
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Development server for Expo Go |
+| `npm run phone` | Development server for Expo Go, through a tunnel (use this from WSL) |
+| `npm start` | Development server for Expo Go on the same Wi-Fi |
 | `npm test` | Unit and database tests |
 | `npm run typecheck` / `npm run lint` | Checks |
 | `npm run library -- path/to/exercises.json` | Rebuild the bundled exercise library |
