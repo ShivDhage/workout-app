@@ -11,7 +11,14 @@ Phases 5 to 9 are in [SPEC.md](SPEC.md). Version 1 is phases 1 to 4.
 
 ## Changed from the spec
 
-- SDK 58 (59 is not stable yet).
+- SDK 58 (59 is in beta; stable is planned for early January 2027, and the App Store Expo Go stays on 58 until then).
+- Node 26 LTS, set in `.nvmrc`.
+- Held below the newest release:
+  - React Native, Reanimated, Worklets, Gesture Handler, SVG, view-shot and WebView stay at the versions SDK 58 and
+    Expo Go are built with.
+  - React and react-native-web stay at the versions SDK 58 specifies.
+  - ESLint 9: the React and import plugins in `eslint-config-expo` do not support 10.
+  - TypeScript 6.0: `typescript-eslint` does not support 7.
 - Tried in Expo Go and installed by sideloading, because there is no Mac.
 - `docs.expo.dev` was unreachable for the agent CLI, so APIs were checked against the installed type definitions.
 

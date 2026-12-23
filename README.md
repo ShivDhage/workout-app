@@ -6,7 +6,7 @@ A phone-first workout app for one person. iPhone first, built with Expo so Andro
 
 ## First time on your Windows PC
 
-Install [Git](https://git-scm.com/download/win) and [Node.js 22 LTS](https://nodejs.org), then in PowerShell:
+Install [Git](https://git-scm.com/download/win) and [Node.js 26 LTS](https://nodejs.org) (if you have an older Node, install 26 over it), then in PowerShell:
 
 ```powershell
 git clone https://github.com/ShivDhage/workout-app
