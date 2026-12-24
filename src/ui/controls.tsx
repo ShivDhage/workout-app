@@ -54,9 +54,7 @@ export function Screen({ children, contentContainerStyle, tab, ...props }: Scrol
 
 export function Panel({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  return (
-    <View style={[styles.panel, { backgroundColor: colors.panel, borderColor: colors.border }, style]}>{children}</View>
-  );
+  return <View style={[styles.panel, { backgroundColor: colors.panel }, style]}>{children}</View>;
 }
 
 /** The large title at the top of a screen, with round actions beside it. */
@@ -76,7 +74,7 @@ export function Header({
     <View style={styles.header}>
       <View style={{ flex: 1 }}>
         {eyebrow ? (
-          <Text variant="eyebrow" color={colors.accent}>
+          <Text variant="eyebrow" color={colors.accentText}>
             {eyebrow}
           </Text>
         ) : null}
@@ -90,12 +88,32 @@ export function Header({
   );
 }
 
-export function SectionTitle({ title, note }: { title: string; note?: string }) {
+export function SectionTitle({
+  title,
+  note,
+  action,
+  onAction,
+}: {
+  title: string;
+  note?: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  const { colors } = useTheme();
   return (
-    <View style={{ paddingTop: 10, paddingHorizontal: 4 }}>
-      <Text variant="heading" accessibilityRole="header">
-        {title}
-      </Text>
+    <View style={{ paddingTop: 14, paddingHorizontal: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text variant="heading" accessibilityRole="header" style={{ flex: 1 }}>
+          {title}
+        </Text>
+        {action && (
+          <Press accessibilityRole="button" onPress={onAction} hitSlop={12}>
+            <Text variant="label" color={colors.accentText}>
+              {action}
+            </Text>
+          </Press>
+        )}
+      </View>
       {note ? (
         <Text variant="small" quiet>
           {note}
@@ -112,6 +130,7 @@ export function Button({
   icon,
   disabled,
   grow,
+  raised,
 }: {
   label: string;
   onPress: () => void;
@@ -119,6 +138,8 @@ export function Button({
   icon?: IconName;
   disabled?: boolean;
   grow?: boolean;
+  /** For use on a control-coloured surface. */
+  raised?: boolean;
 }) {
   const { colors } = useTheme();
   const primary = kind === 'primary';
@@ -131,7 +152,15 @@ export function Button({
       onPress={onPress}
       style={[
         styles.button,
-        { backgroundColor: primary ? colors.accent : kind === 'secondary' ? colors.control : 'transparent' },
+        {
+          backgroundColor: primary
+            ? colors.accent
+            : kind === 'secondary'
+              ? raised
+                ? colors.raised
+                : colors.control
+              : 'transparent',
+        },
         primary && styles.primary,
         grow && { flex: 1 },
       ]}>
@@ -256,8 +285,8 @@ export function Segmented<T extends string>({
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => onChange(option)}
-              style={[styles.segment, selected && { backgroundColor: colors.accent }]}>
-              <Text variant="label" color={selected ? '#FFFFFF' : colors.quiet} numberOfLines={1}>
+              style={[styles.segment, selected && { backgroundColor: colors.raised }]}>
+              <Text variant="label" color={selected ? colors.text : colors.quiet} numberOfLines={1}>
                 {optionName(option, names)}
               </Text>
             </Press>
@@ -305,7 +334,7 @@ export function ListGroup({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   const rows = Children.toArray(children).filter(Boolean);
   return (
-    <View style={[styles.group, { backgroundColor: colors.panel, borderColor: colors.border }]}>
+    <View style={[styles.group, { backgroundColor: colors.panel }]}>
       {rows.map((row, i) => (
         <View key={i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
           {row}
@@ -369,7 +398,7 @@ export function Stats({ items }: { items: { label: string; value: string }[] }) 
           key={item.label}
           accessible
           accessibilityLabel={`${item.label}: ${item.value}`}
-          style={[styles.stat, { backgroundColor: colors.panel, borderColor: colors.border }]}>
+          style={[styles.stat, { backgroundColor: colors.panel }]}>
           <Text variant="title" numberOfLines={1} adjustsFontSizeToFit>
             {item.value}
           </Text>
@@ -380,6 +409,53 @@ export function Stats({ items }: { items: { label: string; value: string }[] }) 
       ))}
     </View>
   );
+}
+
+/** A small card that opens something. Two to a row inside `Tiles`. */
+export function Tile({
+  icon,
+  colour,
+  title,
+  value,
+  detail,
+  onPress,
+}: {
+  icon: IconName;
+  colour: string;
+  title: string;
+  value: string;
+  detail?: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={[title, value, detail].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={[styles.stat, { backgroundColor: colors.panel, gap: 2 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 6 }}>
+        <View style={[styles.tile, { backgroundColor: colour, width: 28, height: 28 }]}>
+          <Icon name={icon} color="#FFFFFF" size={16} />
+        </View>
+        <Text variant="label" quiet numberOfLines={1} style={{ flex: 1 }}>
+          {title}
+        </Text>
+      </View>
+      <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+      {detail ? (
+        <Text variant="small" quiet numberOfLines={2}>
+          {detail}
+        </Text>
+      ) : null}
+    </Press>
+  );
+}
+
+export function Tiles({ children }: { children: ReactNode }) {
+  return <View style={styles.wrap}>{children}</View>;
 }
 
 export function Empty({
@@ -397,7 +473,7 @@ export function Empty({
   return (
     <View style={styles.empty}>
       <View style={[styles.emptyIcon, { backgroundColor: colors.accentSoft }]}>
-        <Icon name={icon} color={colors.accent} size={32} />
+        <Icon name={icon} color={colors.accentText} size={32} />
       </View>
       <Text variant="heading" style={{ textAlign: 'center' }}>
         {title}
@@ -504,8 +580,8 @@ export function Stepper({
 
 export const styles = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
-  panel: { borderRadius: RADIUS.panel, borderCurve: 'continuous', borderWidth: 1, padding: 14, gap: 12 },
-  group: { borderRadius: RADIUS.panel, borderCurve: 'continuous', borderWidth: 1, overflow: 'hidden' },
+  panel: { borderRadius: RADIUS.panel, borderCurve: 'continuous', padding: 16, gap: 12 },
+  group: { borderRadius: RADIUS.panel, borderCurve: 'continuous', overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 4, paddingBottom: 4 },
   button: {
     minHeight: TOUCH,
@@ -518,7 +594,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  primary: { minHeight: 56 },
+  primary: { minHeight: 54 },
   iconButton: {
     width: TOUCH,
     height: TOUCH,
@@ -551,12 +627,11 @@ export const styles = StyleSheet.create({
     flexBasis: '40%',
     borderRadius: RADIUS.panel,
     borderCurve: 'continuous',
-    borderWidth: 1,
-    padding: 14,
+    padding: 16,
   },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32, paddingHorizontal: 16 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   input: {
     minHeight: TOUCH,
     borderRadius: RADIUS.inner,

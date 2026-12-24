@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { Hero, HeroButton } from '@/components/hero';
+import { Cover, CoverButton, coverMuscles, coverOf } from '@/components/cover';
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
 import { useSessionActions } from '@/state/session';
@@ -31,7 +31,9 @@ export default function WorkoutScreen() {
   return (
     <Screen contentContainerStyle={{ paddingBottom: 120 }}>
       <Stack.Screen options={{ title: '' }} />
-      <Hero
+      <Cover
+        cover={coverOf(workout)}
+        muscles={coverMuscles(workout, exercises)}
         eyebrow="Workout"
         title={workout.name}
         facts={[
@@ -43,7 +45,7 @@ export default function WorkoutScreen() {
           },
         ]}>
         {workout.groups.length > 0 && (
-          <HeroButton
+          <CoverButton
             icon="play"
             label="Start workout"
             onPress={async () => {
@@ -52,7 +54,7 @@ export default function WorkoutScreen() {
             }}
           />
         )}
-      </Hero>
+      </Cover>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button
           grow

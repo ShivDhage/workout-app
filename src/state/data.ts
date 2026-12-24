@@ -3,7 +3,8 @@ import { randomUUID } from 'expo-crypto';
 import { listExercises, listMedia } from '@/db/exercises';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
-import type { Exercise, WeightUnit, Workout } from '@/domain/types';
+import type { SetTarget } from '@/domain/stats';
+import type { Exercise, Muscle, WeightUnit, Workout } from '@/domain/types';
 import type { ThemePreference } from '@/ui/theme';
 import { useToast } from '@/ui/overlays';
 
@@ -37,7 +38,23 @@ export type Settings = {
   restSeconds: number;
   onboarded: boolean;
   weekStartsOn: 0 | 1;
+  /** Workouts a week. Null follows the schedule. */
+  weeklyGoal: number | null;
+  /** First days of weeks off, which do not break a streak. */
+  frozenWeeks: ReadonlySet<string>;
+  /** Weekly set ranges the owner has changed. */
+  targets: Partial<Record<Muscle, SetTarget>>;
 };
+
+/** A setting stored as JSON, or the fallback when it is missing or damaged. */
+export function json<T>(text: string | undefined, fallback: T): T {
+  if (!text) return fallback;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return fallback;
+  }
+}
 
 export function useSettings(): Settings | undefined {
   const raw = useQuery('settings', readSettings);
@@ -48,6 +65,9 @@ export function useSettings(): Settings | undefined {
     restSeconds: Number(raw.rest_seconds ?? 90),
     onboarded: raw.onboarded === '1',
     weekStartsOn: raw.week_starts_on === '0' ? 0 : 1,
+    weeklyGoal: raw.weekly_goal ? Number(raw.weekly_goal) : null,
+    targets: json(raw.volume_targets, {}),
+    frozenWeeks: new Set((raw.frozen_weeks ?? '').split(',').filter(Boolean)),
   };
 }
 

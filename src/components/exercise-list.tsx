@@ -11,6 +11,8 @@ import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { FONTS, RADIUS, TOUCH, useTheme } from '@/ui/theme';
 
+import { Thumb } from './thumb';
+
 export function ExerciseList({
   onPick,
   header,
@@ -116,12 +118,13 @@ export function ExerciseList({
         return (
           <View
             style={[
-              { backgroundColor: colors.panel, borderColor: colors.border, borderLeftWidth: 1, borderRightWidth: 1 },
-              first && { borderTopWidth: 1, borderTopLeftRadius: RADIUS.panel, borderTopRightRadius: RADIUS.panel },
+              { backgroundColor: colors.panel, borderColor: colors.border },
+              first && { borderTopLeftRadius: RADIUS.panel, borderTopRightRadius: RADIUS.panel },
               last && { borderBottomLeftRadius: RADIUS.panel, borderBottomRightRadius: RADIUS.panel },
-              { borderBottomWidth: 1, overflow: 'hidden' },
+              { borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, overflow: 'hidden' },
             ]}>
             <ListRow
+              leading={<Thumb exercise={item} />}
               title={item.name}
               detail={[muscleNames(item.primaryMuscles), item.equipment].filter(Boolean).join(' · ')}
               onPress={() => onPick(item)}

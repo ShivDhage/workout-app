@@ -235,7 +235,7 @@ export default function ImportScreen() {
                     leading={
                       <Icon
                         name={!exercise ? 'plus' : check ? 'info' : 'check'}
-                        color={!exercise || check ? colors.groups[0][0] : colors.accent}
+                        color={!exercise || check ? colors.groups[0][0] : colors.accentText}
                         size={20}
                       />
                     }

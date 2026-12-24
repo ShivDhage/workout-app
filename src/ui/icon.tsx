@@ -32,12 +32,26 @@ const PATHS = {
   box: 'M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8zM3 4h18v4H3V4zM10 12h4',
   image:
     'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l5-5 4 4 3-3 4 4M15.500 8.500h.01',
+  bolt: 'M13 3L5 14h6l-1 7 8-11h-6l1-7z',
+  body: 'M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 9.500l6 .5 6-.5M12 10v5M12 15l-3 6M12 15l3 6',
+  food: 'M7 3v7M4 3v4a3 3 0 0 0 6 0V3M7 10v11M17 21V3c-2 1-3 3.500-3 7v3h3',
+  water: 'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z',
+  heart: 'M12 20C5 15 3.500 12 3.500 9a4.300 4.300 0 0 1 8.500-1.500A4.300 4.300 0 0 1 20.500 9c0 3-1.500 6-8.500 11z',
+  moon: 'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',
+  camera: 'M4 8h3l2-3h6l2 3h3v11H4V8zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2',
+  run: 'M14 4h.01M7 9l4-2 3 3 3 1M11 7l-1 6 4 3 1 5M10 13l-2 4-4 1',
+  plate: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  layers: 'M12 4l9 5-9 5-9-5 9-5zM4 14l8 4.500 8-4.500',
+  star: 'M12 4l2.500 5 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8L12 4z',
   sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5',
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-const FILLED: IconName[] = ['flame', 'play'];
+const FILLED: IconName[] = ['flame', 'play', 'bolt'];
 
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
   return (

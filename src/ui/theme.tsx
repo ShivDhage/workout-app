@@ -3,17 +3,21 @@ import { Appearance, Platform, useColorScheme } from 'react-native';
 
 export const PALETTES = {
   dark: {
-    background: '#111015',
-    panel: '#1C1A22',
-    control: '#2A2833',
-    border: '#FFFFFF12',
-    danger: '#FF6B8B',
-    text: '#F4F3F7',
-    quiet: '#A9A6B5',
-    accent: '#C2255C',
-    accentSoft: '#3A1B28',
+    background: '#0B0A0F',
+    panel: '#17161D',
+    control: '#25232D',
+    raised: '#34313F',
+    border: '#FFFFFF14',
+    danger: '#FF7A95',
+    text: '#F6F5F9',
+    quiet: '#A5A2B2',
+    accent: '#DB2F5B',
+    accentText: '#FF7093',
+    accentSoft: '#3B1624',
     alsoWorking: '#F2A3BF',
-    body: '#5B5866',
+    body: '#3E3B49',
+    // Data marks. Checked with a colour-blindness validator on `panel`.
+    data: { effort: '#F0476B', time: '#8B6CF0', days: '#D98A1F', good: '#1FA98B' },
     groups: [
       ['#EE7F35', '#FFFFFF'],
       ['#8A3FA6', '#FFFFFF'],
@@ -21,17 +25,20 @@ export const PALETTES = {
     ],
   },
   light: {
-    background: '#F0EFF4',
+    background: '#F2F1F6',
     panel: '#FFFFFF',
-    control: '#EBE9F1',
+    control: '#ECEAF2',
+    raised: '#DDDAE6',
     border: '#1B1A2014',
     danger: '#B4123F',
-    text: '#1B1A20',
-    quiet: '#6D6B78',
-    accent: '#C2255C',
-    accentSoft: '#F9E3EC',
+    text: '#16151B',
+    quiet: '#686574',
+    accent: '#D12453',
+    accentText: '#B81B47',
+    accentSoft: '#FBE1E9',
     alsoWorking: '#F2A3BF',
-    body: '#C9C7D1',
+    body: '#CFCCD8',
+    data: { effort: '#D42F58', time: '#7450E0', days: '#C77A12', good: '#12866E' },
     groups: [
       ['#EE7F35', '#FFFFFF'],
       ['#8A3FA6', '#FFFFFF'],
@@ -39,6 +46,15 @@ export const PALETTES = {
     ],
   },
 } as const;
+
+/** Cover gradients: from, to, glow. White text is readable on every one. */
+export const COVERS = [
+  ['#B8235A', '#3A1347', '#F59B4C'],
+  ['#5B3AC4', '#1C1450', '#E27BD8'],
+  ['#0F766E', '#0B2A40', '#8BE3A4'],
+  ['#2C5BC7', '#141A4E', '#6BCBF2'],
+  ['#B4501C', '#45152A', '#FFC95C'],
+] as const;
 
 export type Palette = (typeof PALETTES)['dark' | 'light'];
 export type ThemePreference = 'dark' | 'light' | 'system';
@@ -71,4 +87,4 @@ export const FONTS = {
 } as const;
 
 export const TOUCH = 48;
-export const RADIUS = { panel: 22, button: 16, inner: 12 } as const;
+export const RADIUS = { panel: 24, button: 16, inner: 12 } as const;

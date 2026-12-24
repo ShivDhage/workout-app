@@ -127,7 +127,7 @@ export default function EditWorkoutScreen() {
               accessibilityRole="button"
               onPress={() => router.back()}
               style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-              <Text variant="label" color={colors.accent}>
+              <Text variant="label" color={colors.accentText}>
                 Done
               </Text>
             </Pressable>

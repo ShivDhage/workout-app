@@ -11,7 +11,7 @@ import { useTheme } from '@/ui/theme';
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: '(today)', title: 'Today', icon: 'calendar' },
   { name: 'workouts', title: 'Workouts', icon: 'dumbbell' },
-  { name: 'history', title: 'History', icon: 'chart' },
+  { name: 'history', title: 'Progress', icon: 'chart' },
   { name: 'exercises', title: 'Exercises', icon: 'search' },
   { name: 'settings', title: 'Settings', icon: 'sliders' },
 ];
@@ -26,7 +26,7 @@ export default function TabsLayout() {
         <Tabs
           screenOptions={{
             headerShown: false,
-            tabBarActiveTintColor: colors.accent,
+            tabBarActiveTintColor: colors.accentText,
             tabBarInactiveTintColor: colors.quiet,
             tabBarStyle: { backgroundColor: colors.panel, borderTopColor: colors.border, height: 62 },
           }}>

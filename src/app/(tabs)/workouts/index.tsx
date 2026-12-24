@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { CoverFigure, CoverFill, coverMuscles, coverOf } from '@/components/cover';
 import library from '@/data/library.json';
 import { localDate, WEEKDAYS } from '@/domain/dates';
 import { duplicateWorkout, emptyWorkout, exerciseCount } from '@/domain/builder';
@@ -14,15 +15,16 @@ import { ensurePhotos } from '@/platform/files';
 import { showMenu } from '@/platform/menu';
 import { newId, useExercises, useSetSetting, useSettings, useWorkoutActions, useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
-import { Button, Empty, Header, IconButton, Panel, Screen } from '@/ui/controls';
+import { useSessionActions } from '@/state/session';
+import { Button, Empty, Header, IconButton, Screen } from '@/ui/controls';
+import { Icon } from '@/ui/icon';
 import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
-import { useTheme } from '@/ui/theme';
 
 export default function WorkoutsScreen() {
   const router = useRouter();
   const schedule = useSchedule();
-  const { colors } = useTheme();
+  const sessions = useSessionActions();
   const workouts = useWorkouts();
   const exercises = useExercises();
   const settings = useSettings();
@@ -91,51 +93,63 @@ export default function WorkoutsScreen() {
         ? `about ${workout.estimatedMinutes ?? estimateMinutes(workout, settings.restSeconds)} min`
         : '',
     ].filter(Boolean);
+    const trains = coverMuscles(workout, exercises);
     return (
-      <Panel key={workout.id} style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        {/* One bar per block, in the same colours as the rail inside. */}
-        <View aria-hidden style={{ flexDirection: 'row', height: 5, gap: 2 }}>
-          {workout.groups.map((g) => (
-            <View
-              key={g.id}
-              style={{
-                flex: g.exercises.length,
-                backgroundColor:
-                  g.kind === 'warmup' ? colors.accent : colors.groups[g.colourIndex % colors.groups.length][0],
-              }}
-            />
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', padding: 16, gap: 8 }}>
-          <Press
-            accessibilityRole="button"
-            style={{ flex: 1, gap: 4 }}
-            onPress={() => router.push(`/workouts/${workout.id}`)}>
-            <Text variant="title">{workout.name}</Text>
-            <Text variant="small" quiet>
+      <View key={workout.id} style={styles.card}>
+        <CoverFill cover={coverOf(workout)} />
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={[workout.name, ...facts].join(', ')}
+          style={styles.open}
+          onPress={() => router.push(`/workouts/${workout.id}`)}>
+          <View style={{ flex: 1, gap: 6, paddingVertical: 18 }}>
+            <Text variant="title" color="#FFFFFF">
+              {workout.name}
+            </Text>
+            <Text variant="small" color="#FFFFFFD9">
               {facts.join(' · ')}
             </Text>
-            {muscles.length > 0 && <Text variant="small">{muscleNames(muscles)}</Text>}
+            {muscles.length > 0 && (
+              <Text variant="label" color="#FFFFFF">
+                {muscleNames(muscles)}
+              </Text>
+            )}
             {days.length > 0 && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 6 }}>
+              <View style={styles.days}>
                 {days.map((d) => (
-                  <View
-                    key={d}
-                    style={{
-                      backgroundColor: colors.accentSoft,
-                      borderRadius: 999,
-                      paddingHorizontal: 10,
-                      paddingVertical: 3,
-                    }}>
-                    <Text variant="label">{d}</Text>
+                  <View key={d} style={styles.dayChip}>
+                    <Text variant="label" color="#FFFFFF">
+                      {d}
+                    </Text>
                   </View>
                 ))}
               </View>
             )}
+          </View>
+          <CoverFigure muscles={trains} height={150} />
+        </Press>
+        <View style={styles.side}>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`Options for ${workout.name}`}
+            onPress={() => menu(workout)}
+            style={styles.round}>
+            <Icon name="more" color="#FFFFFF" size={22} />
           </Press>
-          <IconButton icon="more" label={`Options for ${workout.name}`} onPress={() => menu(workout)} />
+          {workout.groups.length > 0 && !workout.archivedAt && (
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel={`Start ${workout.name}`}
+              onPress={async () => {
+                await sessions.start(workout);
+                router.push('/session');
+              }}
+              style={[styles.round, { backgroundColor: '#FFFFFF' }]}>
+              <Icon name="play" color="#16151B" size={20} />
+            </Press>
+          )}
         </View>
-      </Panel>
+      </View>
     );
   };
 
@@ -179,3 +193,12 @@ export default function WorkoutsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 28, borderCurve: 'continuous', overflow: 'hidden', flexDirection: 'row' },
+  open: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 18 },
+  days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 6 },
+  dayChip: { backgroundColor: '#00000047', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  side: { padding: 12, justifyContent: 'space-between', gap: 12 },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+});

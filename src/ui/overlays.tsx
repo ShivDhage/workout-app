@@ -48,7 +48,7 @@ export function Overlays({ children }: { children: ReactNode }) {
                   toast.undo?.();
                   setToast(null);
                 }}>
-                <Text variant="label" color={colors.accent}>
+                <Text variant="label" color={colors.accentText}>
                   Undo
                 </Text>
               </Pressable>

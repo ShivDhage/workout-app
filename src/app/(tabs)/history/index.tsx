@@ -1,75 +1,49 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-import { MonthCalendar } from '@/components/month-calendar';
-import { localDate, monthName, type DateKey } from '@/domain/dates';
-import { summary } from '@/domain/session';
-import { useSettings } from '@/state/data';
+import { ProgressOverview } from '@/components/progress-overview';
+import { SessionLog } from '@/components/session-log';
+import { localDate } from '@/domain/dates';
+import { useExercises, useSettings } from '@/state/data';
+import { useSchedule } from '@/state/schedule';
 import { useSessions } from '@/state/session';
-import { Empty, Header, IconButton, ListGroup, ListRow, Screen } from '@/ui/controls';
-import { Text } from '@/ui/text';
-import { useTheme } from '@/ui/theme';
+import { Empty, Header, IconButton, Screen, Segmented } from '@/ui/controls';
 
-export default function HistoryScreen() {
+export default function ProgressScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
   const sessions = useSessions();
   const settings = useSettings();
-  const [selected, setSelected] = useState<DateKey | null>(null);
-  if (!sessions || !settings) return null;
-  const shown = selected ? sessions.filter((s) => s.localDate === selected) : sessions.slice(0, 50);
-
-  const trained = new Set(sessions.map((s) => s.localDate));
+  const exercises = useExercises();
+  const schedule = useSchedule();
+  const [view, setView] = useState<'overview' | 'log'>('overview');
+  if (!sessions || !settings || !exercises || !schedule) return null;
   const month = localDate().slice(0, 7);
   const thisMonth = sessions.filter((s) => s.localDate.startsWith(month)).length;
 
   return (
     <Screen tab>
-      <Header title="History" subtitle={`${thisMonth} ${thisMonth === 1 ? 'workout' : 'workouts'} this month`}>
+      <Header title="Progress" subtitle={`${thisMonth} ${thisMonth === 1 ? 'workout' : 'workouts'} this month`}>
         <IconButton kind="filled" icon="plus" label="Add a past workout" onPress={() => router.push('/add-past')} />
       </Header>
-      <MonthCalendar
-        today={localDate()}
-        trained={trained}
-        weekStartsOn={settings.weekStartsOn}
-        selected={selected}
-        onSelect={setSelected}
+      <Segmented
+        hideLabel
+        label="View"
+        options={['overview', 'log'] as const}
+        names={{ log: 'History' }}
+        value={view}
+        onChange={setView}
       />
-      {shown.length === 0 && (
+      {view === 'log' ? (
+        <SessionLog sessions={sessions} settings={settings} />
+      ) : sessions.length === 0 ? (
         <Empty
           icon="chart"
-          title={selected ? 'Nothing logged' : 'No history yet'}
-          text={selected ? 'No workout on this day.' : 'Finish a workout and it shows up here.'}
+          title="Your progress starts here"
+          text="Finish a workout and your week, volume, muscles and records show up on this page."
         />
-      )}
-      {shown.length > 0 && (
-        <ListGroup>
-          {shown.map((s) => {
-            const totals = summary(s);
-            return (
-              <ListRow
-                key={s.id}
-                leading={
-                  <View style={[styles.date, { backgroundColor: colors.accentSoft }]}>
-                    <Text variant="number">{Number(s.localDate.slice(8))}</Text>
-                    <Text variant="small" quiet>
-                      {monthName(Number(s.localDate.slice(5, 7))).slice(0, 3)}
-                    </Text>
-                  </View>
-                }
-                title={s.name}
-                detail={`${totals.exercisesDone} of ${totals.exercisesTotal} exercises · ${totals.sets} sets${totals.skipped ? ` · ${totals.skipped} skipped` : ''}`}
-                onPress={() => router.push(`/history/${s.id}`)}
-              />
-            );
-          })}
-        </ListGroup>
+      ) : (
+        <ProgressOverview sessions={sessions} settings={settings} exercises={exercises} schedule={schedule} />
       )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  date: { width: 46, height: 50, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-});

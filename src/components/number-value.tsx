@@ -11,10 +11,12 @@ function StepButton({
   direction,
   label,
   onStep,
+  big,
 }: {
   direction: 1 | -1;
   label: string;
   onStep: (direction: 1 | -1) => void;
+  big?: boolean;
 }) {
   const { colors } = useTheme();
   const repeat = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -25,7 +27,7 @@ function StepButton({
       accessibilityRole="button"
       accessibilityLabel={`${direction > 0 ? 'More' : 'Less'} ${label}`}
       hitSlop={{ left: 6, right: 6 }}
-      style={styles.step}
+      style={[styles.step, big && { width: 40, height: 76 }]}
       onPress={() => {
         tap();
         onStep(direction);
@@ -34,7 +36,7 @@ function StepButton({
         repeat.current = setInterval(() => onStep(direction), 120);
       }}
       onPressOut={stop}>
-      <Icon name={direction > 0 ? 'plus' : 'minus'} color={colors.text} size={16} />
+      <Icon name={direction > 0 ? 'plus' : 'minus'} color={colors.text} size={big ? 22 : 16} />
     </Pressable>
   );
 }
@@ -46,6 +48,8 @@ export function NumberValue({
   onSet,
   onStep,
   highlight,
+  big,
+  quiet,
 }: {
   label: string;
   value: number | null;
@@ -53,6 +57,10 @@ export function NumberValue({
   onSet: (value: number) => void;
   onStep?: (direction: 1 | -1) => void;
   highlight?: boolean;
+  /** The set being logged: one large number with a wide button on each side of it. */
+  big?: boolean;
+  /** A set still to come. */
+  quiet?: boolean;
 }) {
   const { colors } = useTheme();
   const [draft, setDraft] = useState<string | null>(null);
@@ -64,8 +72,13 @@ export function NumberValue({
   };
 
   return (
-    <View style={[styles.box, onStep && { backgroundColor: highlight ? colors.accentSoft : colors.control }]}>
-      {onStep && <StepButton direction={-1} label={label} onStep={onStep} />}
+    <View
+      style={[
+        styles.box,
+        onStep && { backgroundColor: highlight ? colors.accentSoft : colors.control },
+        big && styles.bigBox,
+      ]}>
+      {onStep && <StepButton direction={-1} label={label} onStep={onStep} big={big} />}
       {draft !== null ? (
         <TextInput
           autoFocus
@@ -77,7 +90,7 @@ export function NumberValue({
           onChangeText={setDraft}
           onBlur={commit}
           onSubmitEditing={commit}
-          style={[styles.value, styles.input, { color: colors.text }]}
+          style={[styles.value, styles.input, { color: colors.text }, big && { fontSize: 42, minHeight: 76 }]}
         />
       ) : (
         <Pressable
@@ -85,16 +98,24 @@ export function NumberValue({
           accessibilityLabel={`${label}: ${display ?? value ?? 'none'}. Edit`}
           style={styles.value}
           onPress={() => setDraft(value == null ? '' : String(value))}>
-          <Text variant="number">{display ?? value ?? '–'}</Text>
+          <Text
+            variant={big ? 'display' : 'number'}
+            quiet={quiet}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={big && { textAlign: 'center' }}>
+            {display ?? value ?? '–'}
+          </Text>
         </Pressable>
       )}
-      {onStep && <StepButton direction={1} label={label} onStep={onStep} />}
+      {onStep && <StepButton direction={1} label={label} onStep={onStep} big={big} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderCurve: 'continuous', flex: 1 },
+  bigBox: { borderRadius: 18, minHeight: 76 },
   step: { width: 32, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   value: { flex: 1, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
   input: { fontFamily: FONTS.display, fontSize: 24, textAlign: 'center', padding: 0 },

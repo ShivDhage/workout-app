@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Hero, HeroButton } from '@/components/hero';
+import { Cover, CoverButton, coverMuscles, coverOf } from '@/components/cover';
+import { WeekGoal } from '@/components/week-goal';
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
 import { formatDate, localDate, weekday, WEEKDAYS, weekOf } from '@/domain/dates';
@@ -12,7 +13,7 @@ import type { Workout } from '@/domain/types';
 import { useExercises, useSettings, useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
 import { useActiveSession, useSessionActions, useSessions } from '@/state/session';
-import { Button, Empty, Header, IconButton, ListGroup, ListRow, Panel, Screen, SectionTitle } from '@/ui/controls';
+import { Button, Empty, Header, IconButton, ListGroup, ListRow, Screen, SectionTitle } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
@@ -60,7 +61,9 @@ export default function TodayScreen() {
     const count = exerciseCount(workout);
     return (
       <View key={workout.id} style={{ gap: 12 }}>
-        <Hero
+        <Cover
+          cover={coverOf(workout)}
+          muscles={coverMuscles(workout, exercises)}
           eyebrow="Today's workout"
           title={workout.name}
           facts={[
@@ -68,8 +71,8 @@ export default function TodayScreen() {
             { icon: 'dumbbell', text: `${count.exercises} exercises${count.warmup ? ' + warm up' : ''}` },
             { icon: 'clock', text: `about ${estimateMinutes(workout, settings.restSeconds)} min` },
           ]}>
-          {!active && <HeroButton icon="play" label={label} onPress={() => start(workout)} />}
-        </Hero>
+          {!active && <CoverButton icon="play" label={label} onPress={() => start(workout)} />}
+        </Cover>
         <WorkoutRail workout={workout} exercises={exercises} />
         <Button
           icon="share"
@@ -91,43 +94,49 @@ export default function TodayScreen() {
       <Header eyebrow={`${formatDate(today)}${anchor ? ` · Week ${weekLetter(anchor, today)}` : ''}`} title="Today">
         <IconButton kind="filled" icon="calendar" label="Weekly schedule" onPress={() => router.push('/schedule')} />
       </Header>
-      <Panel style={styles.week}>
+      <View style={styles.week}>
         {weekOf(today, settings.weekStartsOn).map((date) => {
           const ids = plannedOn(date, schedule);
           const status = dayStatus(date, today, ids, trained);
-          const selected = date === today;
-          const ink = selected ? '#FFFFFF' : colors.text;
-          const initial = byId.get(ids[0])?.name.trim().split(/\s+/).pop()?.slice(0, 1).toUpperCase();
+          const now = date === today;
+          const name = byId.get(ids[0])?.name.trim() ?? '';
+          const initial = name.split(/\s+/).pop()?.slice(0, 1).toUpperCase();
+          const done = status === 'done';
           return (
             <Press
               key={date}
               accessibilityRole="button"
-              accessibilityLabel={`${formatDate(date)}, ${status === 'missed' ? 'not done' : status}`}
+              accessibilityLabel={`${formatDate(date)}, ${status === 'missed' ? 'not done' : status}${name && !done ? `, ${name}` : ''}`}
               onPress={() => router.push('/schedule')}
-              style={[styles.day, selected && { backgroundColor: colors.accent }]}>
-              <Text variant="small" color={selected ? '#FFFFFF' : colors.quiet}>
+              style={[styles.day, now && { backgroundColor: colors.panel }]}>
+              <Text variant="small" color={now ? colors.text : colors.quiet}>
                 {WEEKDAYS[weekday(date)].slice(0, 1)}
               </Text>
               <View
                 style={[
                   styles.mark,
-                  status === 'done' && { backgroundColor: selected ? '#FFFFFF' : colors.accentSoft },
+                  { backgroundColor: done ? colors.accent : colors.control },
+                  status === 'planned' && {
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    borderColor: colors.accent,
+                  },
                 ]}>
-                {status === 'done' ? (
-                  <Icon name="check" color={colors.accent} size={18} />
+                {done ? (
+                  <Icon name="check" color="#FFFFFF" size={18} />
                 ) : (
-                  <Text variant="number" color={status === 'planned' ? ink : selected ? '#FFFFFF' : colors.quiet}>
-                    {status === 'planned' ? initial : status === 'missed' ? '–' : '·'}
+                  <Text variant="label" color={status === 'planned' ? colors.text : colors.quiet}>
+                    {status === 'planned' ? initial : status === 'missed' ? '–' : ''}
                   </Text>
                 )}
               </View>
-              <Text variant="small" color={selected ? '#FFFFFF' : colors.quiet}>
+              <Text variant="small" color={now ? colors.text : colors.quiet}>
                 {Number(date.slice(8))}
               </Text>
             </Press>
           );
         })}
-      </Panel>
+      </View>
 
       {active && (
         <Button kind="primary" icon="play" label={`Resume ${active.name}`} onPress={() => router.push('/session')} />
@@ -170,12 +179,14 @@ export default function TodayScreen() {
             <Button kind="primary" label="Plan your week" onPress={() => router.push('/schedule')} />
           </Empty>
         ))}
+
+      {sessions.length > 0 && <WeekGoal sessions={sessions} settings={settings} schedule={schedule} />}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  week: { flexDirection: 'row', gap: 2, padding: 6 },
-  day: { flex: 1, minHeight: 84, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  mark: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  week: { flexDirection: 'row', gap: 2 },
+  day: { flex: 1, minHeight: 88, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  mark: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

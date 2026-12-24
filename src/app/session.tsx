@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExerciseDetail } from '@/components/exercise-detail';
-import { RailRow, useGroupColours } from '@/components/group-rail';
+import { ICON_SIZE, RailRow, useGroupColours } from '@/components/group-rail';
 import { RestBar } from '@/components/rest-bar';
 import { setActions } from '@/components/set-actions';
 import { SetTable, Tick } from '@/components/set-table';
@@ -98,66 +98,72 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
           <Tick done={complete} size={34} />
         </Pressable>
       </View>
-      <Collapsible open={open}>
-        <View style={{ gap: 10, paddingTop: 6 }}>
-          {item.plan?.note ? (
-            <Text variant="small" quiet>
-              {item.plan.note}
-            </Text>
-          ) : null}
-          <SetTable
-            item={item}
-            exercise={exercise}
-            last={previous?.get(item.exerciseId)}
-            unit={settings.unit}
-            actions={rows}
-          />
-          <View style={styles.buttons}>
-            <Action
-              icon="plus"
-              label="Add set"
-              onPress={() => {
-                const lastSet = item.sets[item.sets.length - 1];
-                if (lastSet) rows.duplicate(lastSet);
-              }}
+      {/* Uses the full width of the card, under the rail. */}
+      <View style={{ marginLeft: -(ICON_SIZE + 12) }}>
+        <Collapsible open={open}>
+          <View style={{ gap: 10, paddingTop: 6, backgroundColor: colors.panel }}>
+            {item.plan?.note ? (
+              <Text variant="small" quiet>
+                {item.plan.note}
+              </Text>
+            ) : null}
+            <SetTable
+              item={item}
+              exercise={exercise}
+              last={previous?.get(item.exerciseId)}
+              unit={settings.unit}
+              actions={rows}
             />
-            <Action
-              icon="swap"
-              label="Swap"
-              onPress={() => {
-                const another = () =>
-                  router.push({ pathname: '/pick-exercise', params: { sessionId: session.id, swap: item.id } });
-                const saved = (item.plan?.alternates ?? []).flatMap((a) => exercises.get(a.exerciseId) ?? []);
-                if (saved.length === 0) return another();
-                showMenu(`Swap ${item.name}`, [
-                  ...saved.map((e) => ({ label: e.name, onPress: () => actions.swapExercise(session.id, item.id, e) })),
-                  { label: 'Another exercise…', onPress: another },
-                ]);
-              }}
+            <View style={styles.buttons}>
+              <Action
+                icon="plus"
+                label="Add set"
+                onPress={() => {
+                  const lastSet = item.sets[item.sets.length - 1];
+                  if (lastSet) rows.duplicate(lastSet);
+                }}
+              />
+              <Action
+                icon="swap"
+                label="Swap"
+                onPress={() => {
+                  const another = () =>
+                    router.push({ pathname: '/pick-exercise', params: { sessionId: session.id, swap: item.id } });
+                  const saved = (item.plan?.alternates ?? []).flatMap((a) => exercises.get(a.exerciseId) ?? []);
+                  if (saved.length === 0) return another();
+                  showMenu(`Swap ${item.name}`, [
+                    ...saved.map((e) => ({
+                      label: e.name,
+                      onPress: () => actions.swapExercise(session.id, item.id, e),
+                    })),
+                    { label: 'Another exercise…', onPress: another },
+                  ]);
+                }}
+              />
+              <Action
+                icon="skip"
+                label={skipped ? 'Unskip' : 'Skip'}
+                onPress={() =>
+                  update((s) => ({
+                    ...s,
+                    exercises: s.exercises.map((e) =>
+                      e.id === item.id ? { ...e, status: skipped ? 'pending' : 'skipped' } : e,
+                    ),
+                  }))
+                }
+              />
+              <Action icon="info" label={tips ? 'Hide tips' : 'Form tips'} onPress={() => setTips(!tips)} />
+            </View>
+            {tips && <ExerciseDetail exercise={exercise} />}
+            <CommitField
+              label="Note for today"
+              value={item.note}
+              multiline
+              onCommit={(note) => update((s) => mapExercise(s, item.id, (e) => ({ ...e, note: note.trim() })))}
             />
-            <Action
-              icon="skip"
-              label={skipped ? 'Unskip' : 'Skip'}
-              onPress={() =>
-                update((s) => ({
-                  ...s,
-                  exercises: s.exercises.map((e) =>
-                    e.id === item.id ? { ...e, status: skipped ? 'pending' : 'skipped' } : e,
-                  ),
-                }))
-              }
-            />
-            <Action icon="info" label={tips ? 'Hide tips' : 'Form tips'} onPress={() => setTips(!tips)} />
           </View>
-          {tips && <ExerciseDetail exercise={exercise} />}
-          <CommitField
-            label="Note for today"
-            value={item.note}
-            multiline
-            onCommit={(note) => update((s) => mapExercise(s, item.id, (e) => ({ ...e, note: note.trim() })))}
-          />
-        </View>
-      </Collapsible>
+        </Collapsible>
+      </View>
     </RailRow>
   );
 }
@@ -209,7 +215,6 @@ export default function SessionScreen() {
   }
   const done = session.exercises.filter((e) => e.status === 'done').length;
   const ticked = session.exercises.reduce((n, e) => n + doneSets(e), 0);
-  const total = session.exercises.reduce((n, e) => n + (e.status === 'skipped' ? doneSets(e) : e.sets.length), 0);
 
   const discard = () =>
     confirm('Discard this workout?', 'The sets you logged will not be saved to history.', 'Discard', async () => {
@@ -224,16 +229,15 @@ export default function SessionScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.top, { paddingTop: insets.top + 8, borderBottomColor: colors.border }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <View style={styles.topRow}>
           <IconButton kind="filled" icon="down" label="Minimise workout" onPress={() => router.back()} />
           <View style={{ flex: 1 }}>
-            <Text variant="heading" accessibilityRole="header" numberOfLines={1}>
-              {session.name}
+            <Text variant="small" quiet accessibilityRole="header" numberOfLines={1}>
+              {session.name} · {done} of {session.exercises.length}
             </Text>
-            <Text variant="small" quiet>
-              {formatClock((now - new Date(session.startedAt).getTime()) / 1000)} elapsed · {done} of{' '}
-              {session.exercises.length} done
+            <Text variant="heading" accessibilityLabel="Time elapsed">
+              {formatClock((now - new Date(session.startedAt).getTime()) / 1000)}
             </Text>
           </View>
           <Press
@@ -245,13 +249,22 @@ export default function SessionScreen() {
             </Text>
           </Press>
         </View>
-        <View aria-hidden style={[styles.progress, { backgroundColor: colors.control }]}>
-          <View
-            style={[styles.fill, { width: `${total ? (ticked / total) * 100 : 0}%`, backgroundColor: colors.accent }]}
-          />
+        {/* One segment per exercise, filled as its sets are ticked. */}
+        <View aria-hidden style={styles.progress}>
+          {session.exercises.map((e) => (
+            <View key={e.id} style={[styles.segment, { backgroundColor: colors.control }]}>
+              <View
+                style={{
+                  height: 5,
+                  width: `${e.status === 'skipped' || !e.sets.length ? 0 : (doneSets(e) / e.sets.length) * 100}%`,
+                  backgroundColor: colors.accent,
+                }}
+              />
+            </View>
+          ))}
         </View>
       </View>
-      <Screen contentContainerStyle={{ paddingBottom: insets.bottom + 150 }}>
+      <Screen contentContainerStyle={{ paddingBottom: insets.bottom + 190 }}>
         {groups.map((items) => (
           <Group
             key={items[0].id}
@@ -292,9 +305,9 @@ const styles = StyleSheet.create({
   check: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   buttons: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  top: { paddingHorizontal: 16, paddingBottom: 10, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  top: { paddingHorizontal: 16, paddingBottom: 10, gap: 10 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', maxWidth: 608, alignSelf: 'center' },
   finish: { minHeight: TOUCH, borderRadius: 24, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  progress: { height: 4, borderRadius: 2, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  progress: { flexDirection: 'row', gap: 3 },
+  segment: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden' },
 });

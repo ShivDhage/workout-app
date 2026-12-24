@@ -1,7 +1,7 @@
 // Keeps demo photos and clips in app storage. Rows store names only, because the container path can change.
 import { Directory, File, Paths } from 'expo-file-system';
 
-const PHOTO_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
+import { photoUrl } from './photo-url';
 
 const folder = (name: string) => {
   const dir = new Directory(Paths.document, name);
@@ -16,7 +16,7 @@ export async function ensurePhotos(key: string): Promise<string[]> {
   for (const index of [0, 1]) {
     const file = new File(dir, `${key}_${index}.jpg`);
     if (!file.exists) {
-      await File.downloadFileAsync(`${PHOTO_BASE}/${encodeURIComponent(key)}/${index}.jpg`, file, { idempotent: true });
+      await File.downloadFileAsync(photoUrl(key, index), file, { idempotent: true });
     }
     uris.push(file.uri);
   }

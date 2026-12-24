@@ -69,6 +69,7 @@ function Screens() {
           <Stack.Screen name="add-past" options={{ presentation: 'modal', title: 'Add a past workout' }} />
           <Stack.Screen name="history/[id]" options={{ title: '' }} />
           <Stack.Screen name="progress/[id]" options={{ title: '' }} />
+          <Stack.Screen name="muscles" options={{ title: 'Muscles and targets' }} />
           <Stack.Screen name="schedule" options={{ presentation: 'modal', title: 'Weekly schedule' }} />
           <Stack.Screen name="story" options={{ presentation: 'modal', title: 'Share' }} />
           <Stack.Screen name="pick-exercise" options={{ presentation: 'modal', title: 'Add exercise' }} />

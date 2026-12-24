@@ -10,7 +10,7 @@ export default function TabsLayout() {
   const active = useActiveSession();
   useTrainingReminders();
   return (
-    <NativeTabs tintColor={colors.accent}>
+    <NativeTabs tintColor={colors.accentText}>
       {active ? (
         <NativeTabs.BottomAccessory>
           <WorkoutAccessory session={active} />
@@ -25,8 +25,8 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="dumbbell.fill" md="fitness_center" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history" disableAutomaticContentInsets>
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="history" />
+        <NativeTabs.Trigger.Label>Progress</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="insights" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="exercises" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>Exercises</NativeTabs.Trigger.Label>

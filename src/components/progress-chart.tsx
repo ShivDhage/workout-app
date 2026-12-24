@@ -82,7 +82,7 @@ export function ProgressChart({ points, unit }: { points: Point[]; unit: WeightU
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         <Text variant="small">
-          <Text variant="small" color={colors.accent}>
+          <Text variant="small" color={colors.accentText}>
             ●{' '}
           </Text>
           Best weight ({unit}), solid

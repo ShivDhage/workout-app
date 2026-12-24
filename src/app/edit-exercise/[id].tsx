@@ -13,6 +13,7 @@ import { useStore } from '@/state/store';
 import { Button, Chip, Choice, CommitField, Field, Panel, Screen, styles } from '@/ui/controls';
 import { useToast } from '@/ui/overlays';
 import { Text } from '@/ui/text';
+import { useTheme } from '@/ui/theme';
 
 const EMPTY_CUES = { setup: '', move: '', breathe: '', avoid: '' };
 
@@ -58,6 +59,7 @@ function Muscles({ label, value, onChange }: { label: string; value: Muscle[]; o
 }
 
 function Media({ exerciseId }: { exerciseId: string }) {
+  const { colors } = useTheme();
   const { write } = useStore();
   const media = useMedia(exerciseId);
   const toast = useToast();
@@ -134,7 +136,7 @@ function Media({ exerciseId }: { exerciseId: string }) {
           />
         </View>
       </View>
-      {problem !== '' && <Text color="#F2557A">{problem}</Text>}
+      {problem !== '' && <Text color={colors.danger}>{problem}</Text>}
       <Button label="Save YouTube link" onPress={addLink} disabled={!link.trim()} />
       {video && <Button kind="danger" label="Remove YouTube link" onPress={() => remove(video.id, 'the video')} />}
       {photos && <Button kind="danger" label="Remove photos" onPress={() => remove(photos.id, 'the photos')} />}

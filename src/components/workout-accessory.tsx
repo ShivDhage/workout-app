@@ -22,7 +22,7 @@ export function WorkoutAccessory({ session }: { session: Session }) {
       accessibilityLabel={`Back to ${session.name}`}
       onPress={() => router.push('/session')}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: TOUCH }}>
-      <Icon name="dumbbell" color={colors.accent} size={18} />
+      <Icon name="dumbbell" color={colors.accentText} size={18} />
       <View style={{ flex: 1 }}>
         <Text variant="label" numberOfLines={1}>
           {current?.name ?? session.name}
