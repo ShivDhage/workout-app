@@ -54,6 +54,7 @@ function AddFood({
   const ai = useAi();
   const today = useToday();
   const date = editing?.localDate ?? params.date ?? today;
+  // eslint-disable-next-line local/no-clock-in-render -- the meal that fits the time this screen was opened
   const [slot, setSlot] = useState<MealSlot>(editing?.slot ?? params.slot ?? slotAt(new Date().getHours()));
   const [mode, setMode] = useState<'words' | 'search' | 'saved'>('words');
   const [text, setText] = useState('');
