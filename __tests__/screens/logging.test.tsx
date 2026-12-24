@@ -104,3 +104,24 @@ test('starting a workout fills in what was lifted in it, not in another one with
   ]);
   expect(screen.getByText('Last time 40 × 12')).toBeTruthy();
 });
+
+test('each set shows the unit it was logged in', async () => {
+  await begin();
+  const session = (await getActiveSession(db))!;
+  const [first, second, third] = session.exercises[0].sets;
+  const sets = [
+    { ...first, weight: 30, unit: 'kg' as const, completedAt: '2026-03-02T17:00:00.000Z' },
+    { ...second, weight: 65, unit: 'lb' as const },
+    { ...third, weight: 70, unit: 'lb' as const },
+  ];
+  await saveSession(db, { ...session, exercises: [{ ...session.exercises[0], sets }] });
+  const screen = await openApp('/session');
+  expect(screen.getByLabelText('weight for set 1: 30 kg. Edit')).toBeTruthy();
+  expect(screen.getByLabelText('weight for set 3: 70 lb. Edit')).toBeTruthy();
+  await touch(screen.getByLabelText('More weight for set 2'));
+  expect((await getActiveSession(db))!.exercises[0].sets.map((s) => [s.weight, s.unit])).toEqual([
+    [30, 'kg'],
+    [70, 'lb'],
+    [70, 'lb'],
+  ]);
+});
