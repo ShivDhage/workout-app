@@ -29,8 +29,11 @@ export type StoryRow = {
   weight: string;
   done: boolean;
 };
-/** A superset (`linked`, drawn on one rail), or a run of exercises that each stand alone. */
-export type StoryGroup = { key: string; linked: boolean; rows: StoryRow[] };
+/** The height of the "Superset" label above a superset's rows. */
+export const LABEL = 34;
+
+/** One block on the card: rows joined by a rail in one colour. `colourIndex` is null for the warm up. */
+export type StoryGroup = { key: string; superset: boolean; colourIndex: number | null; rows: StoryRow[] };
 export type StoryLayout = { density: Density; pages: StoryGroup[][] };
 
 function weightText(sets: { weight: number | null; unit: WeightUnit | null }[]): string {
@@ -101,24 +104,52 @@ export function rowsFromSession(session: Session): StoryRow[] {
     });
 }
 
-/** Lone exercises share a block, so a workout without supersets stays one tight list. */
+/** Splits a run into pieces of two or three, so nothing is left on its own unless it is the only one. */
+function inThrees<T>(run: T[]): T[][] {
+  const count = Math.ceil(run.length / 3);
+  const pieces: T[][] = [];
+  let at = 0;
+  for (let i = 0; i < count; i++) {
+    const size = Math.ceil((run.length - at) / (count - i));
+    pieces.push(run.slice(at, at + size));
+    at += size;
+  }
+  return pieces;
+}
+
+/** Supersets keep their own block. Lone exercises are gathered into blocks of about three. */
 function toGroups(rows: StoryRow[]): StoryGroup[] {
   const size = new Map<string, number>();
   for (const r of rows) size.set(r.groupKey, (size.get(r.groupKey) ?? 0) + 1);
   const groups: StoryGroup[] = [];
-  for (const r of rows) {
-    const linked = size.get(r.groupKey)! > 1;
-    const key = linked ? r.groupKey : 'list';
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) last.rows.push(r);
-    else groups.push({ key, linked, rows: [r] });
+  let colour = 0;
+  let run: StoryRow[] = [];
+  const add = (key: string, superset: boolean, block: StoryRow[]) =>
+    groups.push({ key, superset, colourIndex: block[0].kind === 'warmup' ? null : colour++, rows: block });
+  const flush = () => {
+    for (const piece of inThrees(run)) add(`${piece[0].groupKey}-run`, false, piece);
+    run = [];
+  };
+  for (let i = 0; i < rows.length;) {
+    const r = rows[i];
+    const length = size.get(r.groupKey)!;
+    if (length === 1 && r.kind !== 'warmup') {
+      run.push(r);
+      i += 1;
+      continue;
+    }
+    flush();
+    add(r.groupKey, length > 1 && r.kind !== 'warmup', rows.slice(i, i + length));
+    i += length;
   }
+  flush();
   return groups;
 }
 
 export function cardHeight(groups: StoryGroup[], density: Density, footer = true): number {
   const rows = groups.reduce((n, g) => n + g.rows.length, 0);
-  const list = rows * density.row + groups.length * PANEL_PAD * 2 + Math.max(0, groups.length - 1) * GROUP_GAP;
+  const labels = groups.filter((g) => g.superset).length * LABEL;
+  const list = rows * density.row + labels + groups.length * PANEL_PAD * 2 + Math.max(0, groups.length - 1) * GROUP_GAP;
   return HEADER + CARD_PAD * 2 + list + (footer ? FOOTER : 0);
 }
 

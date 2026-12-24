@@ -20,14 +20,24 @@ describe('story layout', () => {
   });
   it('tightens before splitting', () => {
     expect(layoutStory(rows(10)).density.row).toBe(82);
-    expect(layoutStory(rows(14)).density.row).toBe(66);
-    expect(layoutStory(rows(14)).pages).toHaveLength(1);
+    expect(layoutStory(rows(12)).density.row).toBe(66);
+    expect(layoutStory(rows(12)).pages).toHaveLength(1);
     expect(layoutStory(rows(24)).pages).toHaveLength(2);
   });
-  it('keeps lone exercises in one list and supersets on their own', () => {
+  it('gathers lone exercises into coloured blocks of two or three', () => {
+    const blocks = (count: number) => layoutStory(rows(count, 1)).pages[0].map((g) => g.rows.length);
+    expect([1, 2, 4, 7, 10].map(blocks)).toEqual([[1], [2], [2, 2], [3, 2, 2], [3, 3, 2, 2]]);
+    expect(layoutStory(rows(10, 1)).pages[0].map((g) => [g.colourIndex, g.superset])).toEqual([
+      [0, false],
+      [1, false],
+      [2, false],
+      [3, false],
+    ]);
+  });
+  it('keeps a superset whole, between the blocks around it', () => {
     const keys = ['a', 'b', 'c', 'c', 'd', 'e'];
     const mixed = rows(6).map((r, i) => ({ ...r, groupKey: keys[i] }));
-    expect(layoutStory(mixed).pages[0].map((g) => [g.linked, g.rows.length])).toEqual([
+    expect(layoutStory(mixed).pages[0].map((g) => [g.superset, g.rows.length])).toEqual([
       [false, 2],
       [true, 2],
       [false, 2],

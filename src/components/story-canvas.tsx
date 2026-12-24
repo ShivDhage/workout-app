@@ -9,6 +9,7 @@ import {
   FOOTER,
   GROUP_GAP,
   HEADER,
+  LABEL,
   PANEL_PAD,
   STORY,
   type Density,
@@ -63,22 +64,22 @@ function Row({
   row,
   density,
   options,
+  colour,
+  ink,
   above,
   below,
-  divided,
 }: {
   s: Scaled;
   row: StoryRow;
   density: Density;
   options: CardOptions;
-  /** Rail to the exercise above or below in a superset. */
+  colour: string;
+  ink: string;
+  /** Rail to the exercise above or below in the same block. */
   above: boolean;
   below: boolean;
-  divided: boolean;
 }) {
   const colours = PALETTES[options.card];
-  const [colour, ink] =
-    row.kind === 'warmup' ? [colours.accent, '#FFFFFF'] : colours.groups[row.colourIndex % colours.groups.length];
   const finished = options.mode === 'completed';
   const rail = { position: 'absolute', width: s(6), height: s(density.row / 2), backgroundColor: colour } as const;
   return (
@@ -98,17 +99,7 @@ function Row({
           <Icon name={row.kind === 'warmup' ? 'flame' : 'dumbbell'} color={ink} size={s(density.icon * 0.58)} />
         </View>
       </View>
-      {/* The line sits under the words only, so it never crosses the icons. */}
-      <View
-        style={{
-          flex: 1,
-          height: s(density.row),
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: s(18),
-          borderTopWidth: divided ? s(2) : 0,
-          borderTopColor: colours.panel,
-        }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: s(18) }}>
         <Words s={s} size={density.name} font={FONTS.semibold} colour={colours.text} style={{ flex: 1 }}>
           {row.title}
         </Words>
@@ -194,29 +185,43 @@ function Card({
         </Words>
       </View>
       <View style={{ padding: s(CARD_PAD), gap: s(GROUP_GAP) }}>
-        {groups.map((group, g) => (
-          <View
-            key={`${group.key}-${g}`}
-            style={{
-              paddingVertical: s(PANEL_PAD),
-              paddingHorizontal: s(22),
-              borderRadius: s(30),
-              backgroundColor: group.linked ? colours.panel : 'transparent',
-            }}>
-            {group.rows.map((row, i) => (
-              <Row
-                key={i}
-                s={s}
-                row={row}
-                density={density}
-                options={options}
-                above={group.linked && i > 0}
-                below={group.linked && i < group.rows.length - 1}
-                divided={!group.linked && i > 0}
-              />
-            ))}
-          </View>
-        ))}
+        {groups.map((group, g) => {
+          const [colour, ink] =
+            group.colourIndex === null
+              ? [colours.accent, '#FFFFFF']
+              : colours.groups[group.colourIndex % colours.groups.length];
+          return (
+            <View
+              key={`${group.key}-${g}`}
+              style={{
+                paddingVertical: s(PANEL_PAD),
+                paddingHorizontal: s(22),
+                borderRadius: s(30),
+                backgroundColor: colours.panel,
+              }}>
+              {group.superset && (
+                <View style={{ height: s(LABEL), justifyContent: 'center' }}>
+                  <Words s={s} size={26} font={FONTS.semibold} colour={colours.quiet} style={{ letterSpacing: s(2) }}>
+                    SUPERSET
+                  </Words>
+                </View>
+              )}
+              {group.rows.map((row, i) => (
+                <Row
+                  key={i}
+                  s={s}
+                  row={row}
+                  density={density}
+                  options={options}
+                  colour={colour}
+                  ink={ink}
+                  above={i > 0}
+                  below={i < group.rows.length - 1}
+                />
+              ))}
+            </View>
+          );
+        })}
       </View>
       {footer && (
         <View style={{ height: s(FOOTER), alignItems: 'center', marginTop: s(-CARD_PAD / 2) }}>
