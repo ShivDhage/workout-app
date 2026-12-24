@@ -46,6 +46,7 @@ export default function RequestScreen() {
     setDraft(null);
     const request = readRequest(words, { equipment: settings.gym?.equipment, goal: settings.profile?.goal });
     const pool = candidates(library, request, words);
+    const spared = request.limits.filter((l) => !(request.avoid as string[]).includes(l));
     setBusy(true);
     let picks = null;
     if (ai?.text) {
@@ -63,10 +64,18 @@ export default function RequestScreen() {
       workout: { ...workout, sortOrder: Math.max(0, ...workouts.map((w) => w.sortOrder)) + 1 },
       byAi: !!picks,
       about: [
+        // Said plainly, so a misread request is not taken for an answer.
+        request.understood ? null : 'nothing recognised, so this is a general workout',
         `${request.minutes} min`,
         request.focus.length ? muscleNames(request.focus) : 'whole body',
         request.avoid.length ? `not ${muscleNames(request.avoid).toLowerCase()}` : null,
-        request.equipment.length > 4 ? 'any equipment' : request.equipment.join(', '),
+        spared.length ? `easy on ${spared.join(' and ')}` : null,
+        request.equipment.length > 4
+          ? request.without.length
+            ? null
+            : 'any equipment'
+          : request.equipment.map((e) => (e === 'body only' ? 'body weight' : e)).join(', '),
+        request.without.length ? `no ${request.without.join(' or ')}` : null,
       ]
         .filter(Boolean)
         .join(' · '),

@@ -2,8 +2,9 @@
 // library. The phone's own model can make the choice within the same limits, and its answer is checked again.
 import { emptyWorkout, newItem, newSet } from './builder';
 import { estimateMinutes } from './estimate';
-import { KIT_EQUIPMENT, TEMPLATES, type Goal } from './templates';
+import { EASIER, KIT_EQUIPMENT, TEMPLATES, type Goal, type Limit } from './templates';
 import type { Equipment, Exercise, Muscle, NewId, Workout, WorkoutGroup } from './types';
+import { wordsToDigits } from './voice';
 
 export type Request = {
   minutes: number;
@@ -11,72 +12,161 @@ export type Request = {
   /** Empty means the whole body. */
   focus: Muscle[];
   avoid: Muscle[];
+  /** Joints to go easy on. */
+  limits: Limit[];
+  /** Equipment that was ruled out by name. */
+  without: Equipment[];
   goal: Goal;
+  /** False when nothing in the words was recognised, so everything here is the usual. */
+  understood: boolean;
 };
 
-const AREAS: [RegExp, Muscle[]][] = [
-  [/\bchest\b|\bpecs?\b/, ['chest']],
-  [/\bback\b|\blats?\b/, ['lats', 'middle back']],
-  [/\bshoulders?\b|\bdelts?\b/, ['shoulders']],
-  [/\bbiceps?\b/, ['biceps']],
-  [/\btriceps?\b/, ['triceps']],
-  [/\barms?\b/, ['biceps', 'triceps']],
-  [/\blegs?\b|\blower body\b/, ['quadriceps', 'hamstrings', 'glutes', 'calves']],
-  [/\bquads?\b/, ['quadriceps']],
-  [/\bhamstrings?\b|\bhams\b/, ['hamstrings']],
-  [/\bglutes?\b|\bbutt\b/, ['glutes']],
-  [/\bcal(f|ves)\b/, ['calves']],
-  [/\babs?\b|\bcore\b|\babdominals?\b/, ['abdominals']],
-  [/\bpush\b/, ['chest', 'shoulders', 'triceps']],
-  [/\bpull\b(?!-?\s?up)/, ['lats', 'middle back', 'biceps']],
-  [/\bupper body\b/, ['chest', 'middle back', 'lats', 'shoulders', 'biceps', 'triceps']],
+type Named = { muscles?: Muscle[]; limits?: Limit[]; kit?: Equipment[]; bare?: true };
+// Longer names come first, so "lower back" is not also "back". A joint alone is only ever something to spare.
+const NAMES: [string, Named][] = [
+  ['lower back|low back|spine', { muscles: ['lower back'], limits: ['lower back'] }],
+  ['upper body', { muscles: ['chest', 'middle back', 'lats', 'shoulders', 'biceps', 'triceps'] }],
+  ['lower body|legs?', { muscles: ['quadriceps', 'hamstrings', 'glutes', 'calves'] }],
+  ['pull[- ]?up bars?', { kit: ['body only'] }],
+  ['knees?', { limits: ['knees'] }],
+  ['wrists?', { limits: ['wrists'] }],
+  ['chest|pecs?', { muscles: ['chest'] }],
+  ['back(?! to\\b| at\\b|[- ]?squat)|lats?', { muscles: ['lats', 'middle back'] }],
+  ['shoulders?|delts?', { muscles: ['shoulders'], limits: ['shoulders'] }],
+  ['traps?', { muscles: ['traps'] }],
+  ['neck', { muscles: ['neck'] }],
+  ['forearms?|grip', { muscles: ['forearms'] }],
+  ['biceps?', { muscles: ['biceps'] }],
+  ['triceps?', { muscles: ['triceps'] }],
+  ['arms?', { muscles: ['biceps', 'triceps'] }],
+  ['quads?|thighs?', { muscles: ['quadriceps'] }],
+  ['hamstrings?|hams', { muscles: ['hamstrings'] }],
+  ['glutes?|butt|hips?', { muscles: ['glutes'] }],
+  ['cal(?:f|ves)', { muscles: ['calves'] }],
+  ['abs?|core|abdominals?|stomach', { muscles: ['abdominals'] }],
+  ['push(?![- ]?ups?)', { muscles: ['chest', 'shoulders', 'triceps'] }],
+  ['pull(?![- ]?ups?)', { muscles: ['lats', 'middle back', 'biceps'] }],
+  ['dumb[- ]?bells?|dbs?', { kit: ['dumbbell'] }],
+  ['bar[- ]?bells?', { kit: ['barbell'] }],
+  ['kettle[- ]?bells?', { kit: ['kettlebells'] }],
+  ['bands?', { kit: ['bands'] }],
+  ['cables?', { kit: ['cable'] }],
+  ['machines?', { kit: ['machine'] }],
+  ['equipment|weights|gym|gear|kit', { bare: true }],
 ];
-const KIT_WORDS: [RegExp, Equipment[]][] = [
-  [/\bdumb-?\s?bells?\b|\bdbs?\b/, ['dumbbell']],
-  [/\bbar-?bells?\b/, ['barbell']],
-  [/\bkettle-?bells?\b/, ['kettlebells']],
-  [/\bbands?\b/, ['bands']],
-  [/\bcables?\b/, ['cable']],
-  [/\bmachines?\b/, ['machine']],
-  [/\bpull-?\s?up bar\b/, ['body only']],
-];
-const NOT = /\b(sore|hurts?|hurting|injur\w*|pain\w*|tired|avoid|skip|no|not|without|rest(ing)?|easy on|except)\b/;
+const NAME = new RegExp(NAMES.map(([r]) => `\\b(${r})\\b`).join('|'), 'g');
+/** "no", "skip": what comes next is ruled out. */
+const BEFORE =
+  /\b(?:no|not(?! (?:too|much|only|just|sure|very|long|heavy))|don'?t|do not|without|skip|avoid|avoiding|except|excluding|easy on|careful with|spare|rest(?:ing)?(?= (?:my|the)\b)|rest day for)\b/g;
+/** "sore": what it is said of is ruled out, before it or after it. */
+const ACHE =
+  /\b(?:sore|hurts?|hurting|injur(?:y|ed|ies)|pain(?:ful)?|aches?|aching|achy|tired|tight|stiff|bad|strained|tweaked)\b/g;
+const JOIN = /^\s*(?:(?:and|or|nor|&|\+|\/)\s+)?(?:(?:my|the|no|any)\s+)*$/;
 
-const areas = (text: string) => [...new Set(AREAS.flatMap(([r, m]) => (r.test(text) ? m : [])))];
+type Found = Named & { start: number; end: number; out: boolean };
+
+/** Everything named in one phrase, and whether it is asked for or ruled out. */
+function named(phrase: string): Found[] {
+  const found: Found[] = [...phrase.matchAll(NAME)].map((m) => ({
+    ...NAMES[m.slice(1).findIndex((g) => g !== undefined)][1],
+    start: m.index,
+    end: m.index + m[0].length,
+    out: false,
+  }));
+  // Names joined by "and" or "or" share a fate, but not muscles with equipment.
+  const groups: Found[][] = [];
+  for (const f of found) {
+    const last = groups.at(-1)?.at(-1);
+    const between = last ? phrase.slice(last.end, f.start) : '';
+    const joined = last && /\S/.test(between) && JOIN.test(between) && !last.kit === !f.kit && !last.bare === !f.bare;
+    if (joined) groups.at(-1)!.push(f);
+    else groups.push([f]);
+  }
+  const rule = (group: Found[] | undefined) => group?.forEach((f) => (f.out = true));
+  for (const m of phrase.matchAll(BEFORE)) {
+    const from = m.index + m[0].length;
+    const next = groups.find((g) => g[0].start >= from);
+    const between = next ? phrase.slice(from, next[0].start) : '';
+    if (between.trim().split(/\s+/).length <= 4 && !/\b(?:with|just|only|using|for)\b/.test(between)) rule(next);
+  }
+  for (const m of phrase.matchAll(ACHE)) {
+    const from = m.index + m[0].length;
+    const after = groups.find((g) => g[0].start >= from && /^\s*(?:my |the )?$/.test(phrase.slice(from, g[0].start)));
+    const before = groups.filter((g) => g.at(-1)!.end <= m.index).at(-1);
+    rule(after ?? before);
+  }
+  return found;
+}
+
+/** Minutes asked for, or null. Reads "45 min", "1h30", "half an hour" and "an hour and a half". */
+function minutesIn(t: string): number | null {
+  const words = t
+    .replace(/\bthree quarters of an hour\b|\b3 quarters of an hour\b/g, '45 min')
+    .replace(/\bquarter of an hour\b/g, '15 min')
+    .replace(/\b(?:half an|a half|half) hour\b/g, '30 min')
+    .replace(/\ban? hour\b/g, '1 hour')
+    .replace(/\b(\d+) hours? and a half\b/g, '$1.5 hours');
+  const hours = /(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)(?:\s*(?:and\s+)?(\d{1,2})(?!\s*(?:x|sets?|reps?))\b)?/.exec(words);
+  const mins = /(\d+)\s*(?:minutes?|mins?|m)\b/.exec(words);
+  const total = (hours ? Number(hours[1]) * 60 : 0) + Number(hours?.[2] ?? mins?.[1] ?? 0);
+  return total || null;
+}
 
 /** Reads limits from plain words. What is not said comes from `known`: the setup answers and the current gym. */
 export function readRequest(text: string, known: { equipment?: Equipment[]; goal?: Goal } = {}): Request {
-  const t = text.toLowerCase();
-  // Each phrase either asks for an area or rules it out: "legs, shoulders sore", "chest but no triceps".
-  const phrases = t.split(/[,;.\n]|\bbut\b|\band my\b/);
-  const avoid = areas(phrases.filter((p) => NOT.test(p)).join(' , '));
-  const focus = areas(phrases.filter((p) => !NOT.test(p)).join(' , ')).filter((m) => !avoid.includes(m));
-  const hours = /(\d+(?:\.\d+)?|an?|half an)\s*(?:hours?|hrs?|h)\b/.exec(t);
-  const mins = /(\d+)\s*-?\s*(?:minutes?|mins?|m)\b/.exec(t);
-  const spoken = hours ? { a: 60, an: 60, 'half an': 30 }[hours[1]] : null;
-  const minutes = (hours ? (spoken ?? Number(hours[1]) * 60) : 0) + (mins ? Number(mins[1]) : 0);
-  const nothing = /\bbody-?\s?weight\b|\bno (equipment|weights|gym)\b|\bhotel\b|\bat home with nothing\b/.test(t);
-  const named = KIT_WORDS.flatMap(([r, e]) =>
-    r.test(phrases.filter((p) => !/\bno\b|\bwithout\b/.test(p)).join(' , ')) ? e : [],
-  );
+  const phrases = text
+    .toLowerCase()
+    .replace(/’/g, "'")
+    .split(/[,;\n]|\.(?!\d)|\bbut\b|\bhowever\b/)
+    // Number words become digits. This also turns "pull-up" into "pull up".
+    .map((p) => ` ${wordsToDigits(p)} `);
+  const t = phrases.join(',');
+  const found = phrases.flatMap(named);
+  const all = <T>(out: boolean, of: (f: Found) => T[] | undefined) => [
+    ...new Set(found.filter((f) => f.out === out).flatMap((f) => of(f) ?? [])),
+  ];
+  const avoid = all(true, (f) => f.muscles);
+  const focus = all(false, (f) => f.muscles).filter((m) => !avoid.includes(m));
+  // "Knees" is never something to train, so naming them at all means going easy on them.
+  const limits = [
+    ...new Set([...all(true, (f) => f.limits), ...all(false, (f) => (f.muscles ? undefined : f.limits))]),
+  ];
+  const without = all(true, (f) => f.kit);
+  const kit = all(false, (f) => f.kit).filter((e) => !without.includes(e));
+  const bare =
+    found.some((f) => f.bare && f.out) || /\bbody ?weight\b|\bcalisthenics\b|\bhotel\b|\bhome with nothing\b/.test(t);
+  const base: Equipment[] = bare
+    ? [...kit, 'body only']
+    : kit.length
+      ? [...kit, 'body only']
+      : (known.equipment ?? KIT_EQUIPMENT.gym);
+  const equipment = [...new Set(base)].filter((e) => !without.includes(e));
+  const minutes = minutesIn(t);
+  const goal: Goal | null = /\bstrength\b|\bstrong(?:er)?\b|(?<!\b(?:not|too|nothing|no) )\bheavy\b/.test(t)
+    ? 'strength'
+    : /\bmuscle\b|\bhypertrophy\b|\bsize\b/.test(t)
+      ? 'muscle'
+      : /\bcardio\b|\bconditioning\b|\bsweat\b|\bendurance\b/.test(t)
+        ? 'fitness'
+        : null;
   return {
-    minutes: Math.min(120, Math.max(10, minutes || 45)),
-    equipment: nothing
-      ? ['body only']
-      : named.length
-        ? [...new Set<Equipment>([...named, 'body only'])]
-        : (known.equipment ?? KIT_EQUIPMENT.gym),
+    minutes: Math.min(120, Math.max(10, Math.round(minutes ?? 45))),
+    equipment: equipment.length ? equipment : ['body only'],
     focus,
     avoid,
-    goal: /\bstrength\b|\bstrong\b|\bheavy\b/.test(t)
-      ? 'strength'
-      : /\bmuscle\b|\bhypertrophy\b|\bsize\b/.test(t)
-        ? 'muscle'
-        : /\bcardio\b|\bconditioning\b|\bsweat\b|\bendurance\b/.test(t)
-          ? 'fitness'
-          : (known.goal ?? 'muscle'),
+    limits,
+    without,
+    goal: goal ?? known.goal ?? 'muscle',
+    understood:
+      found.length > 0 || bare || minutes !== null || goal !== null || /\b(?:full|whole|total) body\b/.test(t),
   };
 }
+
+/** Whether a sore joint rules an exercise out. The programs swap the same ones. */
+const strains = (e: Exercise, limit: Limit) =>
+  !!EASIER[limit][e.sourceId ?? ''] ||
+  (limit === 'knees' && e.movementPattern === 'squat') ||
+  (limit === 'lower back' && e.movementPattern === 'hinge' && e.equipment === 'barbell');
 
 const TEMPLATE_KEYS = new Set(TEMPLATES.flatMap((t) => t.lines.map((l) => l.replace(/^\+ /, '').split(' ')[0])));
 const NEEDS_BAR = new Set(['Pullups', 'Chin-Up', 'Hanging_Leg_Raise']);
@@ -90,6 +180,7 @@ export function candidates(all: Exercise[], request: Request, text = ''): Exerci
       e.primaryMuscles.length > 0 &&
       request.equipment.includes(e.equipment) &&
       (bar || !NEEDS_BAR.has(e.sourceId ?? '')) &&
+      !request.limits.some((limit) => strains(e, limit)) &&
       !e.primaryMuscles.some((m) => request.avoid.includes(m)) &&
       // A sore helper muscle rules out the big lifts that lean on it. Rows only hold the shoulders still.
       !(
