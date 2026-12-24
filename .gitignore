@@ -17,6 +17,9 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.cer
+*.certSigningRequest
+*.keystore
 
 # Metro
 .metro-health-check*
@@ -30,8 +33,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# env files, except the empty example
+.env*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -49,3 +53,17 @@ example
 /Payload
 /build
 *.ipa
+
+# Personal data: app backups, exports, databases and your own workout notes
+workout-backup-*
+workout-sets-*
+workout-food-*
+before-restore-*
+before-last-restore*
+workout-routine*
+workout-app-import*
+/personal/
+*.csv
+*.db
+*.db-*
+*.sqlite*
