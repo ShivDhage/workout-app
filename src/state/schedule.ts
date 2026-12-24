@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect } from 'react';
 
 import { readSchedule, saveSchedule } from '@/db/schedule';
-import { listSessions } from '@/db/sessions';
+import { trainedDates } from '@/db/sessions';
 import { readSettings } from '@/db/settings';
 import { listWorkouts } from '@/db/workouts';
 import { addDays } from '@/domain/dates';
@@ -37,7 +37,7 @@ export function useTrainingReminders() {
       time: settings.reminder_time ?? '',
       schedule: await readSchedule(db),
       names: new Map(workouts.map((w) => [w.id, w.name])),
-      trained: new Set((await listSessions(db)).map((s) => s.localDate)),
+      trained: new Set(await trainedDates(db)),
     };
   });
   const signature = data && JSON.stringify([data.time, data.schedule, [...data.names], [...data.trained]]);

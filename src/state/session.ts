@@ -24,9 +24,9 @@ const REST_ID = 'rest-over';
 const IDLE_ID = 'workout-idle';
 const IDLE_MINUTES = 90;
 
-export const useActiveSession = () => useQuery('active-session', getActiveSession);
+export const useActiveSession = () => useQuery('active-session', getActiveSession, true);
 export const useSessions = () => useQuery('sessions', listSessions);
-export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id));
+export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id), true);
 export const useLastSets = (ids: string[]) => useQuery(`last:${ids.join()}`, (db) => lastSets(db, ids));
 
 /** `forMax` names the exercises that have sets planned as a percentage. */
@@ -64,6 +64,10 @@ function syncReminders(session: Session) {
   );
 }
 
+/** Until a workout is finished, no history or chart changes. */
+const reach = (before: Session, after: Session) =>
+  before.status === 'active' && after.status === 'active' ? ('live' as const) : undefined;
+
 export function useSessionActions() {
   const { db, write } = useStore();
 
@@ -73,8 +77,9 @@ export function useSessionActions() {
       const current = await getSession(db, id);
       if (!current) return;
       const next = change(current);
-      await saveSession(db, next);
+      await saveSession(db, next, current);
       if (next.status === 'active') syncReminders(next);
+      return reach(current, next);
     });
 
   return {
@@ -86,7 +91,7 @@ export function useSessionActions() {
         const running = await getActiveSession(db);
         if (running) {
           id = running.id;
-          return;
+          return 'live';
         }
         const ids = workout.groups.flatMap((g) => g.exercises.map((e) => e.exerciseId));
         const exercises = new Map<string, Exercise>();
@@ -109,6 +114,7 @@ export function useSessionActions() {
         await saveSession(db, once ? { ...session, workoutId: null } : session);
         syncReminders(session);
         id = session.id;
+        return 'live';
       });
       return id;
     },
@@ -152,7 +158,10 @@ export function useSessionActions() {
           randomUUID,
           prefs.bodyKg,
         );
-        await saveSession(db, { ...session, currentId: added.id, exercises: [...session.exercises, added] });
+        const next = { ...session, currentId: added.id, exercises: [...session.exercises, added] };
+        await saveSession(db, next, session);
+        syncReminders(next);
+        return reach(session, next);
       });
     },
     /** The new exercise gets the same number of unticked sets. */
@@ -182,7 +191,9 @@ export function useSessionActions() {
           status: 'pending' as const,
           sets,
         };
-        await saveSession(db, { ...session, exercises: session.exercises.map((e) => (e.id === itemId ? swapped : e)) });
+        const next = { ...session, exercises: session.exercises.map((e) => (e.id === itemId ? swapped : e)) };
+        await saveSession(db, next, session);
+        return reach(session, next);
       });
     },
   };

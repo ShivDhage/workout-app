@@ -17,7 +17,7 @@ import { sampleWorkout } from '@/domain/sample';
 import { summariseSets } from '@/domain/summary';
 
 import { memoryDb } from './support/db';
-import { finished, workout } from './support/build';
+import { finished, item, workout } from './support/build';
 
 async function ready() {
   const { db, sqlite } = memoryDb();
@@ -189,4 +189,20 @@ describe('alternates storage', () => {
     expect(read.groups[1].exercises[0].alternates).toEqual(first.alternates);
     expect(read.groups[2].exercises[0].alternates).toBeUndefined();
   });
+});
+
+test('ticking a set writes that set, not the whole workout', async () => {
+  const { db } = await ready();
+  const [a, b] = await listExercises(db);
+  const plan = workout('Circuit', [item(a, 5, [8, 10]), item(b, 5, [8, 10])]);
+  const exercises = new Map([a, b].map((e) => [e.id, e]));
+  const before = buildSession(plan, exercises, new Map(), { unit: 'lb', restSeconds: 90 }, newId);
+  await saveSession(db, before);
+  const writes: string[] = [];
+  const counted: Db = { ...db, runAsync: (sql, params) => (writes.push(sql), db.runAsync(sql, params)) };
+  const [first] = before.exercises;
+  const after = completeSet(before, first.id, first.sets[0].id, 90);
+  await saveSession(counted, after, before);
+  expect(writes.length).toBeLessThanOrEqual(3);
+  expect(await getActiveSession(db)).toEqual(after);
 });

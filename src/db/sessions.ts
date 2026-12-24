@@ -121,7 +121,8 @@ export async function saveHeart(db: Db, id: string, heart: Heart): Promise<void>
   ]);
 }
 
-export async function saveSession(db: Db, session: Session): Promise<void> {
+/** With `before`, the copy the change was made from, only what changed is written: a tap is one or two rows. */
+export async function saveSession(db: Db, session: Session, before?: Session): Promise<void> {
   const now = nowIso();
   await db.withTransactionAsync(async () => {
     await upsert(
@@ -143,6 +144,8 @@ export async function saveSession(db: Db, session: Session): Promise<void> {
       now,
     );
     for (const [i, e] of session.exercises.entries()) {
+      const old = before?.exercises[i];
+      if (old === e) continue;
       await upsert(
         db,
         'session_exercises',
@@ -162,6 +165,7 @@ export async function saveSession(db: Db, session: Session): Promise<void> {
         now,
       );
       for (const [j, s] of e.sets.entries()) {
+        if (old?.id === e.id && old.sets[j] === s) continue;
         await upsert(
           db,
           'session_sets',
@@ -184,29 +188,29 @@ export async function saveSession(db: Db, session: Session): Promise<void> {
         );
       }
     }
+    const items = session.exercises.map((e) => e.id);
+    const sets = session.exercises.flatMap((e) => e.sets.map((s) => s.id));
+    const kept = new Set([...items, ...sets]);
+    const removed = !before || before.exercises.some((e) => !kept.has(e.id) || e.sets.some((s) => !kept.has(s.id)));
+    if (!removed) return;
     const inSession = 'session_exercise_id IN (SELECT id FROM session_exercises WHERE session_id = ?)';
-    await prune(
-      db,
-      'session_sets',
-      inSession,
-      session.id,
-      session.exercises.flatMap((e) => e.sets.map((s) => s.id)),
-      now,
-    );
-    await prune(
-      db,
-      'session_exercises',
-      'session_id = ?',
-      session.id,
-      session.exercises.map((e) => e.id),
-      now,
-    );
+    await prune(db, 'session_sets', inSession, session.id, sets, now);
+    await prune(db, 'session_exercises', 'session_id = ?', session.id, items, now);
   });
 }
 
 export async function setSessionDeleted(db: Db, id: string, deleted: boolean): Promise<void> {
   const now = nowIso();
   await db.runAsync('UPDATE sessions SET deleted_at = ?, updated_at = ? WHERE id = ?', [deleted ? now : null, now, id]);
+}
+
+/** The days with a finished workout. */
+export async function trainedDates(db: Db): Promise<string[]> {
+  const rows = await db.getAllAsync<{ local_date: string }>(
+    `SELECT DISTINCT local_date FROM sessions WHERE deleted_at IS NULL AND status = 'finished' ORDER BY local_date`,
+    [],
+  );
+  return rows.map((r) => r.local_date);
 }
 
 /** For each exercise, the ticked sets from the last finished workout that included it. */
