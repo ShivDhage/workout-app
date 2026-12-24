@@ -57,7 +57,12 @@ export function Overlays({ children }: { children: ReactNode }) {
         </TopLayer>
       )}
       <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={() => useMenuStore.close()}>
-        <Pressable accessibilityLabel="Close menu" style={styles.backdrop} onPress={() => useMenuStore.close()} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close menu"
+          style={styles.backdrop}
+          onPress={() => useMenuStore.close()}
+        />
         <View style={[styles.sheet, { backgroundColor: colors.panel, paddingBottom: insets.bottom + 12 }]}>
           <Text variant="label" quiet style={{ textAlign: 'center' }}>
             {menu?.title}

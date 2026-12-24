@@ -2,6 +2,8 @@
 // Nano on Android), and missing from Expo Go. Every caller must work without it.
 import { generateAsync, getAvailabilityAsync, type InferSchema, type ModelSchema } from 'expo-ai';
 
+export { schema } from 'expo-ai';
+
 export type AiStatus = { text: boolean; images: boolean; why: string };
 
 const NO = (why: string): AiStatus => ({ text: false, images: false, why });

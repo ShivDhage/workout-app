@@ -9,7 +9,7 @@ jest.mock('expo-sqlite', () => {
       const [ready, setReady] = useState(false);
       useEffect(() => {
         onInit(db).then(() => setReady(true));
-      }, [onInit]);
+      }, [db, onInit]);
       return ready ? createElement(Context, { value: db }, children) : null;
     },
     useSQLiteContext: () => use(Context),
