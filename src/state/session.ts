@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { getExercise } from '@/db/exercises';
 import { bestOneRepMax, getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import { latestWeightKg } from '@/db/diary';
 import { readSettings } from '@/db/settings';
 import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
 import { activateAlternate, newSet } from '@/domain/builder';
@@ -30,7 +31,12 @@ export async function readPrefs(db: Db, forMax: Exercise[] = []): Promise<Prefs>
     const max = e.trainingMax ? toKg(e.trainingMax, e.trainingMaxUnit ?? 'lb') : await bestOneRepMax(db, e.id);
     if (max) maxKg.set(e.id, max);
   }
-  return { unit: s.unit === 'kg' ? 'kg' : 'lb', restSeconds: Number(s.rest_seconds ?? 90), maxKg };
+  return {
+    unit: s.unit === 'kg' ? 'kg' : 'lb',
+    restSeconds: Number(s.rest_seconds ?? 90),
+    maxKg,
+    bodyKg: await latestWeightKg(db),
+  };
 }
 
 /** Keeps the rest and idle reminders in step with what was just saved. */

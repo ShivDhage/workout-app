@@ -70,6 +70,12 @@ function Screens() {
           <Stack.Screen name="history/[id]" options={{ title: '' }} />
           <Stack.Screen name="progress/[id]" options={{ title: '' }} />
           <Stack.Screen name="muscles" options={{ title: 'Muscles and targets' }} />
+          <Stack.Screen name="body/index" options={{ title: 'Body' }} />
+          <Stack.Screen name="photos/index" options={{ title: 'Progress photos' }} />
+          <Stack.Screen name="photos/camera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+          <Stack.Screen name="awards" options={{ title: 'Streak and awards' }} />
+          <Stack.Screen name="recap" options={{ presentation: 'modal', title: 'Recap' }} />
+          <Stack.Screen name="import-history" options={{ presentation: 'modal', title: 'Import history' }} />
           <Stack.Screen name="tools/timer" options={{ presentation: 'modal', title: 'Timer' }} />
           <Stack.Screen name="tools/plates" options={{ presentation: 'modal', title: 'Plate calculator' }} />
           <Stack.Screen name="tools/arrange" options={{ presentation: 'modal', title: 'Reorder' }} />

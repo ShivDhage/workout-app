@@ -39,9 +39,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a clip to use as an exercise demo.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "photosPermission": "Choose demo clips, story backgrounds, progress photos and meal photos.",
+          "cameraPermission": "Take progress and meal photos, and scan barcodes and workout codes.",
+          "microphonePermission": "Hear a set or a meal when you tap the microphone."
         }
       ],
       [
@@ -74,7 +74,46 @@
         }
       ],
       "expo-notifications",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Hear a set or a meal when you tap the microphone.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take progress and meal photos, and scan barcodes and workout codes.",
+          "microphonePermission": "Hear a set or a meal when you tap the microphone.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock your progress photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Measure the distance and route of runs, rides and walks you start.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Hear a set or a meal when you tap the microphone.",
+          "speechRecognitionPermission": "Turn what you say into a set or a meal."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

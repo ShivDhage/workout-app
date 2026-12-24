@@ -352,6 +352,7 @@ export function ListRow({
   tint,
   leading,
   onPress,
+  action,
 }: {
   title: string;
   detail?: string;
@@ -360,6 +361,8 @@ export function ListRow({
   tint?: string;
   leading?: ReactNode;
   onPress?: () => void;
+  /** A small button at the end of the row. */
+  action?: { icon: IconName; label: string; onPress: () => void };
 }) {
   const { colors } = useTheme();
   return (
@@ -383,7 +386,8 @@ export function ListRow({
         ) : null}
       </View>
       {value ? <Text quiet>{value}</Text> : null}
-      {onPress && <Icon name="right" color={colors.quiet} size={16} />}
+      {onPress && !action && <Icon name="right" color={colors.quiet} size={16} />}
+      {action && <IconButton icon={action.icon} label={action.label} onPress={action.onPress} />}
     </Pressable>
   );
 }

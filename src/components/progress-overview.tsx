@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { formatDate, localDate, weekOf } from '@/domain/dates';
 import type { Schedule } from '@/domain/schedule';
@@ -9,11 +8,12 @@ import { consistency, weeklyTotals, type WeekTotal } from '@/domain/stats';
 import { fromKg } from '@/domain/units';
 import type { Exercise } from '@/domain/types';
 import type { Settings } from '@/state/data';
-import { Panel, SectionTitle, Segmented } from '@/ui/controls';
+import { ListGroup, ListRow, Panel, SectionTitle, Segmented } from '@/ui/controls';
 import { Rise } from '@/ui/rise';
 import { useTheme } from '@/ui/theme';
 
 import { BarChart, ConsistencyGrid } from './charts';
+import { MuscleSplit } from './muscle-split';
 import { MuscleWeek } from './muscle-week';
 import { TopLifts } from './top-lifts';
 import { WeekGoal } from './week-goal';
@@ -69,8 +69,32 @@ export function ProgressOverview({
       <Panel>
         <ConsistencyGrid weeks={consistency(sessions, today, settings.weekStartsOn, 18)} />
       </Panel>
+      <SectionTitle title="Where your sets go" note="Last 4 weeks" />
+      <MuscleSplit sessions={sessions} exercises={exercises} />
       <TopLifts sessions={sessions} settings={settings} />
-      <View style={{ height: 4 }} />
+      <ListGroup>
+        <ListRow
+          icon="body"
+          tint={colors.data.time}
+          title="Body"
+          detail="Weight, measurements and photos"
+          onPress={() => router.push('/body')}
+        />
+        <ListRow
+          icon="flame"
+          tint={colors.data.days}
+          title="Streak and awards"
+          detail="Badges, challenges and weeks off"
+          onPress={() => router.push('/awards')}
+        />
+        <ListRow
+          icon="star"
+          tint={colors.data.effort}
+          title="Recap"
+          detail="Your month or year as a picture"
+          onPress={() => router.push('/recap')}
+        />
+      </ListGroup>
     </>
   );
 }

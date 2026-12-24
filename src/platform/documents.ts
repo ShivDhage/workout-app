@@ -16,7 +16,7 @@ export async function keepSafetyCopy(text: string) {
 
 export async function pickText(): Promise<string | null> {
   const result = await DocumentPicker.getDocumentAsync({
-    type: ['application/json', 'public.json', '*/*'],
+    type: ['application/json', 'public.json', 'text/csv', '*/*'],
     copyToCacheDirectory: true,
   });
   if (result.canceled) return null;

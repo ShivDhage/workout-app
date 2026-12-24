@@ -146,3 +146,39 @@ export function consistency(sessions: Session[], today: DateKey, weekStartsOn: 0
     })),
   );
 }
+
+export const REGIONS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'] as const;
+export type Region = (typeof REGIONS)[number];
+const REGION: Record<Muscle, Region> = {
+  chest: 'Chest',
+  lats: 'Back',
+  'middle back': 'Back',
+  'lower back': 'Back',
+  traps: 'Back',
+  neck: 'Back',
+  shoulders: 'Shoulders',
+  biceps: 'Arms',
+  triceps: 'Arms',
+  forearms: 'Arms',
+  quadriceps: 'Legs',
+  hamstrings: 'Legs',
+  glutes: 'Legs',
+  calves: 'Legs',
+  abductors: 'Legs',
+  adductors: 'Legs',
+  abdominals: 'Core',
+};
+
+/** Share of the work each part of the body got, from 0 to 1, in a fixed order. */
+export function split(sets: Map<Muscle, number>): { region: Region; sets: number; share: number }[] {
+  const totals = new Map<Region, number>();
+  let all = 0;
+  for (const [muscle, n] of sets) {
+    totals.set(REGION[muscle], (totals.get(REGION[muscle]) ?? 0) + n);
+    all += n;
+  }
+  return REGIONS.map((region) => {
+    const n = totals.get(region) ?? 0;
+    return { region, sets: n, share: all ? n / all : 0 };
+  });
+}

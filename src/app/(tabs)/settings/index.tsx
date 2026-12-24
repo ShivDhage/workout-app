@@ -80,6 +80,12 @@ export default function SettingsScreen() {
       <SectionTitle title="App" />
       <ListGroup>
         <ListRow icon="calendar" title="Weekly schedule" onPress={() => router.push('/schedule')} />
+        <ListRow
+          icon="download"
+          title="Import history"
+          detail="From Strong, Hevy or Jefit"
+          onPress={() => router.push('/import-history')}
+        />
         <ListRow icon="box" title="Backup and export" onPress={() => router.push('/settings/backup')} />
         <ListRow icon="info" title="About" onPress={() => router.push('/settings/about')} />
       </ListGroup>

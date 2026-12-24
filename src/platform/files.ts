@@ -42,3 +42,9 @@ export function storyPhotoUri(name: string): string | null {
   const file = new File(Paths.document, 'story', name);
   return file.exists ? file.uri : null;
 }
+
+/** Progress photos stay in app storage. They are never added to the photo library. */
+export async function storeOwnPhoto(sourceUri: string, name: string): Promise<void> {
+  await new File(sourceUri).copy(new File(folder('own'), name));
+}
+export const ownPhotoUri = (name: string): string => new File(Paths.document, 'own', name).uri;

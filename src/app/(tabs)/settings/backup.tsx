@@ -39,7 +39,7 @@ export default function BackupScreen() {
       <Panel>
         <Text>
           A backup holds your workouts, history, schedule, exercises and settings. Your own video clips and story photos
-          are not included.
+          are not included, and neither are progress photos and meal photos.
         </Text>
         <Button
           kind="primary"

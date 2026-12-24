@@ -65,6 +65,36 @@ export const MIGRATIONS: string[] = [
    ALTER TABLE exercises ADD COLUMN training_max REAL;
    ALTER TABLE exercises ADD COLUMN training_max_unit TEXT;
    ALTER TABLE session_exercises ADD COLUMN body_kg REAL;`,
+  // The diary: body, photos, readiness, challenges, food, drink, cardio and programs.
+  `CREATE TABLE body_metrics (
+     id TEXT PRIMARY KEY, local_date TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL,
+     base REAL NOT NULL, source TEXT, ${STAMPS});
+   CREATE INDEX body_metrics_date ON body_metrics(local_date);
+   CREATE TABLE progress_photos (
+     id TEXT PRIMARY KEY, local_date TEXT NOT NULL, pose TEXT NOT NULL, file TEXT NOT NULL, ${STAMPS});
+   CREATE TABLE readiness (
+     id TEXT PRIMARY KEY, local_date TEXT NOT NULL, sleep INTEGER NOT NULL, soreness INTEGER NOT NULL,
+     energy INTEGER NOT NULL, stress INTEGER NOT NULL, resting_hr INTEGER, ${STAMPS});
+   CREATE TABLE challenges (
+     id TEXT PRIMARY KEY, kind TEXT NOT NULL, target REAL NOT NULL, starts_on TEXT NOT NULL, ends_on TEXT NOT NULL,
+     ${STAMPS});
+   CREATE TABLE foods (
+     id TEXT PRIMARY KEY, name TEXT NOT NULL, brand TEXT NOT NULL, barcode TEXT, serving TEXT NOT NULL, grams REAL,
+     parts TEXT, kcal REAL NOT NULL, protein REAL NOT NULL, carbs REAL NOT NULL, fat REAL NOT NULL, ${STAMPS});
+   CREATE TABLE meals (
+     id TEXT PRIMARY KEY, local_date TEXT NOT NULL, slot TEXT NOT NULL, name TEXT NOT NULL, portion TEXT NOT NULL,
+     food_id TEXT, photo TEXT, kcal REAL NOT NULL, protein REAL NOT NULL, carbs REAL NOT NULL, fat REAL NOT NULL,
+     ${STAMPS});
+   CREATE INDEX meals_date ON meals(local_date);
+   CREATE TABLE intakes (
+     id TEXT PRIMARY KEY, local_date TEXT NOT NULL, kind TEXT NOT NULL, amount REAL NOT NULL, ${STAMPS});
+   CREATE INDEX intakes_date ON intakes(local_date);
+   CREATE TABLE activities (
+     id TEXT PRIMARY KEY, kind TEXT NOT NULL, local_date TEXT NOT NULL, started_at TEXT NOT NULL,
+     seconds INTEGER NOT NULL, distance_m REAL, climb_m REAL, calories REAL, average_hr INTEGER, details TEXT,
+     route TEXT, note TEXT NOT NULL, ${STAMPS});
+   CREATE TABLE program_runs (
+     id TEXT PRIMARY KEY, name TEXT NOT NULL, starts_on TEXT NOT NULL, weeks TEXT NOT NULL, ended_on TEXT, ${STAMPS});`,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {

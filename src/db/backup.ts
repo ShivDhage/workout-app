@@ -15,6 +15,15 @@ export const TABLES = [
   'session_sets',
   'schedule_rules',
   'schedule_overrides',
+  'body_metrics',
+  'progress_photos',
+  'readiness',
+  'challenges',
+  'foods',
+  'meals',
+  'intakes',
+  'activities',
+  'program_runs',
   'settings',
 ] as const;
 

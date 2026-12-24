@@ -14,3 +14,8 @@ export async function storeStoryPhoto(sourceUri: string): Promise<string> {
 export function storyPhotoUri(name: string): string | null {
   return name;
 }
+const own = new Map<string, string>();
+export async function storeOwnPhoto(sourceUri: string, name: string): Promise<void> {
+  own.set(name, sourceUri);
+}
+export const ownPhotoUri = (name: string): string => own.get(name) ?? name;
