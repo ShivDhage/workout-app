@@ -79,7 +79,9 @@ days.
    To build again from the latest code: `git push origin phase-1:ipa/build`. (The **Run workflow** button appears once this
    branch is merged into `main`.)
 2. Install [Sideloadly](https://sideloadly.io) with the iTunes and iCloud versions its site links to.
-3. Plug in the iPhone, drag `Workout.ipa` into Sideloadly, enter your Apple ID and press Start.
+3. Plug in the iPhone, drag `Workout.ipa` into Sideloadly, enter your Apple ID and press Start. Keep app extensions if it
+   asks: they are the lock screen timer and the widget. If signing or opening fails, use `Workout-basic.ipa`, which
+   leaves out those and Apple Health.
 4. On the iPhone: **Settings → Privacy & Security → Developer Mode** on (it restarts), then
    **Settings → General → VPN & Device Management** and trust your Apple ID.
 

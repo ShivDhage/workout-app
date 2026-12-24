@@ -95,6 +95,8 @@ export const MIGRATIONS: string[] = [
      route TEXT, note TEXT NOT NULL, ${STAMPS});
    CREATE TABLE program_runs (
      id TEXT PRIMARY KEY, name TEXT NOT NULL, starts_on TEXT NOT NULL, weeks TEXT NOT NULL, ended_on TEXT, ${STAMPS});`,
+  // Pulse during a workout, as JSON.
+  `ALTER TABLE sessions ADD COLUMN heart TEXT;`,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {

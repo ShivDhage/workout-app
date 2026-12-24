@@ -22,4 +22,5 @@ Look, then 6, 7, 8 and 9, then 5. Phase 5 comes last because it is the native pa
 
 - Anything Expo Go lacks sits behind `src/platform` and is loaded only when the module exists.
 - A feature that cannot run says so on its own screen, once, and nothing else changes.
-- No keys in the app. No paid service. Entitlements a free Apple ID cannot sign are not requested.
+- No keys in the app. No paid service.
+- Health and the App Group are requested, and a second build leaves them out in case signing refuses them.

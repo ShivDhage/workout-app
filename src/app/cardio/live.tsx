@@ -15,8 +15,9 @@ import {
 import { formatClock } from '@/domain/dates';
 import { confirm } from '@/platform/confirm';
 import { useScreenAwake } from '@/platform/keep-awake';
-import { liveSeconds, useLiveActivity } from '@/state/activity';
+import { liveSeconds, onPulse, useLiveActivity } from '@/state/activity';
 import { useSettings } from '@/state/data';
+import { useBeats } from '@/state/heart';
 import { useNow } from '@/state/session';
 import { Button, Panel, Screen, Stats } from '@/ui/controls';
 import { Text } from '@/ui/text';
@@ -28,6 +29,7 @@ export default function LiveActivityScreen() {
   const [message, setMessage] = useState('');
   const [leaving, setLeaving] = useState(false);
   const now = useNow(live.current?.resumedAt != null);
+  const pulse = useBeats(live.current != null, onPulse);
   useScreenAwake();
   if (!settings) return null;
   const a = live.current;
@@ -51,6 +53,7 @@ export default function LiveActivityScreen() {
           { label: 'time', value: formatClock(seconds) },
           { label: a.kind === 'ride' ? 'speed' : 'pace', value: formatPace(a.kind, seconds, metres, unit) ?? '–' },
           { label: 'climb', value: climb == null ? '–' : formatClimb(climb, unit) },
+          ...(pulse ? [{ label: 'bpm', value: String(pulse) }] : []),
         ]}
       />
       <RouteMap route={a.route} />

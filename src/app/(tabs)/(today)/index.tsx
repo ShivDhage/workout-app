@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -25,6 +25,7 @@ let reopened = false;
 
 export default function TodayScreen() {
   const router = useRouter();
+  const path = usePathname();
   const { colors } = useTheme();
   const workouts = useWorkouts();
   const exercises = useExercises();
@@ -38,8 +39,9 @@ export default function TodayScreen() {
   useEffect(() => {
     if (active === undefined || reopened) return;
     reopened = true;
-    if (active) router.push('/session');
-  }, [active, router]);
+    // A widget or shortcut may already have opened it.
+    if (active && path === '/') router.push('/session');
+  }, [active, router, path]);
 
   if (!workouts || !exercises || !settings || !schedule || !sessions || active === undefined) return null;
 

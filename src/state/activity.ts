@@ -5,6 +5,7 @@ import { writeSetting } from '@/db/settings';
 import { addPoint, routeClimb, routeMetres } from '@/domain/activity';
 import { localDate } from '@/domain/dates';
 import type { Activity, ActivityKind, RoutePoint } from '@/domain/diary';
+import { addReading, type Heart } from '@/domain/heart';
 import { startTracking, stopTracking, type Fix } from '@/platform/track';
 
 import { json, newId, useSetSetting, useSettingText } from './data';
@@ -23,6 +24,8 @@ export type LiveActivity = {
   /** The next reading starts a new stretch. */
   gap: boolean;
   background: boolean;
+  /** Pulse from a strap. */
+  heart?: Heart | null;
 };
 
 const KEY = 'live_activity';
@@ -45,6 +48,11 @@ function onFix({ accuracy, ...fix }: Fix) {
   if (!live || live.resumedAt == null) return;
   const route = addPoint(live.route, live.gap ? { ...fix, gap: true } : fix, accuracy, live.kind);
   if (route !== live.route) set({ ...live, route, gap: false });
+}
+
+/** Adds a reading from the strap to the average. */
+export function onPulse(bpm: number) {
+  if (live?.resumedAt != null) set({ ...live, heart: addReading(live.heart ?? null, bpm) });
 }
 
 export const liveSeconds = (a: LiveActivity, now = Date.now()) =>
@@ -127,12 +135,12 @@ export function useLiveActivity() {
         distanceM: metres > 0 ? Math.round(metres) : null,
         climbM: routeClimb(a.route),
         calories: null,
-        averageHr: null,
+        averageHr: a.heart ? Math.round(a.heart.average) : null,
         details: null,
         route: a.route.length > 1 ? a.route : null,
         note: '',
       };
-      await diary.save('activities', activity);
+      await diary.log('activities', activity);
       set(null, true);
       await setSetting(KEY, '');
       return a.id;

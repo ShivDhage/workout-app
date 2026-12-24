@@ -5,9 +5,11 @@ import { View } from 'react-native';
 import { BarChart } from '@/components/charts';
 import { readinessAdvice, readinessScore } from '@/domain/coach';
 import { addDays, formatDate, localDate, weekday, WEEKDAYS } from '@/domain/dates';
+import { formatDuration } from '@/domain/summary';
 import type { Readiness } from '@/domain/diary';
 import { newId } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
+import { useLastNight } from '@/state/health';
 import { Button, Field, Panel, Screen, SectionTitle } from '@/ui/controls';
 import { Press } from '@/ui/press';
 import { Ring } from '@/ui/ring';
@@ -27,6 +29,7 @@ export default function ReadinessScreen() {
   const { colors } = useTheme();
   const checks = useEntries('readiness');
   const diary = useDiary();
+  const night = useLastNight();
   const [draft, setDraft] = useState<Partial<Answers>>({});
   const [pulse, setPulse] = useState<string | null>(null);
   if (!checks) return null;
@@ -35,7 +38,8 @@ export default function ReadinessScreen() {
   const answers: Partial<Answers> = { ...(saved ?? {}), ...draft };
   const full = QUESTIONS.every((q) => answers[q.key]);
   const score = full ? readinessScore(answers as Answers) : null;
-  const hr = Number(pulse ?? saved?.restingHr ?? '');
+  const resting = saved ? saved.restingHr : (night?.pulse ?? null);
+  const hr = Number(pulse ?? resting ?? '');
   const hrValid = !hr || (hr >= 25 && hr <= 150);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
 
@@ -63,6 +67,11 @@ export default function ReadinessScreen() {
                 {q.low} to {q.high.toLowerCase()}
               </Text>
             </View>
+            {q.key === 'sleep' && night?.hours ? (
+              <Text variant="small" quiet>
+                Apple Health has {formatDuration(Math.round(night.hours * 60) * 60)} asleep last night.
+              </Text>
+            ) : null}
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[1, 2, 3, 4, 5].map((n) => {
                 const on = answers[q.key] === n;
@@ -93,7 +102,7 @@ export default function ReadinessScreen() {
         <Field
           label="Resting heart rate (optional)"
           keyboardType="number-pad"
-          value={pulse ?? (saved?.restingHr ? String(saved.restingHr) : '')}
+          value={pulse ?? (resting ? String(resting) : '')}
           onChangeText={setPulse}
         />
       </Panel>

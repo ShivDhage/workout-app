@@ -21,6 +21,9 @@ src/state       hooks between screens and the database
 src/ui          generic building blocks
 src/components  workout and exercise pieces
 src/app         routes only
+modules         local native module (Swift), autolinked
+targets/widget  lock screen timer and home screen widget (Swift)
+app-intents     Siri and Shortcuts actions (Swift)
 scripts         builds src/data/library.json (ids are stable, keep them so)
 ```
 

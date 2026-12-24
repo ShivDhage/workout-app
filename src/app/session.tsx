@@ -34,6 +34,7 @@ import { confirm } from '@/platform/confirm';
 import { useExercises, useSettings } from '@/state/data';
 import { showMenu } from '@/platform/menu';
 import { voiceAvailable } from '@/platform/voice';
+import { useWorkoutPulse } from '@/state/heart';
 import { useActiveSession, useLastSets, useNow, useSessionActions, useSessions } from '@/state/session';
 import { Collapsible } from '@/ui/collapsible';
 import { Button, CommitField, IconButton, Panel, Screen } from '@/ui/controls';
@@ -297,6 +298,7 @@ export default function SessionScreen() {
   const checks = useEntries('readiness', localDate());
   const actions = useSessionActions();
   const now = useNow(!!session);
+  const pulse = useWorkoutPulse(session?.id ?? null);
   const [chosen, setChosen] = useState<{ id: string | null } | null>(null);
   const [followed, setFollowed] = useState<string | null>(null);
 
@@ -344,6 +346,15 @@ export default function SessionScreen() {
               {formatClock((now - new Date(session.startedAt).getTime()) / 1000)}
             </Text>
           </View>
+          {pulse != null && (
+            <View
+              accessible
+              accessibilityLabel={`Heart rate ${pulse}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Icon name="heart" color={colors.accentText} size={20} />
+              <Text variant="number">{pulse}</Text>
+            </View>
+          )}
           <Press
             accessibilityRole="button"
             onPress={finish}

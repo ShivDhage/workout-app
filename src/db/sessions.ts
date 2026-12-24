@@ -1,3 +1,4 @@
+import type { Heart } from '@/domain/heart';
 import { oneRepMax, weightKg } from '@/domain/records';
 import type { Session, SessionExercise, SessionSet } from '@/domain/session';
 
@@ -16,6 +17,7 @@ type SessionRow = {
   rest_ends_at: string | null;
   rest_seconds: number | null;
   current_exercise_id: string | null;
+  heart: string | null;
 };
 type ExerciseRow = {
   id: string;
@@ -90,6 +92,7 @@ async function load(db: Db, where: string, params: SqlValue[]): Promise<Session[
     restEndsAt: s.rest_ends_at,
     restSeconds: s.rest_seconds,
     currentId: s.current_exercise_id,
+    ...(s.heart && { heart: JSON.parse(s.heart) as Heart }),
     exercises: (exercises.get(s.id) ?? []).map((e) => ({
       id: e.id,
       exerciseId: e.exercise_id,
@@ -108,6 +111,15 @@ async function load(db: Db, where: string, params: SqlValue[]): Promise<Session[
 export const listSessions = (db: Db) => load(db, `status = 'finished'`, []);
 export const getSession = async (db: Db, id: string) => (await load(db, 'id = ?', [id]))[0] ?? null;
 export const getActiveSession = async (db: Db) => (await load(db, `status = 'active'`, []))[0] ?? null;
+
+/** Kept apart from saveSession, because readings arrive while sets are being saved. */
+export async function saveHeart(db: Db, id: string, heart: Heart): Promise<void> {
+  await db.runAsync('UPDATE sessions SET heart = ?, updated_at = ? WHERE id = ?', [
+    JSON.stringify(heart),
+    nowIso(),
+    id,
+  ]);
+}
 
 export async function saveSession(db: Db, session: Session): Promise<void> {
   const now = nowIso();

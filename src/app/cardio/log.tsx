@@ -89,7 +89,7 @@ function Form({ saved, kind, metric }: { saved?: Activity; kind: ActivityKind; m
           const distance = n('distance');
           const calories = n('calories');
           const pulse = n('averageHr');
-          await diary.save('activities', {
+          const activity: Activity = {
             id: saved?.id ?? newId(),
             kind,
             localDate: date,
@@ -107,7 +107,9 @@ function Form({ saved, kind, metric }: { saved?: Activity; kind: ActivityKind; m
             details: Object.keys(numbers).length ? (numbers as MachineDetails) : null,
             route: saved?.route ?? null,
             note: draft.note.trim(),
-          });
+          };
+          // Only a new one is copied to Apple Health.
+          await (saved ? diary.save('activities', activity) : diary.log('activities', activity));
           router.back();
         }}
       />

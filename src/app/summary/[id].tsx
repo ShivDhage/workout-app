@@ -56,6 +56,12 @@ export default function SummaryScreen() {
       label: 'Volume',
       value: `${Math.round(fromKg(totals.volumeKg, settings.unit)).toLocaleString()} ${settings.unit}`,
     },
+    ...(session.heart
+      ? [
+          { label: 'Average bpm', value: String(Math.round(session.heart.average)) },
+          { label: 'Highest bpm', value: String(session.heart.max) },
+        ]
+      : []),
   ];
 
   return (

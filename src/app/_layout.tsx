@@ -25,6 +25,9 @@ import { ThemeProvider, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+// Links from the widget and shortcuts open on top of the tabs, so there is a way back.
+export const unstable_settings = { anchor: '(tabs)' };
+
 async function prepare(database: SQLiteDatabase) {
   const db = database as unknown as Db;
   await migrate(db);
@@ -65,6 +68,8 @@ function Screens() {
           <Stack.Screen name="edit-sets/[workoutId]" options={{ presentation: 'modal', title: 'Sets and reps' }} />
           <Stack.Screen name="import" options={{ presentation: 'modal', title: 'Import from text' }} />
           <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+          <Stack.Screen name="start" options={{ headerShown: false, animation: 'none' }} />
+          <Stack.Screen name="heart" options={{ title: 'Heart-rate strap' }} />
           <Stack.Screen name="summary/[id]" options={{ presentation: 'modal', title: 'Summary' }} />
           <Stack.Screen name="add-past" options={{ presentation: 'modal', title: 'Add a past workout' }} />
           <Stack.Screen name="history/[id]" options={{ title: '' }} />

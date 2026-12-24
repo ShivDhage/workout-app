@@ -8,7 +8,16 @@
     "scheme": "workoutapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.shivdhage.workout"
+      "bundleIdentifier": "com.shivdhage.workout",
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.shivdhage.workout"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -113,11 +122,37 @@
           "microphonePermission": "Hear a set or a meal when you tap the microphone.",
           "speechRecognitionPermission": "Turn what you say into a set or a meal."
         }
+      ],
+      "expo-app-intents",
+      "@bacons/apple-targets",
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Read your pulse from a heart-rate strap."
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "background": false,
+          "NSHealthShareUsageDescription": "Show your weight, sleep, resting heart rate and pulse from Apple Health.",
+          "NSHealthUpdateUsageDescription": "Save your workouts, cardio and weight to Apple Health."
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "inlineModules": {
+        "watchedDirectories": [
+          "app-intents"
+        ]
+      }
     }
   }
 }

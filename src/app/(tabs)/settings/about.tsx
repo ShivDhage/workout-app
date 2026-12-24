@@ -21,6 +21,10 @@ export default function AboutScreen() {
       <Panel>
         <Text variant="name">Also used</Text>
         <Text>
+          Food: USDA FoodData Central, SR Legacy (public domain), and Open Food Facts for barcodes (Open Database
+          License).
+        </Text>
+        <Text>
           Body map: react-native-body-highlighter (MIT). Fonts: Figtree and Barlow Condensed (Open Font License).
         </Text>
       </Panel>

@@ -12,8 +12,11 @@ import { forWeek } from '@/domain/templates';
 import { toKg } from '@/domain/units';
 import type { Db } from '@/db/types';
 import type { Exercise, Workout } from '@/domain/types';
+import { lockScreenState } from '@/domain/lock-screen';
+import { clearLockScreen, showOnLockScreen } from '@/platform/lock-screen';
 import { cancel, scheduleAt } from '@/platform/notifications';
 
+import { copyWorkout } from './health';
 import { readActiveRun } from './program';
 import { useQuery, useStore } from './store';
 
@@ -42,13 +45,15 @@ export async function readPrefs(db: Db, forMax: Exercise[] = []): Promise<Prefs>
   };
 }
 
-/** Keeps the rest and idle reminders in step with what was just saved. */
+/** Keeps the reminders and the lock screen in step with what was just saved. */
 function syncReminders(session: Session) {
   if (session.status !== 'active') {
     cancel(REST_ID);
     cancel(IDLE_ID);
+    clearLockScreen();
     return;
   }
+  showOnLockScreen(session.name, session.startedAt, lockScreenState(session));
   if (session.restEndsAt) scheduleAt(REST_ID, new Date(session.restEndsAt), 'Rest is over', 'Time for your next set.');
   else cancel(REST_ID);
   scheduleAt(
@@ -60,7 +65,7 @@ function syncReminders(session: Session) {
 }
 
 export function useSessionActions() {
-  const { write } = useStore();
+  const { db, write } = useStore();
 
   /** Changes are applied to the stored copy, so quick taps cannot overwrite each other. */
   const update = (id: string, change: (s: Session) => Session) =>
@@ -108,6 +113,7 @@ export function useSessionActions() {
       return id;
     },
     async finish(id: string) {
+      let finished: Session | null = null;
       await update(id, (s) => {
         const done: Session = {
           ...s,
@@ -117,8 +123,10 @@ export function useSessionActions() {
           restSeconds: null,
         };
         syncReminders(done);
+        finished = done;
         return done;
       });
+      if (finished) copyWorkout(db, finished);
     },
     async discard(id: string) {
       await update(id, (s) => {

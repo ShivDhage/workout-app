@@ -42,7 +42,7 @@ export default function BodyScreen() {
 
   const save = () => {
     const already = metrics.find((m) => m.kind === kind && m.localDate === today && !m.source);
-    diary.save('body_metrics', {
+    diary.log('body_metrics', {
       id: already?.id ?? newId(),
       localDate: today,
       kind,

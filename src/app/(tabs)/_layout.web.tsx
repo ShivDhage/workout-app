@@ -2,6 +2,7 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 
+import { PhoneExtras } from '@/components/phone-extras';
 import { WorkoutAccessory } from '@/components/workout-accessory';
 import { useNutritionReminders } from '@/state/nutrition';
 import { useTrainingReminders } from '@/state/schedule';
@@ -24,6 +25,7 @@ export default function TabsLayout() {
   useNutritionReminders();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <PhoneExtras />
       <View style={{ flex: 1 }}>
         <Tabs
           screenOptions={{

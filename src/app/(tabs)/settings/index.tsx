@@ -88,6 +88,22 @@ export default function SettingsScreen() {
           onPress={() => router.push('/coach/gyms')}
         />
       </ListGroup>
+      <SectionTitle title="Your phone" />
+      <ListGroup>
+        <ListRow
+          icon="heart"
+          title="Apple Health"
+          detail="Weight, sleep, pulse and workouts"
+          onPress={() => router.push('/settings/health')}
+        />
+        <ListRow icon="bolt" title="Heart-rate strap" onPress={() => router.push('/heart')} />
+        <ListRow
+          icon="star"
+          title="Shortcuts and widgets"
+          detail="Siri, Action button, lock screen"
+          onPress={() => router.push('/settings/shortcuts')}
+        />
+      </ListGroup>
       <SectionTitle title="Tools" />
       <ListGroup>
         <ListRow icon="clock" title="Interval timer" onPress={() => router.push('/tools/timer')} />

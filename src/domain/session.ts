@@ -1,3 +1,4 @@
+import type { Heart } from './heart';
 import { activateAlternate, updateItem, addExercise, removeExercise } from './builder';
 import { localDate } from './dates';
 import { weightKg } from './records';
@@ -46,6 +47,8 @@ export type Session = {
   restEndsAt: string | null;
   restSeconds: number | null;
   currentId: string | null;
+  /** Pulse from a strap or Apple Health. Saved with saveHeart, not with the session. */
+  heart?: Heart | null;
   exercises: SessionExercise[];
 };
 
