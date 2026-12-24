@@ -1,11 +1,11 @@
-import { getActiveSession, saveSession } from '@/db/sessions';
+import { getActiveSession, listSessions, saveSession } from '@/db/sessions';
 import { saveWorkout } from '@/db/workouts';
 import { saveSchedule } from '@/db/schedule';
 import { localDate } from '@/domain/dates';
 import { buildSession } from '@/domain/session';
 import type { Exercise, Workout } from '@/domain/types';
 
-import { db, freshDb, openApp, settle } from '../support/app';
+import { db, freshDb, openApp, pick, settle, touch } from '../support/app';
 import { everyWeekOn, finished, item, loggedSet, newId, workout } from '../support/build';
 
 jest.setTimeout(60_000);
@@ -35,6 +35,34 @@ beforeEach(async () => {
     }),
   ]);
   await saveWorkout(db, plan);
+});
+
+test('swapping keeps the sets already logged, and undo puts the exercise back', async () => {
+  await begin();
+  const screen = await openApp('/session');
+  await touch(screen.getByLabelText('Set 1 done'));
+  await pick(screen.getByText('Swap'), 'Bench Dips');
+  const swapped = (await getActiveSession(db))!.exercises;
+  expect(swapped.map((e) => [e.name, e.sets.filter((s) => s.completedAt).length, e.sets.length])).toEqual([
+    [press.name, 1, 1],
+    [dips.name, 0, 2],
+  ]);
+  await touch(screen.getByText('Undo'));
+  const back = (await getActiveSession(db))!.exercises;
+  expect(back.map((e) => [e.name, e.sets.filter((s) => s.completedAt).length, e.sets.length])).toEqual([
+    [press.name, 1, 3],
+  ]);
+});
+
+test('the swapped-out sets reach history when the workout is finished', async () => {
+  await begin();
+  const screen = await openApp('/session');
+  await touch(screen.getByLabelText('Set 1 done'));
+  await pick(screen.getByText('Swap'), 'Bench Dips');
+  await touch(screen.getByText('Finish'));
+  const [done] = await listSessions(db);
+  expect(done.exercises[0]).toMatchObject({ exerciseId: press.id });
+  expect(done.exercises[0].sets.filter((s) => s.completedAt)).toHaveLength(1);
 });
 
 test('starting a workout fills in what was lifted in it, not in another one with the same exercise', async () => {

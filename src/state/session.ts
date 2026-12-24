@@ -14,8 +14,21 @@ import {
 } from '@/db/sessions';
 import { latestWeightKg } from '@/db/diary';
 import { readSettings } from '@/db/settings';
-import { buildSession, NEVER, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
-import { activateAlternate, newSet } from '@/domain/builder';
+import {
+  buildSession,
+  NEVER,
+  prefill,
+  restLeft,
+  sessionExercise,
+  splitSides,
+  swapItem,
+  swapPlan,
+  unswap,
+  type Prefs,
+  type Session,
+  type SessionExercise,
+} from '@/domain/session';
+import { newSet } from '@/domain/builder';
 import { localDate } from '@/domain/dates';
 import { forWeek } from '@/domain/templates';
 import { toKg } from '@/domain/units';
@@ -24,6 +37,7 @@ import type { Exercise, Workout } from '@/domain/types';
 import { lockScreenState } from '@/domain/lock-screen';
 import { clearLockScreen, showOnLockScreen } from '@/platform/lock-screen';
 import { cancel, scheduleAt } from '@/platform/notifications';
+import { useToast } from '@/ui/overlays';
 
 import { copyWorkout } from './health';
 import { readActiveRun } from './program';
@@ -88,6 +102,7 @@ const reach = (before: Session, after: Session) =>
 
 export function useSessionActions() {
   const { db, write } = useStore();
+  const toast = useToast();
 
   /** Changes are applied to the stored copy, so quick taps cannot overwrite each other. */
   const update = (id: string, change: (s: Session) => Session) =>
@@ -183,36 +198,42 @@ export function useSessionActions() {
         return reach(session, next);
       });
     },
-    /** The new exercise gets the same number of unticked sets. */
+    /** Sets already logged stay in the workout; the new exercise takes over the ones that are left. */
     async swapExercise(sessionId: string, itemId: string, exercise: Exercise) {
+      let old: SessionExercise | undefined;
+      let added = '';
       await write(async (db) => {
         const session = await getSession(db, sessionId);
-        const old = session?.exercises.find((e) => e.id === itemId);
+        old = session?.exercises.find((e) => e.id === itemId);
         if (!session || !old) return;
-        const last = (await lastSets(db, [slot(session, exercise)])).get('new') ?? NEVER;
-        // A saved alternate comes with its own sets and reps.
-        const at = old.plan?.alternates?.findIndex((a) => a.exerciseId === exercise.id) ?? -1;
-        const plan = old.plan && at >= 0 ? activateAlternate(old.plan, at, randomUUID) : null;
-        const planned =
-          plan?.sets ??
-          old.sets.map(() =>
-            newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
-          );
+        const { plan, sets } = swapPlan(old, exercise, randomUUID);
+        const last = (await lastSets(db, [slot(session, exercise, plan?.id)])).get('new') ?? NEVER;
         const prefs = await readPrefs(db, [exercise]);
-        const sets = prefill(exercise, planned, last, prefs, randomUUID);
-        const swapped = {
-          ...old,
-          plan: plan ?? old.plan,
-          exerciseId: exercise.id,
-          name: exercise.name,
-          bodyKg: exercise.metricType === 'bodyweight_load' ? (prefs.bodyKg ?? null) : null,
+        const filled = prefill(exercise, sets, last, prefs, randomUUID);
+        const swapped: SessionExercise = {
+          ...sessionExercise(
+            exercise,
+            plan,
+            old.group,
+            plan?.splitSides ? splitSides(filled, randomUUID) : filled,
+            randomUUID,
+            prefs.bodyKg,
+          ),
+          // With nothing logged on the old one, this takes its row, which stays open on the screen.
+          ...(old.sets.some((s) => s.completedAt) ? {} : { id: old.id, note: old.note }),
           swappedFromId: old.swappedFromId ?? old.exerciseId,
-          status: 'pending' as const,
-          sets,
         };
-        const next = { ...session, exercises: session.exercises.map((e) => (e.id === itemId ? swapped : e)) };
+        added = swapped.id;
+        const next = swapItem(session, itemId, swapped);
         await saveSession(db, next, session);
+        syncReminders(next);
         return reach(session, next);
+      });
+      if (!old) return;
+      const before = old;
+      toast({
+        message: `Swapped ${before.name} for ${exercise.name}`,
+        undo: () => update(sessionId, (s) => unswap(s, before, added, randomUUID)),
       });
     },
   };

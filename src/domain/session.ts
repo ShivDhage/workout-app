@@ -1,5 +1,5 @@
 import type { Heart } from './heart';
-import { activateAlternate, updateItem, addExercise, removeExercise } from './builder';
+import { activateAlternate, addExercise, newSet, removeExercise, updateItem } from './builder';
 import { localDate } from './dates';
 import { weightKg } from './records';
 import { defaultStep, fromKg } from './units';
@@ -377,7 +377,7 @@ export function updatedWorkout(
         seconds: s.seconds,
       };
     });
-    if (done.plan) {
+    if (done.plan && items.some((i) => i.id === done.plan!.id)) {
       // Switching to a saved alternate keeps the original as an alternate rather than losing it.
       const item = next.groups.flatMap((g) => g.exercises).find((e) => e.id === done.plan!.id);
       const at = item?.alternates?.findIndex((a) => a.exerciseId === done.exerciseId) ?? -1;
@@ -399,6 +399,68 @@ export function updatedWorkout(
     }
   }
   return next;
+}
+
+/** What to ask of the exercise that takes over: its own saved sets and reps, else those of the one it replaces. */
+export function swapPlan(item: SessionExercise, exercise: Exercise, newId: NewId) {
+  const timed = exercise.metricType === 'duration';
+  const fallback = () => newSet(newId, timed ? { repsMin: null, repsMax: null, seconds: 30 } : {});
+  const at = item.plan?.alternates?.findIndex((a) => a.exerciseId === exercise.id) ?? -1;
+  const saved = item.plan && at >= 0 ? activateAlternate(item.plan, at, newId) : null;
+  const plan: WorkoutExercise | null =
+    item.plan &&
+    (saved?.sets.length
+      ? saved
+      : {
+          ...(saved ?? { ...item.plan, exerciseId: exercise.id, eachSide: false, modifiers: [] }),
+          splitSides: false,
+          // A planned weight belongs to the lift it was set for.
+          sets: item.plan.sets.map((s) =>
+            (s.seconds != null) === timed
+              ? { ...s, id: newId(), weight: null, weightUnit: null }
+              : { ...fallback(), setType: s.setType },
+          ),
+        });
+  const own = item.sets.filter((s) => s.side !== 'right');
+  const all =
+    plan?.sets ??
+    own.map((s) =>
+      timed
+        ? { ...fallback(), setType: s.setType }
+        : newSet(newId, { setType: s.setType, repsMin: s.reps ?? 10, repsMax: s.reps ?? 10 }),
+    );
+  // The sets already done count towards the total. With none left it is one more exercise, so it gets them all.
+  const ticked = own.filter((s) => s.completedAt != null).length;
+  const sets = ticked < all.length ? all.slice(ticked) : all;
+  return { sets, plan: plan && { ...plan, ...(ticked ? { id: newId() } : {}), sets } };
+}
+
+/**
+ * Puts another exercise in the place of one. Sets already ticked stay with the exercise they were done on, and the
+ * new one follows it with the sets that were left.
+ */
+export function swapItem(session: Session, itemId: string, next: SessionExercise): Session {
+  return {
+    ...session,
+    currentId: session.currentId === itemId ? next.id : session.currentId,
+    exercises: session.exercises.flatMap((e) => {
+      if (e.id !== itemId) return [e];
+      const ticked = e.sets.filter((s) => s.completedAt != null);
+      return ticked.length ? [withStatus({ ...e, status: 'pending', sets: ticked }), next] : [next];
+    }),
+  };
+}
+
+/** Puts the old exercise back as it was. Sets ticked on the new one in the meantime are kept. */
+export function unswap(session: Session, old: SessionExercise, addedId: string, newId: NewId): Session {
+  const added = session.exercises.find((e) => e.id === addedId);
+  if (!added) return session;
+  const exercises = session.exercises.flatMap((e) => {
+    if (e.id !== addedId) return e.id === old.id ? [] : [e];
+    const ticked = e.sets.filter((s) => s.completedAt != null);
+    return ticked.length ? [old, withStatus({ ...e, id: newId(), sets: ticked })] : [old];
+  });
+  return { ...session, currentId: session.currentId === addedId ? old.id : session.currentId, exercises };
 }
 
 /** Compares what matters for "update this workout", ignoring set ids. */
