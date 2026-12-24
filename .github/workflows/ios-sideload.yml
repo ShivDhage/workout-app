@@ -1,0 +1,63 @@
+# Builds an unsigned iPhone app that Sideloadly signs and installs from Windows.
+# Run it from the Actions tab, or push a branch named ipa/something. A run uses GitHub's Mac minutes.
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ipa/**']
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      # Optional repository variable that turns on the direct Instagram button.
+      EXPO_PUBLIC_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Workout.xcworkspace -scheme Workout -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+      # The stand-in signature only carries the list of features, such as Health, that Sideloadly asks Apple for.
+      - name: Package the .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Workout.app Payload/
+          app=Payload/Workout.app
+          find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) \
+            -exec codesign --force --sign - {} \; 2>/dev/null || true
+          codesign --force --sign - --entitlements ios/.targets/WorkoutWidget/generated.entitlements \
+            "$app/PlugIns/WorkoutWidget.appex"
+          codesign --force --sign - --entitlements ios/Workout/Workout.entitlements "$app"
+          codesign --display --entitlements - "$app"
+          zip -qry Workout.ipa Payload
+      # For when Sideloadly will not sign the widget or Health.
+      - name: Package a version without the widget and Health
+        run: |
+          app=Payload/Workout.app
+          rm -r "$app/PlugIns/WorkoutWidget.appex"
+          codesign --force --sign - "$app"
+          zip -qry Workout-basic.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Workout-ipa
+          path: |
+            Workout.ipa
+            Workout-basic.ipa
+          retention-days: 30

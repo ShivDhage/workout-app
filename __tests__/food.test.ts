@@ -1,0 +1,166 @@
+/** @jest-environment node */
+import { addPoint, formatPace, routeClimb, routeMetres, routePaths, splits } from '@/domain/activity';
+import type { RoutePoint } from '@/domain/diary';
+import { COMMON, foodNamed, parseMeal, searchFoods } from '@/domain/foods';
+import { averages, EMPTY_PLAN, targetFor } from '@/domain/nutrition';
+import { assemble, candidates, checkPicks, choose, readRequest } from '@/domain/request';
+import { estimateMinutes } from '@/domain/estimate';
+import library from '@/data/library.json';
+import type { Exercise } from '@/domain/types';
+import { toFood } from '@/platform/food-lookup';
+
+const SEED_EXERCISES = library.exercises.map(
+  (e) => ({ ...e, metricType: 'weight_reps', sourceId: e.key, isCustom: false }) as unknown as Exercise,
+);
+let n = 0;
+const id = () => `id${n++}`;
+
+describe('meals in words', () => {
+  test('every everyday food is in the list', () => {
+    expect(COMMON.filter((c) => !foodNamed(c.food)).map((c) => c.food)).toEqual([]);
+  });
+  test('amounts, units and fractions', () => {
+    const read = (t: string) => parseMeal(t).map((i) => [i.name, i.portion]);
+    expect(read('2 scrambled eggs, 2 slices sourdough toast, 1 tbsp butter')).toEqual([
+      ['Scrambled eggs', '122 g'],
+      ['Sourdough toast', '58 g'],
+      ['Butter', '14 g'],
+    ]);
+    expect(read('200g chicken breast, 1 1/2 cups cooked white rice and half an avocado')).toEqual([
+      ['Chicken breast', '200 g'],
+      ['Cooked white rice', '237 g'],
+      ['Avocado', '75 g'],
+    ]);
+    expect(read('oatmeal with blueberries')[1]).toEqual(['Blueberries', '148 g']);
+  });
+  test('says so when a food is unknown', () => {
+    expect(parseMeal('zorblax')[0]).toMatchObject({ source: null, kcal: 0 });
+  });
+  test('one word of a dish does not decide what it is', () => {
+    expect(parseMeal('chicken noodle soup')[0].source).toMatch(/^Soup, .*chicken noodle.*ready-to-serve/);
+    expect(parseMeal('turkey sandwich')[0].source).not.toBe('Turkey, whole, breast, meat only, cooked');
+  });
+  test('search puts plain foods first', () => {
+    expect(searchFoods('egg')[0].name).toBe('Egg, whole, cooked, hard-boiled');
+  });
+  test('packaged food, per serving', () => {
+    expect(
+      toFood({
+        code: '1',
+        product_name: 'Bar',
+        brands: 'A,B',
+        serving_quantity: '50',
+        serving_size: '1 bar (50 g)',
+        nutriments: { 'energy-kcal_100g': 400, proteins_100g: 40 },
+      }),
+    ).toMatchObject({ kcal: 200, protein: 20, brand: 'A', serving: '1 bar (50 g)' });
+    expect(toFood({ product_name: 'No numbers' })).toBeNull();
+  });
+  test('rest days can have their own target, and averages skip days without food', () => {
+    const rest = { ...EMPTY_PLAN.training, kcal: 2000 };
+    const plan = { ...EMPTY_PLAN, training: { ...rest, kcal: 2400 } };
+    expect(targetFor(plan, false).kcal).toBe(2400);
+    expect(targetFor({ ...plan, rest }, false).kcal).toBe(2000);
+    const meal = {
+      id: '',
+      slot: 'lunch' as const,
+      name: '',
+      portion: '',
+      foodId: null,
+      photo: null,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    };
+    expect(
+      averages(
+        [
+          { ...meal, localDate: '2026-12-20', kcal: 1000 },
+          { ...meal, localDate: '2026-12-20', kcal: 1000 },
+          { ...meal, localDate: '2026-12-22', kcal: 1000 },
+        ],
+        '2026-12-24',
+      ),
+    ).toMatchObject({ kcal: 1500, days: 2 });
+  });
+});
+
+describe('workouts from a request', () => {
+  test('reads time, equipment and sore areas', () => {
+    expect(readRequest('35 mins, dumbbells + pull-up bar only, shoulders sore')).toMatchObject({
+      minutes: 35,
+      equipment: ['dumbbell', 'body only'],
+      avoid: ['shoulders'],
+      focus: [],
+    });
+    expect(readRequest('an hour of heavy legs and back')).toMatchObject({ minutes: 60, goal: 'strength' });
+    expect(readRequest('chest but no triceps')).toMatchObject({ focus: ['chest'], avoid: ['triceps'] });
+    expect(readRequest('bodyweight, 20 minutes').equipment).toEqual(['body only']);
+  });
+  test.each([
+    '35 mins, dumbbells only, shoulders sore',
+    '20 min bodyweight',
+    '60 minutes push',
+    'legs',
+    '45 min upper body',
+  ])('%s stays within the limits', (text) => {
+    const request = readRequest(text);
+    const pool = candidates(SEED_EXERCISES, request, text);
+    const workout = assemble(choose(pool, request), request, 'x', id)!;
+    const used = workout.groups.flatMap((g) =>
+      g.exercises.map((e) => SEED_EXERCISES.find((x) => x.id === e.exerciseId)!),
+    );
+    expect(used.length).toBeGreaterThanOrEqual(2);
+    expect(estimateMinutes(workout)).toBeLessThanOrEqual(request.minutes);
+    for (const e of used) {
+      expect(request.equipment).toContain(e.equipment);
+      expect(e.primaryMuscles.some((m) => request.avoid.includes(m))).toBe(false);
+    }
+  });
+  test('drops made-up and repeated answers', () => {
+    const pool = SEED_EXERCISES.filter((e) => e.cues).slice(0, 3);
+    const picks = checkPicks(
+      [
+        { name: pool[0].name, sets: 99 },
+        { name: pool[0].name, sets: 3 },
+        { name: 'Moon press', sets: 3 },
+      ],
+      pool,
+    );
+    expect(picks).toEqual([{ exercise: pool[0], sets: 5 }]);
+  });
+});
+
+describe('routes', () => {
+  // About 111 m north per step of 0.001 degrees.
+  const at = (i: number, extra: Partial<RoutePoint> = {}): RoutePoint => ({
+    lat: 40 + i * 0.001,
+    lon: -74,
+    at: i * 30_000,
+    alt: i,
+    ...extra,
+  });
+  test('distance, splits and climb', () => {
+    const route = Array.from({ length: 21 }, (_, i) => at(i));
+    expect(routeMetres(route)).toBeCloseTo(2224, -1);
+    const s = splits(route, 'km');
+    expect(s.map((x) => x.label)).toEqual(['1', '2', '0.22']);
+    expect(s[0].seconds).toBeCloseTo(270, -1);
+    expect(routeClimb(route)).toBe(20);
+    expect(routePaths(route, 300, 200)?.paths).toHaveLength(1);
+  });
+  test('ignores jitter, bad fixes and pauses', () => {
+    let route = addPoint([], at(0), 5, 'run');
+    route = addPoint(route, at(0.01, { at: 1000 }), 5, 'run');
+    route = addPoint(route, at(1, { at: 2000 }), 5, 'run');
+    route = addPoint(route, at(1), 80, 'run');
+    expect(route).toHaveLength(1);
+    route = addPoint(route, at(5, { gap: true }), 5, 'run');
+    expect(routeMetres(route)).toBe(0);
+  });
+  test('pace and speed', () => {
+    expect(formatPace('run', 1500, 5000, 'km')).toBe('5:00 /km');
+    expect(formatPace('ride', 3600, 30000, 'km')).toBe('30.0 km/h');
+    expect(formatPace('run', 100, 10, 'km')).toBeNull();
+  });
+});

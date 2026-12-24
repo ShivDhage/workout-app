@@ -1,0 +1,158 @@
+{
+  "expo": {
+    "name": "Workout",
+    "slug": "workout-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "workoutapp",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.shivdhage.workout",
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.shivdhage.workout"
+        ]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#B21E55",
+        "backgroundImage": "./assets/images/adaptive-background.png",
+        "foregroundImage": "./assets/images/adaptive-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.shivdhage.workout"
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "./plugins/without-push",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#111015",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      "expo-sqlite",
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose demo clips, story backgrounds, progress photos and meal photos.",
+          "cameraPermission": "Take progress and meal photos, and scan barcodes and workout codes.",
+          "microphonePermission": "Hear a set or a meal when you tap the microphone."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "26.0"
+          }
+        }
+      ],
+      "expo-sharing",
+      [
+        "react-native-share",
+        {
+          "ios": [
+            "instagram-stories",
+            "instagram"
+          ],
+          "android": [
+            "com.instagram.android"
+          ]
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow saving your story images.",
+          "savePhotosPermission": "Allow saving your story images.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Hear a set or a meal when you tap the microphone.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take progress and meal photos, and scan barcodes and workout codes.",
+          "microphonePermission": "Hear a set or a meal when you tap the microphone.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock your progress photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Measure the distance and route of runs, rides and walks you start.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Hear a set or a meal when you tap the microphone.",
+          "speechRecognitionPermission": "Turn what you say into a set or a meal."
+        }
+      ],
+      "expo-app-intents",
+      "@bacons/apple-targets",
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Read your pulse from a heart-rate strap."
+        }
+      ],
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "background": false,
+          "NSHealthShareUsageDescription": "Show your weight, sleep, resting heart rate and pulse from Apple Health.",
+          "NSHealthUpdateUsageDescription": "Save your workouts, cardio and weight to Apple Health."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true,
+      "inlineModules": {
+        "watchedDirectories": [
+          "app-intents"
+        ]
+      }
+    }
+  }
+}
