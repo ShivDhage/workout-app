@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "NSBluetoothAlwaysUsageDescription": "Read your pulse from a heart-rate strap.",
+    "NSCameraUsageDescription": "Take progress and meal photos, and scan barcodes and workout codes.",
+    "NSFaceIDUsageDescription": "Unlock your progress photos.",
+    "NSHealthShareUsageDescription": "Show your weight, sleep, resting heart rate and pulse from Apple Health.",
+    "NSHealthUpdateUsageDescription": "Save your workouts, cardio and weight to Apple Health.",
+    "NSLocalNetworkUsageDescription": "Expo Dev Launcher uses the local network to discover and connect to development servers running on your computer.",
+    "NSLocationWhenInUseUsageDescription": "Measure the distance and route of runs, rides and walks you start.",
+    "NSMicrophoneUsageDescription": "Hear a set or a meal when you tap the microphone.",
+    "NSPhotoLibraryAddUsageDescription": "Allow saving your story images.",
+    "NSPhotoLibraryUsageDescription": "Choose demo clips, story backgrounds, progress photos and meal photos.",
+    "NSSpeechRecognitionUsageDescription": "Turn what you say into a set or a meal."
+  },
+  "backgroundModes": ["bluetooth-central", "fetch", "location"],
+  "app": {
+    "com.apple.developer.healthkit": true,
+    "com.apple.security.application-groups": ["group.com.shivdhage.workout"]
+  },
+  "widget": {
+    "com.apple.security.application-groups": ["group.com.shivdhage.workout"]
+  }
+}
