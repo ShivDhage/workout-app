@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { formatDuration } from '@/domain/summary';
-import { useSetSetting, useSettings } from '@/state/data';
+import { useSetSetting, useSetWeeklyGoal, useSettings } from '@/state/data';
 import { Header, ListGroup, ListRow, Panel, Screen, SectionTitle, Segmented, Stepper, SwitchRow } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
@@ -10,6 +10,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const settings = useSettings();
   const setSetting = useSetSetting();
+  const setGoal = useSetWeeklyGoal();
   if (!settings) return null;
   return (
     <Screen tab>
@@ -74,7 +75,7 @@ export default function SettingsScreen() {
             display={settings.weeklyGoal ? `${settings.weeklyGoal} days` : 'Plan'}
             min={0}
             max={7}
-            onChange={(v) => setSetting('weekly_goal', v ? String(v) : '')}
+            onChange={(v) => setGoal(v || null)}
           />
         </View>
       </Panel>

@@ -36,9 +36,10 @@ export function WeekGoal({
 }) {
   const { colors } = useTheme();
   const today = useToday();
-  const goal = weekGoal(settings.weeklyGoal, schedule, today, settings.weekStartsOn);
   const week = weeklyTotals(sessions, today, settings.weekStartsOn, 1)[0];
-  const streak = weekStreak(sessions, today, settings.weekStartsOn, goal, settings.frozenWeeks);
+  const goalOf = (start: string) => weekGoal(settings.goals, schedule, start);
+  const goal = goalOf(week.start);
+  const streak = weekStreak(sessions, today, settings.weekStartsOn, goalOf, settings.frozenWeeks);
   return (
     <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
       <View accessible accessibilityLabel={`${week.days} of ${goal} training days this week`}>

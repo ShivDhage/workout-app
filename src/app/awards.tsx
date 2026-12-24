@@ -37,8 +37,9 @@ export default function AwardsScreen() {
   const [length, setLength] = useState<(typeof LENGTHS)[number]>('30');
   if (!settings || !sessions || !exercises || !schedule || !challenges) return null;
 
-  const goal = weekGoal(settings.weeklyGoal, schedule, today, settings.weekStartsOn);
-  const streak = weekStreak(sessions, today, settings.weekStartsOn, goal, settings.frozenWeeks);
+  const goalOf = (start: string) => weekGoal(settings.goals, schedule, start);
+  const goal = goalOf(weekOf(today, settings.weekStartsOn)[0]);
+  const streak = weekStreak(sessions, today, settings.weekStartsOn, goalOf, settings.frozenWeeks);
   const all = badges(sessions, streak.best, settings.unit, (id) => exercises.get(id)?.trackRecords ?? true);
   const weeks = weeklyTotals(sessions, today, settings.weekStartsOn, 4).reverse();
   const nextWeek = addDays(weekOf(today, settings.weekStartsOn)[0], 7);
@@ -105,7 +106,7 @@ export default function AwardsScreen() {
             {streak.current} {streak.current === 1 ? 'week' : 'weeks'}
           </Text>
           <Text variant="small" quiet>
-            in a row with {goal} training {goal === 1 ? 'day' : 'days'} or more. Best: {streak.best}.
+            in a row reaching your goal, which is {goal} {goal === 1 ? 'day' : 'days'} this week. Best: {streak.best}.
           </Text>
         </View>
       </Panel>
@@ -116,7 +117,7 @@ export default function AwardsScreen() {
           ...weeks.map((w, i) => ({
             start: w.start,
             title: i === 0 ? 'This week' : `Week of ${formatDate(w.start)}`,
-            detail: `${w.days} of ${goal} days${w.days >= goal ? ', goal met' : ''}`,
+            detail: `${w.days} of ${goalOf(w.start)} days${w.days >= goalOf(w.start) ? ', goal met' : ''}`,
           })),
         ].map((w) => (
           <SwitchRow

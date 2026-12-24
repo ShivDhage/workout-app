@@ -3,6 +3,8 @@ import { randomUUID } from 'expo-crypto';
 import { listExercises, listMedia } from '@/db/exercises';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
+import { localDate, weekOf } from '@/domain/dates';
+import { changeGoal, type GoalChange } from '@/domain/goal';
 import { EMPTY_PLAN, type NutritionPlan } from '@/domain/nutrition';
 import type { SetTarget } from '@/domain/stats';
 import type { PlateSet } from '@/domain/tools';
@@ -50,6 +52,8 @@ export type Settings = {
   weekStartsOn: 0 | 1;
   /** Workouts a week. Null follows the schedule. */
   weeklyGoal: number | null;
+  /** Every weekly goal so far, with the week it began. */
+  goals: GoalChange[];
   /** First days of weeks off, which do not break a streak. */
   frozenWeeks: ReadonlySet<string>;
   /** Weekly set ranges the owner has changed. */
@@ -98,6 +102,7 @@ export function useSettings(): Settings | undefined {
     onboarded: raw.onboarded === '1',
     weekStartsOn: raw.week_starts_on === '0' ? 0 : 1,
     weeklyGoal: raw.weekly_goal ? Number(raw.weekly_goal) : null,
+    goals: json(raw.weekly_goal_log, [{ from: '0000-01-01', goal: raw.weekly_goal ? Number(raw.weekly_goal) : null }]),
     targets: json(raw.volume_targets, {}),
     plates: { ...json(raw.plates, {}), ...gym?.plates },
     effort: (raw.effort as Settings['effort']) ?? 'off',
@@ -112,6 +117,20 @@ export const useSettingText = (key: string) => useQuery('settings', readSettings
 export function useSetSetting() {
   const { write } = useStore();
   return (key: string, value: string) => write((db) => writeSetting(db, key, value, newId()));
+}
+
+/** Null follows the schedule. */
+export function useSetWeeklyGoal() {
+  const { write } = useStore();
+  return (goal: number | null) =>
+    write(async (db) => {
+      const raw = await readSettings(db);
+      const week = weekOf(localDate(), raw.week_starts_on === '0' ? 0 : 1)[0];
+      const before = raw.weekly_goal ? Number(raw.weekly_goal) : null;
+      const log = changeGoal(json<GoalChange[]>(raw.weekly_goal_log, []), before, goal, week);
+      await writeSetting(db, 'weekly_goal_log', JSON.stringify(log), newId());
+      await writeSetting(db, 'weekly_goal', goal ? String(goal) : '', newId());
+    });
 }
 
 /** Changes a JSON setting from its stored value, so two quick edits both count. */
