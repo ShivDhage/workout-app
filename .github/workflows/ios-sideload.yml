@@ -1,5 +1,6 @@
 # Builds an unsigned iPhone app that Sideloadly signs and installs from Windows.
-# Run it from the Actions tab, or push a branch named ipa/something. A run uses GitHub's Mac minutes.
+# Run it from the Actions tab, or push a branch named ipa/something. It takes about 25 minutes.
+# Standard Mac runners are free for public repositories. Never use the xlarge ones, which are billed.
 name: Build iPhone app
 
 on:
@@ -10,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ipa:
     runs-on: xcode-27
@@ -18,8 +23,10 @@ jobs:
       # Optional repository variable that turns on the direct Instagram button.
       EXPO_PUBLIC_FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -33,7 +40,10 @@ jobs:
           set -o pipefail
           xcodebuild -workspace ios/Workout.xcworkspace -scheme Workout -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+            CODE_SIGNING_ALLOWED=NO build | tee "$RUNNER_TEMP/xcodebuild.log" | tail -n 200
+      - name: Errors from the whole build log
+        if: failure()
+        run: grep -n 'error:' "$RUNNER_TEMP/xcodebuild.log" | head -n 50 || true
       # The stand-in signature only carries the list of features, such as Health, that Sideloadly asks Apple for.
       - name: Package the .ipa
         run: |
@@ -54,7 +64,7 @@ jobs:
           rm -r "$app/PlugIns/WorkoutWidget.appex"
           codesign --force --sign - "$app"
           zip -qry Workout-basic.ipa Payload
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Workout-ipa
           path: |
