@@ -63,6 +63,7 @@ export default function WorkoutsScreen() {
   const add = () =>
     showMenu('New workout', [
       { label: 'Build your own', onPress: createEmpty },
+      { label: 'Describe it', onPress: () => router.push('/coach/request') },
       { label: 'Quick start', onPress: () => router.push('/coach/quick') },
       { label: 'Start a program', onPress: () => router.push('/coach/programs') },
       { label: 'Import from text', onPress: () => router.push('/import') },

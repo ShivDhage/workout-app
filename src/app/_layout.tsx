@@ -83,6 +83,16 @@ function Screens() {
           <Stack.Screen name="coach/gyms" options={{ title: 'Where you train' }} />
           <Stack.Screen name="qr/[id]" options={{ presentation: 'modal', title: 'Workout code' }} />
           <Stack.Screen name="qr/scan" options={{ presentation: 'modal', title: 'Scan a code' }} />
+          <Stack.Screen name="coach/request" options={{ title: 'Describe a workout' }} />
+          <Stack.Screen name="food/index" options={{ title: 'Food and water' }} />
+          <Stack.Screen name="food/add" options={{ title: 'Add food' }} />
+          <Stack.Screen name="food/scan" options={{ title: 'Scan a barcode' }} />
+          <Stack.Screen name="food/custom" options={{ title: 'Your food' }} />
+          <Stack.Screen name="food/plan" options={{ title: 'Targets and reminders' }} />
+          <Stack.Screen name="cardio/index" options={{ title: 'Cardio' }} />
+          <Stack.Screen name="cardio/live" options={{ title: 'Recording' }} />
+          <Stack.Screen name="cardio/log" options={{ title: 'Log cardio' }} />
+          <Stack.Screen name="cardio/[id]" options={{ title: '' }} />
           <Stack.Screen name="import-history" options={{ presentation: 'modal', title: 'Import history' }} />
           <Stack.Screen name="tools/timer" options={{ presentation: 'modal', title: 'Timer' }} />
           <Stack.Screen name="tools/plates" options={{ presentation: 'modal', title: 'Plate calculator' }} />

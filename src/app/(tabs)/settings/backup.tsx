@@ -1,8 +1,9 @@
 import { useState } from 'react';
 
 import { describeBackup, exportBackup, parseBackup, restoreBackup, type Backup } from '@/db/backup';
+import { listEntries } from '@/db/diary';
 import { listSessions } from '@/db/sessions';
-import { setsCsv } from '@/domain/csv';
+import { mealsCsv, setsCsv } from '@/domain/csv';
 import { localDate } from '@/domain/dates';
 import { keepSafetyCopy, pickText, shareText } from '@/platform/documents';
 import { useStore } from '@/state/store';
@@ -38,8 +39,8 @@ export default function BackupScreen() {
       <Header title="Backup" subtitle="Keep a copy somewhere safe." />
       <Panel>
         <Text>
-          A backup holds your workouts, history, schedule, exercises and settings. Your own video clips and story photos
-          are not included, and neither are progress photos and meal photos.
+          A backup holds your workouts, history, schedule, food, cardio, body readings, exercises and settings. Your own
+          video clips and story photos are not included, and neither are progress photos and meal photos.
         </Text>
         <Button
           kind="primary"
@@ -54,6 +55,13 @@ export default function BackupScreen() {
           label="Export sets as CSV"
           onPress={run(async () =>
             shareText(`workout-sets-${localDate()}.csv`, setsCsv(await listSessions(db)), 'text/csv'),
+          )}
+        />
+        <Button
+          icon="download"
+          label="Export food as CSV"
+          onPress={run(async () =>
+            shareText(`workout-food-${localDate()}.csv`, mealsCsv(await listEntries(db, 'meals')), 'text/csv'),
           )}
         />
       </Panel>

@@ -3,6 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { listExercises, listMedia } from '@/db/exercises';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
+import { EMPTY_PLAN, type NutritionPlan } from '@/domain/nutrition';
 import type { SetTarget } from '@/domain/stats';
 import type { PlateSet } from '@/domain/tools';
 import type { Profile } from '@/domain/templates';
@@ -61,6 +62,7 @@ export type Settings = {
   suggestions: boolean;
   /** Fatigue advice stays away until this day. */
   fatigueSnoozed: string | null;
+  nutrition: NutritionPlan;
   /** Answers from the setup questions. */
   profile: Profile | null;
   gyms: Gym[];
@@ -87,6 +89,7 @@ export function useSettings(): Settings | undefined {
     suggestions: raw.suggestions !== '0',
     profile: json<Profile | null>(raw.profile, null),
     fatigueSnoozed: raw.fatigue_snoozed || null,
+    nutrition: { ...EMPTY_PLAN, ...json<Partial<NutritionPlan>>(raw.nutrition, {}) },
     gyms,
     gym,
     theme: (raw.theme as ThemePreference) ?? 'dark',
@@ -103,9 +106,22 @@ export function useSettings(): Settings | undefined {
   };
 }
 
+/** One setting as stored, for features that keep their own format. */
+export const useSettingText = (key: string) => useQuery('settings', readSettings)?.[key];
+
 export function useSetSetting() {
   const { write } = useStore();
   return (key: string, value: string) => write((db) => writeSetting(db, key, value, newId()));
+}
+
+/** Changes a JSON setting from its stored value, so two quick edits both count. */
+export function useUpdateSetting<T>(key: string, fallback: T) {
+  const { write } = useStore();
+  return (change: (value: T) => T) =>
+    write(async (db) => {
+      const stored = json<T>((await readSettings(db))[key], fallback);
+      await writeSetting(db, key, JSON.stringify(change(stored)), newId());
+    });
 }
 
 export function usePatchSetting() {

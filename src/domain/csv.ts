@@ -1,3 +1,4 @@
+import type { MealEntry } from './diary';
 import type { Session } from './session';
 
 const cell = (value: string | number | null) => {
@@ -7,6 +8,8 @@ const cell = (value: string | number | null) => {
   if (typeof value === 'string' && /^[=+\-@]/.test(text)) text = `'${text}`;
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
+
+const lines = (rows: (string | number | null)[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n');
 
 export function setsCsv(sessions: Session[]): string {
   const rows = [
@@ -49,5 +52,13 @@ export function setsCsv(sessions: Session[]): string {
       });
     }
   }
-  return out.map((r) => r.map(cell).join(',')).join('\r\n');
+  return lines(out);
 }
+
+export const mealsCsv = (meals: MealEntry[]): string =>
+  lines([
+    ['date', 'meal', 'food', 'portion', 'kcal', 'protein_g', 'carbs_g', 'fat_g'],
+    ...[...meals]
+      .sort((a, b) => a.localDate.localeCompare(b.localDate))
+      .map((m) => [m.localDate, m.slot, m.name, m.portion, m.kcal, m.protein, m.carbs, m.fat]),
+  ]);

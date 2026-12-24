@@ -365,12 +365,12 @@ export function ListRow({
   action?: { icon: IconName; label: string; onPress: () => void };
 }) {
   const { colors } = useTheme();
-  return (
+  const row = (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.control }]}>
+      style={({ pressed }) => [styles.listRow, action && { flex: 1 }, pressed && { backgroundColor: colors.control }]}>
       {icon && (
         <View style={[styles.tile, { backgroundColor: tint ?? colors.accent }]}>
           <Icon name={icon} color="#FFFFFF" size={18} />
@@ -387,8 +387,15 @@ export function ListRow({
       </View>
       {value ? <Text quiet>{value}</Text> : null}
       {onPress && !action && <Icon name="right" color={colors.quiet} size={16} />}
-      {action && <IconButton icon={action.icon} label={action.label} onPress={action.onPress} />}
     </Pressable>
+  );
+  if (!action) return row;
+  // Beside the row, not inside it: a button in a button is invisible to screen readers.
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 14 }}>
+      {row}
+      <IconButton icon={action.icon} label={action.label} onPress={action.onPress} />
+    </View>
   );
 }
 

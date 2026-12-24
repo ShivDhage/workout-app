@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 
 import { WorkoutAccessory } from '@/components/workout-accessory';
+import { useNutritionReminders } from '@/state/nutrition';
 import { useTrainingReminders } from '@/state/schedule';
 import { useActiveSession } from '@/state/session';
 import { Icon, type IconName } from '@/ui/icon';
@@ -20,6 +21,7 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   const active = useActiveSession();
   useTrainingReminders();
+  useNutritionReminders();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ flex: 1 }}>

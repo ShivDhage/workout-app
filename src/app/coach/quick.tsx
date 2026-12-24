@@ -35,6 +35,7 @@ export default function QuickStartScreen() {
     .sort((a, b) => a.minutes - b.minutes);
   return (
     <Screen>
+      <Button icon="edit" label="Describe the workout you want" onPress={() => router.push('/coach/request')} />
       <Choice label="Equipment" options={KITS} names={KIT_NAMES} value={chosen} onChange={(k) => k && setKit(k)} />
       <Choice
         label="Time"

@@ -1,6 +1,7 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { WorkoutAccessory } from '@/components/workout-accessory';
+import { useNutritionReminders } from '@/state/nutrition';
 import { useTrainingReminders } from '@/state/schedule';
 import { useActiveSession } from '@/state/session';
 import { useTheme } from '@/ui/theme';
@@ -9,6 +10,7 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   const active = useActiveSession();
   useTrainingReminders();
+  useNutritionReminders();
   return (
     <NativeTabs tintColor={colors.accentText}>
       {active ? (

@@ -4,7 +4,12 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
 import type { Db } from '@/db/types';
 
-type Store = { db: Db; version: number; write: (task: (db: Db) => Promise<void>) => Promise<void> };
+type Store = {
+  db: Db;
+  version: number;
+  /** `quiet` skips the rerun, for frequent saves that no screen reads. */
+  write: (task: (db: Db) => Promise<void>, quiet?: boolean) => Promise<void>;
+};
 const StoreContext = createContext<Store | null>(null);
 
 // withTransactionAsync is not exclusive, so writes must not overlap.
@@ -13,8 +18,12 @@ let queue: Promise<unknown> = Promise.resolve();
 export function StoreProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext() as unknown as Db;
   const [version, setVersion] = useState(0);
-  const write = (task: (db: Db) => Promise<void>) => {
-    const run = queue.then(() => task(db)).then(() => setVersion((v) => v + 1));
+  const write = (task: (db: Db) => Promise<void>, quiet = false) => {
+    const run = queue
+      .then(() => task(db))
+      .then(() => {
+        if (!quiet) setVersion((v) => v + 1);
+      });
     queue = run.catch((error) => console.error('Could not save', error));
     return run;
   };

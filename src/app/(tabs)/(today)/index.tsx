@@ -186,7 +186,7 @@ export default function TodayScreen() {
           </Empty>
         ))}
 
-      <TodayTiles settings={settings} />
+      <TodayTiles settings={settings} trains={planned.length > 0} />
 
       {sessions.length > 0 && <WeekGoal sessions={sessions} settings={settings} schedule={schedule} />}
     </Screen>
