@@ -37,6 +37,8 @@ const BLUR = {
   message: 'Tapping a button does not blur a field on iPhone. Keep drafts in the shared field in src/ui.',
 };
 
+const DYNAMIC = { selector: 'ImportExpression', message: 'Import device packages through src/platform.' };
+
 const only = (files, patterns, ignores = []) => ({
   files,
   ignores,
@@ -67,10 +69,14 @@ module.exports = defineConfig([
       '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
       'local/no-clock-in-render': 'error',
       'local/button-needs-name': 'error',
-      'no-restricted-syntax': ['error', BLUR],
+      'no-restricted-syntax': ['error', BLUR, DYNAMIC],
     },
   },
-  { files: ['src/ui/**', 'src/components/number-value.tsx'], rules: { 'no-restricted-syntax': 'off' } },
+  {
+    files: ['src/ui/**', 'src/components/number-value.tsx'],
+    rules: { 'no-restricted-syntax': ['error', DYNAMIC] },
+  },
+  { files: ['src/platform/**'], rules: { 'no-restricted-syntax': ['error', BLUR] } },
 
   // Layers: domain knows nothing, db knows domain, state knows both, screens go through state.
   only(

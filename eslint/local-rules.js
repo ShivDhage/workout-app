@@ -16,6 +16,8 @@ const readsClock = (node) =>
           node.callee.object.name === 'Date' &&
           node.callee.property.name === 'now'));
 
+const RUNS_NOW = /^(useState|useMemo|memo|map|flatMap|filter|find|findIndex|some|every|reduce|sort)$/;
+
 /** React Compiler caches these, so a screen left open past midnight keeps yesterday's date. */
 const noClockInRender = {
   meta: {
@@ -28,8 +30,13 @@ const noClockInRender = {
       if (!readsClock(node)) return;
       let fn = node.parent;
       while (fn && !isFunction(fn)) fn = fn.parent;
-      // The body of a component or hook, or a callback that React runs once while rendering.
-      while (fn && fn.parent.type === 'CallExpression' && /^use(State|Memo)$/.test(fn.parent.callee.name)) {
+      // The body of a component or hook, or a callback that runs while rendering, such as one given to map().
+      while (
+        fn &&
+        fn.parent.type === 'CallExpression' &&
+        RUNS_NOW.test(fn.parent.callee.name ?? fn.parent.callee.property?.name)
+      ) {
+        if (fn.parent.callee.name === 'memo') return context.report({ node, messageId: 'clock' });
         fn = fn.parent;
         while (fn && !isFunction(fn)) fn = fn.parent;
       }
