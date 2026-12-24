@@ -1,5 +1,5 @@
 // The rows of sets for one exercise, used while logging and when editing history.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
@@ -11,10 +11,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import type { SessionExercise, SessionSet } from '@/domain/session';
+import { matchingSet, setNumber, type SessionExercise, type SessionSet } from '@/domain/session';
 import { formatDuration, summariseSets } from '@/domain/summary';
 import { defaultStep, formatNumber } from '@/domain/units';
-import type { Exercise, WeightUnit } from '@/domain/types';
+import { SET_TYPE_MARKS, SET_TYPE_NAMES } from '@/domain/set-types';
+import { SET_TYPES, type Exercise, type WeightUnit } from '@/domain/types';
 import { showMenu } from '@/platform/menu';
 import { Icon } from '@/ui/icon';
 import { Press } from '@/ui/press';
@@ -28,7 +29,10 @@ export type SetActions = {
   toggle: (set: SessionSet) => void;
   duplicate: (set: SessionSet) => void;
   remove: (set: SessionSet) => void;
+  dropAfter: (set: SessionSet) => void;
 };
+
+const sideName = (set: SessionSet) => (set.side === 'both' ? '' : set.side === 'left' ? ', left' : ', right');
 
 /** What the plan asks for, when there is no earlier set to show. */
 const targetLabel = (item: SessionExercise, index: number) => {
@@ -51,6 +55,8 @@ export function SetTable({
   unit,
   actions,
   alwaysEditable,
+  effort = 'off',
+  extras,
 }: {
   item: SessionExercise;
   exercise: Exercise;
@@ -58,6 +64,9 @@ export function SetTable({
   unit: WeightUnit;
   actions: SetActions;
   alwaysEditable?: boolean;
+  effort?: 'off' | 'rpe' | 'rir';
+  /** Buttons under the set being logged. */
+  extras?: (set: SessionSet, unit: WeightUnit) => ReactNode;
 }) {
   const { colors } = useTheme();
   const timed = exercise.metricType === 'duration';
@@ -86,6 +95,8 @@ export function SetTable({
       )}
       {item.sets.map((set, index) => {
         const done = set.completedAt != null;
+        const number = setNumber(item.sets, index);
+        const before = last && matchingSet(item.sets, index, last);
         // While logging, only the set in focus has steppers. The others can still be tapped and typed.
         const editable = alwaysEditable;
         const change = (field: 'weight' | 'reps' | 'seconds', value: number) =>
@@ -103,10 +114,22 @@ export function SetTable({
         const menu = () =>
           showMenu(`Set ${index + 1}`, [
             {
-              label: set.setType === 'warmup' ? 'Mark as working set' : 'Mark as warm-up set',
+              label: 'Change the type of set…',
               onPress: () =>
-                actions.patch(set.id, (s) => ({ ...s, setType: s.setType === 'warmup' ? 'working' : 'warmup' })),
+                // Lets the first menu close before the second one opens.
+                setTimeout(
+                  () =>
+                    showMenu(
+                      'Type of set',
+                      SET_TYPES.map((setType) => ({
+                        label: `${SET_TYPE_NAMES[setType]}${set.setType === setType ? ' ✓' : ''}`,
+                        onPress: () => actions.patch(set.id, (s) => ({ ...s, setType })),
+                      })),
+                    ),
+                  350,
+                ),
             },
+            { label: 'Add a drop set after it', onPress: () => actions.dropAfter(set) },
             { label: 'Duplicate', onPress: () => actions.duplicate(set) },
             { label: 'Delete', destructive: true, onPress: () => actions.remove(set) },
           ]);
@@ -117,13 +140,16 @@ export function SetTable({
                 <Press accessibilityRole="button" accessibilityLabel={`Set ${index + 1} options`} onPress={menu}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 }}>
                     <Text variant="name">
-                      {set.setType === 'warmup' ? 'Warm-up set' : `Set ${index + 1} of ${item.sets.length}`}
+                      {set.setType === 'working'
+                        ? `Set ${number} of ${item.sets.filter((s) => s.setType !== 'warmup' && s.side === set.side).length}`
+                        : SET_TYPE_NAMES[set.setType]}
+                      {sideName(set)}
                     </Text>
                     <Icon name="more" color={colors.quiet} size={18} />
                   </View>
                 </Press>
                 <Text variant="small" quiet style={{ flex: 1, textAlign: 'right' }}>
-                  {last?.[index] ? `Last time ${lastLabel(last[index])}` : targetLabel(item, index)}
+                  {before ? `Last time ${lastLabel(before)}` : targetLabel(item, index)}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -158,6 +184,15 @@ export function SetTable({
                   </Text>
                 </View>
               </View>
+              {effort !== 'off' && set.setType !== 'warmup' && (
+                <Effort
+                  kind={effort}
+                  value={set.rpe}
+                  target={item.plan?.sets[index]?.rpe ?? null}
+                  onChange={(rpe) => actions.patch(set.id, (s) => ({ ...s, rpe }))}
+                />
+              )}
+              {extras?.(set, setUnit)}
               <Press
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: false }}
@@ -187,11 +222,14 @@ export function SetTable({
                 accessibilityLabel={`Set ${index + 1} options`}
                 onPress={menu}
                 style={[styles.number, styles.tall]}>
-                <Text>{set.setType === 'warmup' ? 'W' : index + 1}</Text>
+                <Text>
+                  {SET_TYPE_MARKS[set.setType] ?? number}
+                  {set.side === 'both' ? '' : set.side === 'left' ? ' L' : ' R'}
+                </Text>
               </Pressable>
               {!alwaysEditable && (
                 <Text variant="small" quiet style={styles.last}>
-                  {lastLabel(last?.[index])}
+                  {lastLabel(before)}
                 </Text>
               )}
               {weighted && (
@@ -234,6 +272,58 @@ export function SetTable({
           </ReanimatedSwipeable>
         );
       })}
+    </View>
+  );
+}
+
+const EFFORTS = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+
+/** How hard the set was. Stored as RPE; reps in reserve is ten minus that. */
+function Effort({
+  kind,
+  value,
+  target,
+  onChange,
+}: {
+  kind: 'rpe' | 'rir';
+  value: number | null;
+  target: number | null;
+  onChange: (rpe: number | null) => void;
+}) {
+  const { colors } = useTheme();
+  const options = kind === 'rpe' ? EFFORTS : [6, 7, 8, 9, 10];
+  const name = (rpe: number) => formatNumber(kind === 'rpe' ? rpe : 10 - rpe);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text variant="small" quiet>
+        {kind === 'rpe' ? 'Effort (RPE)' : 'Reps in reserve'}
+        {target != null ? `, target ${name(target)}` : ''}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {options.map((rpe) => {
+          const on = value === rpe;
+          return (
+            <Press
+              key={rpe}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${kind === 'rpe' ? 'RPE' : 'Reps in reserve'} ${name(rpe)}`}
+              onPress={() => onChange(on ? null : rpe)}
+              style={{
+                flex: 1,
+                minHeight: 40,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: on ? colors.accent : colors.raised,
+              }}>
+              <Text variant="label" color={on ? '#FFFFFF' : colors.text}>
+                {name(rpe)}
+              </Text>
+            </Press>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -292,7 +382,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  number: { width: 26 },
+  number: { width: 32 },
   tall: { minHeight: TOUCH, justifyContent: 'center' },
   last: { width: 52 },
   head: { flex: 1, textAlign: 'center' },

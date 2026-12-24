@@ -1,7 +1,11 @@
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { formatClock } from '@/domain/dates';
 import { adjustRest, type Session } from '@/domain/session';
+import { chime } from '@/platform/chime';
+import { buzz } from '@/platform/haptics';
+import { useSettings } from '@/state/data';
 import { useRest } from '@/state/session';
 import { Button } from '@/ui/controls';
 import { Ring } from '@/ui/ring';
@@ -19,6 +23,16 @@ export function RestBar({
 }) {
   const { colors } = useTheme();
   const { left } = useRest(session);
+  const settings = useSettings();
+  const before = useRef(0);
+  useEffect(() => {
+    // Only when it ran out on screen. Skipping clears the end time, and coming back later is not news.
+    if (before.current > 0 && before.current <= 2 && left === 0 && session.restEndsAt && settings?.timerSound) {
+      chime('go');
+      buzz();
+    }
+    before.current = left;
+  }, [left, session.restEndsAt, settings?.timerSound]);
   if (left === 0) return null;
   const part = session.restSeconds ? Math.min(1, left / session.restSeconds) : 0;
   const next = session.exercises.find((e) => e.id === session.currentId);

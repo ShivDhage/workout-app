@@ -19,7 +19,7 @@ export function exerciseHistory(sessions: Session[], exerciseId: string): PastSe
 
 export function progressPoints(history: PastSession[]): Point[] {
   return history.flatMap((h) => {
-    const working = h.sets.filter((s) => s.setType === 'working' && s.weight != null && (s.reps ?? 0) > 0);
+    const working = h.sets.filter((s) => s.setType !== 'warmup' && s.weight != null && (s.reps ?? 0) > 0);
     if (working.length === 0) return [];
     const estimates = working.map((s) => oneRepMax(weightKg(s), s.reps!)).filter((x): x is number => x != null);
     return [

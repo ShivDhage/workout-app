@@ -1,4 +1,4 @@
-import { weightKg } from '@/domain/records';
+import { oneRepMax, weightKg } from '@/domain/records';
 import type { Session, SessionExercise, SessionSet } from '@/domain/session';
 
 import { nowIso, type Db, type SqlValue } from './types';
@@ -27,6 +27,7 @@ type ExerciseRow = {
   status: SessionExercise['status'];
   swapped_from_exercise_id: string | null;
   note: string;
+  body_kg: number | null;
 };
 type SetRow = {
   id: string;
@@ -98,6 +99,7 @@ async function load(db: Db, where: string, params: SqlValue[]): Promise<Session[
       status: e.status,
       swappedFromId: e.swapped_from_exercise_id,
       note: e.note,
+      bodyKg: e.body_kg,
       sets: (sets.get(e.id) ?? []).map(toSet),
     })),
   }));
@@ -142,6 +144,7 @@ export async function saveSession(db: Db, session: Session): Promise<void> {
           status: e.status,
           swapped_from_exercise_id: e.swappedFromId,
           note: e.note,
+          body_kg: e.bodyKg ?? null,
           sort_order: i,
         },
         now,
@@ -209,4 +212,18 @@ export async function lastSets(db: Db, exerciseIds: string[]): Promise<Map<strin
     if (rows.length) out.set(id, rows.map(toSet));
   }
   return out;
+}
+
+/** The best estimated one-rep max in kg from every finished workout. */
+export async function bestOneRepMax(db: Db, exerciseId: string): Promise<number | null> {
+  const rows = await db.getAllAsync<{ weight_kg: number; reps: number }>(
+    `SELECT s.weight_kg, s.reps FROM session_sets s JOIN session_exercises e ON e.id = s.session_exercise_id
+     JOIN sessions w ON w.id = e.session_id
+     WHERE e.exercise_id = ? AND w.status = 'finished' AND s.set_type != 'warmup' AND s.completed_at IS NOT NULL
+       AND s.weight_kg > 0 AND s.reps BETWEEN 1 AND 12
+       AND s.deleted_at IS NULL AND e.deleted_at IS NULL AND w.deleted_at IS NULL`,
+    [exerciseId],
+  );
+  const best = Math.max(0, ...rows.map((r) => oneRepMax(r.weight_kg, r.reps) ?? 0));
+  return best || null;
 }

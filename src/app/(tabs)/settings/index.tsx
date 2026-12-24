@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { formatDuration } from '@/domain/summary';
 import { useSetSetting, useSettings } from '@/state/data';
-import { Header, ListGroup, ListRow, Panel, Screen, Segmented, Stepper } from '@/ui/controls';
+import { Header, ListGroup, ListRow, Panel, Screen, SectionTitle, Segmented, Stepper, SwitchRow } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function SettingsScreen() {
@@ -43,6 +43,41 @@ export default function SettingsScreen() {
           />
         </View>
       </Panel>
+      <SectionTitle title="Logging" />
+      <Panel>
+        <Segmented
+          label="Ask how hard each set was"
+          options={['off', 'rpe', 'rir'] as const}
+          names={{ rpe: 'RPE', rir: 'In reserve' }}
+          value={settings.effort}
+          onChange={(v) => setSetting('effort', v)}
+        />
+        <SwitchRow
+          label="Timer sound"
+          detail="Lowers your music for a moment. Also heard in silent mode while the app is open."
+          value={settings.timerSound}
+          onChange={(on) => setSetting('timer_sound', on ? '1' : '0')}
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text variant="name" style={{ flex: 1 }}>
+            Weekly goal
+          </Text>
+          <Stepper
+            label="training days a week"
+            value={settings.weeklyGoal ?? 0}
+            display={settings.weeklyGoal ? `${settings.weeklyGoal} days` : 'Plan'}
+            min={0}
+            max={7}
+            onChange={(v) => setSetting('weekly_goal', v ? String(v) : '')}
+          />
+        </View>
+      </Panel>
+      <SectionTitle title="Tools" />
+      <ListGroup>
+        <ListRow icon="clock" title="Interval timer" onPress={() => router.push('/tools/timer')} />
+        <ListRow icon="plate" title="Plate calculator" onPress={() => router.push('/tools/plates')} />
+      </ListGroup>
+      <SectionTitle title="App" />
       <ListGroup>
         <ListRow icon="calendar" title="Weekly schedule" onPress={() => router.push('/schedule')} />
         <ListRow icon="box" title="Backup and export" onPress={() => router.push('/settings/backup')} />

@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
-import { completeSet, mapExercise, type Session, type SessionSet } from '@/domain/session';
+import { completeSet, mapExercise, roundTo, type Session, type SessionSet } from '@/domain/session';
+import { defaultStep } from '@/domain/units';
 import type { useToast } from '@/ui/overlays';
 
 import type { SetActions } from './set-table';
@@ -26,6 +27,18 @@ export function setActions(
       const copy = { ...set, id: randomUUID(), completedAt: null };
       patchSets((sets) => sets.flatMap((s) => (s.id === set.id ? [s, copy] : [s])));
       toast({ message: 'Duplicated set', undo: () => patchSets((sets) => sets.filter((s) => s.id !== copy.id)) });
+    },
+    dropAfter: (set) => {
+      const unit = set.unit ?? 'lb';
+      const copy: SessionSet = {
+        ...set,
+        id: randomUUID(),
+        setType: 'drop',
+        weight: set.weight == null ? null : roundTo(set.weight * 0.8, defaultStep(unit)),
+        rpe: null,
+        completedAt: null,
+      };
+      patchSets((sets) => sets.flatMap((s) => (s.id === set.id ? [s, copy] : [s])));
     },
     remove: (set) => {
       let at = 0;

@@ -72,9 +72,13 @@ export type Exercise = {
   trackRecords: boolean;
   isCustom: boolean;
   sourceId: string | null;
+  trainingMax?: number | null;
+  trainingMaxUnit?: WeightUnit | null;
 };
 
-export type SetType = 'warmup' | 'working';
+export const SET_TYPES = ['working', 'warmup', 'drop', 'failure', 'amrap', 'rest_pause', 'myo', 'cluster'] as const;
+/** Everything except a warm-up counts as a hard set. */
+export type SetType = (typeof SET_TYPES)[number];
 export type PlannedSet = {
   id: string;
   setType: SetType;
@@ -83,6 +87,10 @@ export type PlannedSet = {
   weight: number | null;
   weightUnit: WeightUnit | null;
   seconds: number | null;
+  /** Target effort, 1 to 10. */
+  rpe?: number | null;
+  /** Target weight as a percentage of the training max, or of the best estimated one-rep max. */
+  percent?: number | null;
 };
 
 export type WorkoutExercise = {
@@ -92,6 +100,10 @@ export type WorkoutExercise = {
   eachSide: boolean;
   restSeconds: number | null;
   note: string;
+  /** Seconds down, pause, up, pause, such as 3-1-1-0. */
+  tempo?: string;
+  /** Logs left and right as separate sets. */
+  splitSides?: boolean;
   sets: PlannedSet[];
   /** Stand-ins for when this one is not possible yet. Switching trades places with the exercise above. */
   alternates?: Alternate[];

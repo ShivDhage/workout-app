@@ -21,6 +21,8 @@ type Row = {
   track_records: number;
   is_custom: number;
   source_id: string | null;
+  training_max: number | null;
+  training_max_unit: Exercise['trainingMaxUnit'];
 };
 
 const fromRow = (r: Row): Exercise => ({
@@ -42,6 +44,8 @@ const fromRow = (r: Row): Exercise => ({
   trackRecords: r.track_records === 1,
   isCustom: r.is_custom === 1,
   sourceId: r.source_id,
+  trainingMax: r.training_max,
+  trainingMaxUnit: r.training_max_unit,
 });
 
 /** Includes deleted custom exercises when asked, so old workouts can still name them. */
@@ -64,14 +68,15 @@ export async function saveExercise(db: Db, e: Exercise): Promise<void> {
   await db.runAsync(
     `INSERT INTO exercises (id, name, aliases, primary_muscles, secondary_muscles, equipment, mechanic,
        movement_pattern, metric_type, cues, instructions, pinned_note, default_rest_seconds, weight_step,
-       unit_override, track_records, is_custom, source_id, edited_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       unit_override, track_records, is_custom, source_id, training_max, training_max_unit, edited_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, aliases = excluded.aliases,
        primary_muscles = excluded.primary_muscles, secondary_muscles = excluded.secondary_muscles,
        equipment = excluded.equipment, mechanic = excluded.mechanic, movement_pattern = excluded.movement_pattern,
        metric_type = excluded.metric_type, cues = excluded.cues, pinned_note = excluded.pinned_note,
        default_rest_seconds = excluded.default_rest_seconds, weight_step = excluded.weight_step,
        unit_override = excluded.unit_override, track_records = excluded.track_records,
+       training_max = excluded.training_max, training_max_unit = excluded.training_max_unit,
        edited_at = excluded.edited_at, updated_at = excluded.updated_at, deleted_at = NULL`,
     [
       e.id,
@@ -92,6 +97,8 @@ export async function saveExercise(db: Db, e: Exercise): Promise<void> {
       e.trackRecords ? 1 : 0,
       e.isCustom ? 1 : 0,
       e.sourceId,
+      e.trainingMax ?? null,
+      e.trainingMax == null ? null : (e.trainingMaxUnit ?? null),
       now,
       now,
       now,

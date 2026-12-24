@@ -8,7 +8,7 @@ import { saveExercise, setExerciseDeleted, setMedia, setMediaDeleted } from '@/d
 import { EQUIPMENT, MUSCLES, PATTERNS, type Exercise, type ExerciseMedia, type Muscle } from '@/domain/types';
 import { parseTime, parseYouTubeId } from '@/domain/youtube';
 import { storeClip } from '@/platform/files';
-import { newId, useExercises, useMedia } from '@/state/data';
+import { newId, useExercises, useSettings, useMedia } from '@/state/data';
 import { useStore } from '@/state/store';
 import { Button, Chip, Choice, CommitField, Field, Panel, Screen, styles } from '@/ui/controls';
 import { useToast } from '@/ui/overlays';
@@ -151,6 +151,7 @@ function Form({ initial, isNew }: { initial: Exercise; isNew: boolean }) {
   const [e, setE] = useState(initial);
   const set = (patch: Partial<Exercise>) => setE((current) => ({ ...current, ...patch }));
   const cues = e.cues ?? EMPTY_CUES;
+  const unit = useSettings()?.unit ?? 'lb';
 
   const save = async () => {
     const hasCues = Object.values(cues).some((c) => c.trim());
@@ -220,6 +221,17 @@ function Form({ initial, isNew }: { initial: Exercise; isNew: boolean }) {
         value={e.defaultRestSeconds == null ? '' : String(e.defaultRestSeconds)}
         onCommit={(t) => set({ defaultRestSeconds: /^\d+$/.test(t.trim()) ? Number(t) : null })}
       />
+      {(e.metricType === 'weight_reps' || e.metricType === 'bodyweight_load') && (
+        <CommitField
+          label="Training max (blank to use your best estimate)"
+          keyboardType="decimal-pad"
+          value={e.trainingMax == null ? '' : `${e.trainingMax}`}
+          onCommit={(t) => {
+            const value = Number(t.replace(',', '.'));
+            set({ trainingMax: value > 0 ? value : null, trainingMaxUnit: e.unitOverride ?? unit });
+          }}
+        />
+      )}
       <Choice
         label="Records"
         options={['on', 'off'] as const}

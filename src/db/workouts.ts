@@ -1,4 +1,4 @@
-import type { Workout, WorkoutExercise, WorkoutGroup } from '@/domain/types';
+import type { SetType, Workout, WorkoutExercise, WorkoutGroup } from '@/domain/types';
 
 import { nowIso, type Db } from './types';
 import { groupBy, prune, upsert } from './upsert';
@@ -21,16 +21,20 @@ type I = {
   rest_seconds: number | null;
   note: string;
   alternates: string | null;
+  tempo: string | null;
+  split_sides: number | null;
 };
 type S = {
   id: string;
   workout_exercise_id: string;
-  set_type: 'warmup' | 'working';
+  set_type: SetType;
   target_reps_min: number | null;
   target_reps_max: number | null;
   target_weight: number | null;
   target_weight_unit: 'lb' | 'kg' | null;
   target_seconds: number | null;
+  target_rpe: number | null;
+  target_percent: number | null;
 };
 
 export async function listWorkouts(db: Db): Promise<Workout[]> {
@@ -65,7 +69,11 @@ export async function listWorkouts(db: Db): Promise<Workout[]> {
           weight: s.target_weight,
           weightUnit: s.target_weight_unit,
           seconds: s.target_seconds,
+          ...(s.target_rpe != null ? { rpe: s.target_rpe } : {}),
+          ...(s.target_percent != null ? { percent: s.target_percent } : {}),
         })),
+        ...(i.tempo ? { tempo: i.tempo } : {}),
+        ...(i.split_sides ? { splitSides: true } : {}),
         ...(i.alternates ? { alternates: JSON.parse(i.alternates) } : {}),
       })),
     })),
@@ -117,6 +125,8 @@ export async function saveWorkout(db: Db, workout: Workout): Promise<void> {
             rest_seconds: item.restSeconds,
             note: item.note,
             alternates: item.alternates?.length ? JSON.stringify(item.alternates) : null,
+            tempo: item.tempo || null,
+            split_sides: item.splitSides ? 1 : null,
             sort_order: ei,
           },
           now,
@@ -134,6 +144,8 @@ export async function saveWorkout(db: Db, workout: Workout): Promise<void> {
               target_weight: set.weight,
               target_weight_unit: set.weightUnit,
               target_seconds: set.seconds,
+              target_rpe: set.rpe ?? null,
+              target_percent: set.percent ?? null,
               sort_order: si,
             },
             now,

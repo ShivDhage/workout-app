@@ -26,7 +26,7 @@ export function oneRepMax(weight: number, reps: number): number | null {
   return reps === 1 ? weight : weight * (1 + reps / 30);
 }
 
-const counts = (set: LoggedSet) => set.completedAt != null && set.setType === 'working' && (set.reps ?? 0) > 0;
+const counts = (set: LoggedSet) => set.completedAt != null && set.setType !== 'warmup' && (set.reps ?? 0) > 0;
 const bucket = (kg: number) => kg.toFixed(2);
 
 export function records(sets: LoggedSet[]): Records {

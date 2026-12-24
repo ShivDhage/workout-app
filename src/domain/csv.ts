@@ -10,7 +10,21 @@ const cell = (value: string | number | null) => {
 
 export function setsCsv(sessions: Session[]): string {
   const rows = [
-    ['date', 'workout', 'exercise', 'set', 'set_type', 'weight', 'unit', 'reps', 'seconds', 'completed_at', 'note'],
+    [
+      'date',
+      'workout',
+      'exercise',
+      'set',
+      'set_type',
+      'weight',
+      'unit',
+      'reps',
+      'seconds',
+      'completed_at',
+      'note',
+      'side',
+      'rpe',
+    ],
   ];
   const out: (string | number | null)[][] = [...rows];
   for (const s of [...sessions].reverse()) {
@@ -29,6 +43,8 @@ export function setsCsv(sessions: Session[]): string {
           set.seconds,
           set.completedAt,
           e.note,
+          set.side,
+          set.rpe,
         ]);
       });
     }

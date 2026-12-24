@@ -4,6 +4,7 @@ import { listExercises, listMedia } from '@/db/exercises';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
 import type { SetTarget } from '@/domain/stats';
+import type { PlateSet } from '@/domain/tools';
 import type { Exercise, Muscle, WeightUnit, Workout } from '@/domain/types';
 import type { ThemePreference } from '@/ui/theme';
 import { useToast } from '@/ui/overlays';
@@ -44,6 +45,10 @@ export type Settings = {
   frozenWeeks: ReadonlySet<string>;
   /** Weekly set ranges the owner has changed. */
   targets: Partial<Record<Muscle, SetTarget>>;
+  plates: Partial<Record<WeightUnit, PlateSet>>;
+  /** Asks for effort after each set, as RPE or as reps in reserve. */
+  effort: 'off' | 'rpe' | 'rir';
+  timerSound: boolean;
 };
 
 /** A setting stored as JSON, or the fallback when it is missing or damaged. */
@@ -67,6 +72,9 @@ export function useSettings(): Settings | undefined {
     weekStartsOn: raw.week_starts_on === '0' ? 0 : 1,
     weeklyGoal: raw.weekly_goal ? Number(raw.weekly_goal) : null,
     targets: json(raw.volume_targets, {}),
+    plates: json(raw.plates, {}),
+    effort: (raw.effort as Settings['effort']) ?? 'off',
+    timerSound: raw.timer_sound !== '0',
     frozenWeeks: new Set((raw.frozen_weeks ?? '').split(',').filter(Boolean)),
   };
 }

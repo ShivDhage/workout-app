@@ -57,6 +57,14 @@ export const MIGRATIONS: string[] = [
    ALTER TABLE schedule_rules ADD COLUMN anchor TEXT;`,
   // Stand-in exercises for a planned one, as JSON.
   `ALTER TABLE workout_exercises ADD COLUMN alternates TEXT;`,
+  // Advanced logging: effort and percentage targets, tempo, sides, training max and body weight in volume.
+  `ALTER TABLE planned_sets ADD COLUMN target_rpe REAL;
+   ALTER TABLE planned_sets ADD COLUMN target_percent REAL;
+   ALTER TABLE workout_exercises ADD COLUMN tempo TEXT;
+   ALTER TABLE workout_exercises ADD COLUMN split_sides INTEGER;
+   ALTER TABLE exercises ADD COLUMN training_max REAL;
+   ALTER TABLE exercises ADD COLUMN training_max_unit TEXT;
+   ALTER TABLE session_exercises ADD COLUMN body_kg REAL;`,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {

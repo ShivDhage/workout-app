@@ -1,3 +1,4 @@
+import { randomUUID } from 'expo-crypto';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,10 +9,16 @@ import { ICON_SIZE, RailRow, useGroupColours } from '@/components/group-rail';
 import { RestBar } from '@/components/rest-bar';
 import { setActions } from '@/components/set-actions';
 import { SetTable, Tick } from '@/components/set-table';
+import { sessionGroups } from '@/domain/arrange';
+import { VoiceSet } from '@/components/voice-set';
+import { DEFAULT_PLATES, warmupSets } from '@/domain/tools';
+import { defaultStep } from '@/domain/units';
 import { formatClock } from '@/domain/dates';
 import {
+  blankSet,
   doneSets,
   mapExercise,
+  splitSides,
   toggleAll,
   type Session,
   type SessionExercise,
@@ -22,6 +29,7 @@ import { useScreenAwake } from '@/platform/keep-awake';
 import { confirm } from '@/platform/confirm';
 import { useExercises, useSettings } from '@/state/data';
 import { showMenu } from '@/platform/menu';
+import { voiceAvailable } from '@/platform/voice';
 import { useActiveSession, useLastSets, useNow, useSessionActions } from '@/state/session';
 import { Collapsible } from '@/ui/collapsible';
 import { Button, CommitField, IconButton, Panel, Screen } from '@/ui/controls';
@@ -73,6 +81,64 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
     : `${doneSets(item)} of ${item.sets.length} sets${item.group.kind === 'warmup' ? '' : ` · rest ${rest} s`}${item.plan?.eachSide ? ' · each side' : ''}`;
   const rows = setActions(item.id, update, toast, settings.restSeconds);
 
+  const more = () => {
+    const next = item.sets.find((x) => !x.completedAt && x.setType !== 'warmup') ?? item.sets[item.sets.length - 1];
+    const unit = next?.unit ?? exercise.unitOverride ?? settings.unit;
+    const barbell = exercise.equipment === 'barbell';
+    const bar = barbell ? (settings.plates[unit] ?? DEFAULT_PLATES[unit]).bar : 0;
+    showMenu(item.name, [
+      ...(next?.weight
+        ? [
+            {
+              label: 'Add warm-up sets',
+              onPress: () => {
+                const steps = warmupSets(next.weight!, exercise.weightStep ?? defaultStep(unit), bar);
+                if (!steps.length) return toast({ message: 'That weight is light enough to start with.' });
+                const before = item.sets;
+                const added = steps.map((x) => ({
+                  ...blankSet(randomUUID()),
+                  setType: 'warmup' as const,
+                  weight: x.weight,
+                  reps: x.reps,
+                  unit,
+                }));
+                update((s) => mapExercise(s, item.id, (e) => ({ ...e, sets: [...added, ...e.sets] })));
+                toast({
+                  message: `Added ${added.length} warm-up sets`,
+                  undo: () => update((s) => mapExercise(s, item.id, (e) => ({ ...e, sets: before }))),
+                });
+              },
+            },
+          ]
+        : []),
+      {
+        label: 'Plate calculator',
+        onPress: () => router.push({ pathname: '/tools/plates', params: { weight: String(next?.weight ?? ''), unit } }),
+      },
+      ...(item.sets.some((x) => x.side !== 'both') || item.sets.some((x) => x.completedAt)
+        ? []
+        : [
+            {
+              label: 'Log left and right separately',
+              onPress: () =>
+                update((s) => mapExercise(s, item.id, (e) => ({ ...e, sets: splitSides(e.sets, randomUUID) }))),
+            },
+          ]),
+      { label: 'Reorder or superset', onPress: () => router.push('/tools/arrange') },
+      { label: 'Interval timer', onPress: () => router.push('/tools/timer') },
+      {
+        label: skipped ? 'Unskip' : 'Skip this exercise',
+        onPress: () =>
+          update((s) => ({
+            ...s,
+            exercises: s.exercises.map((e) =>
+              e.id === item.id ? { ...e, status: skipped ? 'pending' : 'skipped' } : e,
+            ),
+          })),
+      },
+    ]);
+  };
+
   return (
     <RailRow {...colours} first={first} last={last}>
       <View style={styles.header}>
@@ -102,6 +168,11 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
       <View style={{ marginLeft: -(ICON_SIZE + 12) }}>
         <Collapsible open={open}>
           <View style={{ gap: 10, paddingTop: 6, backgroundColor: colors.panel }}>
+            {item.plan?.tempo ? (
+              <Text variant="small" quiet>
+                Tempo {item.plan.tempo}: seconds down, pause, up, pause
+              </Text>
+            ) : null}
             {item.plan?.note ? (
               <Text variant="small" quiet>
                 {item.plan.note}
@@ -113,6 +184,12 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
               last={previous?.get(item.exerciseId)}
               unit={settings.unit}
               actions={rows}
+              effort={settings.effort}
+              extras={(set, unit) =>
+                voiceAvailable ? (
+                  <VoiceSet set={set} unit={unit} onPatch={(change) => rows.patch(set.id, change)} />
+                ) : null
+              }
             />
             <View style={styles.buttons}>
               <Action
@@ -140,19 +217,8 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
                   ]);
                 }}
               />
-              <Action
-                icon="skip"
-                label={skipped ? 'Unskip' : 'Skip'}
-                onPress={() =>
-                  update((s) => ({
-                    ...s,
-                    exercises: s.exercises.map((e) =>
-                      e.id === item.id ? { ...e, status: skipped ? 'pending' : 'skipped' } : e,
-                    ),
-                  }))
-                }
-              />
               <Action icon="info" label={tips ? 'Hide tips' : 'Form tips'} onPress={() => setTips(!tips)} />
+              <Action icon="more" label="More" onPress={more} />
             </View>
             {tips && <ExerciseDetail exercise={exercise} />}
             <CommitField
@@ -207,12 +273,7 @@ export default function SessionScreen() {
   }
 
   const openId = chosen ? chosen.id : session.currentId;
-  const groups: SessionExercise[][] = [];
-  for (const e of session.exercises) {
-    const group = groups[groups.length - 1];
-    if (group && group[0].group.key === e.group.key) group.push(e);
-    else groups.push([e]);
-  }
+  const groups = sessionGroups(session);
   const done = session.exercises.filter((e) => e.status === 'done').length;
   const ticked = session.exercises.reduce((n, e) => n + doneSets(e), 0);
 

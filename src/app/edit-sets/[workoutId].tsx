@@ -4,10 +4,15 @@ import { View } from 'react-native';
 import { activateAlternate, newSet, updateItem } from '@/domain/builder';
 import { DEFAULT_REST_SECONDS } from '@/domain/estimate';
 import { formatDuration, summariseSets } from '@/domain/summary';
-import type { PlannedSet, WorkoutExercise } from '@/domain/types';
+import { SET_TYPE_NAMES } from '@/domain/set-types';
+import { SET_TYPES, type PlannedSet, type WorkoutExercise } from '@/domain/types';
+import { showMenu } from '@/platform/menu';
 import { newId, useExercises, useSettings, useWorkoutActions, useWorkouts } from '@/state/data';
-import { Button, Choice, CommitField, IconButton, Panel, Screen, Stepper } from '@/ui/controls';
+import { Button, Choice, CommitField, IconButton, Panel, Screen, Stepper, SwitchRow } from '@/ui/controls';
+import { Icon } from '@/ui/icon';
+import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
+import { useTheme } from '@/ui/theme';
 
 const number = (text: string) => {
   const value = Number(text.replace(',', '.'));
@@ -21,6 +26,7 @@ export default function EditSetsScreen() {
   const settings = useSettings();
   const actions = useWorkoutActions();
   const router = useRouter();
+  const { colors } = useTheme();
   const workout = workouts?.find((w) => w.id === workoutId);
   const item = workout?.groups.flatMap((g) => g.exercises).find((e) => e.id === itemId);
   const exercise = item && exercises?.get(item.exerciseId);
@@ -41,7 +47,24 @@ export default function EditSetsScreen() {
       {item.sets.map((set, index) => (
         <Panel key={set.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text variant="name">Set {index + 1}</Text>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel={`Type of set ${index + 1}: ${SET_TYPE_NAMES[set.setType]}`}
+              onPress={() =>
+                showMenu(
+                  'Type of set',
+                  SET_TYPES.map((setType) => ({
+                    label: `${SET_TYPE_NAMES[setType]}${set.setType === setType ? ' ✓' : ''}`,
+                    onPress: () => patchSet(set.id, { setType }),
+                  })),
+                )
+              }
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 }}>
+              <Text variant="name">
+                {index + 1}. {SET_TYPE_NAMES[set.setType]}
+              </Text>
+              <Icon name="down" color={colors.quiet} size={16} />
+            </Press>
             <IconButton
               icon="close"
               label={`Remove set ${index + 1}`}
@@ -114,8 +137,44 @@ export default function EditSetsScreen() {
               }}
             />
           )}
+          {!timed && set.setType !== 'warmup' && (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {exercise.metricType !== 'reps' && (
+                <View style={{ flex: 1 }}>
+                  <CommitField
+                    label="Or % of max"
+                    keyboardType="decimal-pad"
+                    value={set.percent == null ? '' : String(set.percent)}
+                    onCommit={(text) => {
+                      const percent = number(text);
+                      patchSet(set.id, {
+                        percent: percent && percent <= 120 ? percent : null,
+                        ...(percent ? { weight: null, weightUnit: null } : {}),
+                      });
+                    }}
+                  />
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <CommitField
+                  label="Target RPE (1–10)"
+                  keyboardType="decimal-pad"
+                  value={set.rpe == null ? '' : String(set.rpe)}
+                  onCommit={(text) => {
+                    const rpe = number(text);
+                    patchSet(set.id, { rpe: rpe && rpe >= 1 && rpe <= 10 ? rpe : null });
+                  }}
+                />
+              </View>
+            </View>
+          )}
         </Panel>
       ))}
+      {item.sets.some((s) => s.percent) && (
+        <Text variant="small" quiet>
+          Percentages use the training max set on the exercise, or your best estimated one-rep max without one.
+        </Text>
+      )}
 
       <Button
         icon="plus"
@@ -193,7 +252,21 @@ export default function EditSetsScreen() {
           options={['both', 'each'] as const}
           names={{ both: 'Both together', each: 'Each side' }}
           value={item.eachSide ? 'each' : 'both'}
-          onChange={(v) => patch({ eachSide: v === 'each' })}
+          onChange={(v) => patch({ eachSide: v === 'each', ...(v === 'each' ? {} : { splitSides: false }) })}
+        />
+        {item.eachSide && (
+          <SwitchRow
+            label="Log left and right separately"
+            detail="One set becomes two, one for each side."
+            value={!!item.splitSides}
+            onChange={(splitSides) => patch({ splitSides })}
+          />
+        )}
+        <CommitField
+          label="Tempo: down, pause, up, pause"
+          placeholder="Such as 3-1-1-0"
+          value={item.tempo ?? ''}
+          onCommit={(tempo) => patch({ tempo: tempo.trim() })}
         />
         <CommitField
           label="Variations, separated by commas"

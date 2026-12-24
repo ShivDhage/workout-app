@@ -2,10 +2,11 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect, useState } from 'react';
 
 import { getExercise } from '@/db/exercises';
-import { getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import { bestOneRepMax, getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
 import { readSettings } from '@/db/settings';
 import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
 import { activateAlternate, newSet } from '@/domain/builder';
+import { toKg } from '@/domain/units';
 import type { Db } from '@/db/types';
 import type { Exercise, Workout } from '@/domain/types';
 import { cancel, scheduleAt } from '@/platform/notifications';
@@ -21,9 +22,15 @@ export const useSessions = () => useQuery('sessions', listSessions);
 export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id));
 export const useLastSets = (ids: string[]) => useQuery(`last:${ids.join()}`, (db) => lastSets(db, ids));
 
-export async function readPrefs(db: Db): Promise<Prefs> {
+/** `forMax` names the exercises that have sets planned as a percentage. */
+export async function readPrefs(db: Db, forMax: Exercise[] = []): Promise<Prefs> {
   const s = await readSettings(db);
-  return { unit: s.unit === 'kg' ? 'kg' : 'lb', restSeconds: Number(s.rest_seconds ?? 90) };
+  const maxKg = new Map<string, number>();
+  for (const e of forMax) {
+    const max = e.trainingMax ? toKg(e.trainingMax, e.trainingMaxUnit ?? 'lb') : await bestOneRepMax(db, e.id);
+    if (max) maxKg.set(e.id, max);
+  }
+  return { unit: s.unit === 'kg' ? 'kg' : 'lb', restSeconds: Number(s.rest_seconds ?? 90), maxKg };
 }
 
 /** Keeps the rest and idle reminders in step with what was just saved. */
@@ -73,7 +80,17 @@ export function useSessionActions() {
           const e = await getExercise(db, exerciseId);
           if (e) exercises.set(e.id, e);
         }
-        const session = buildSession(workout, exercises, await lastSets(db, ids), await readPrefs(db), randomUUID);
+        const planned = workout.groups.flatMap((g) => g.exercises);
+        const forMax = planned.flatMap((e) =>
+          e.sets.some((x) => x.percent) ? (exercises.get(e.exerciseId) ?? []) : [],
+        );
+        const session = buildSession(
+          workout,
+          exercises,
+          await lastSets(db, ids),
+          await readPrefs(db, forMax),
+          randomUUID,
+        );
         await saveSession(db, session);
         syncReminders(session);
         id = session.id;
@@ -108,12 +125,14 @@ export function useSessionActions() {
         const planned = Array.from({ length: Math.max(1, last.length || 3) }, () =>
           newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
         );
+        const prefs = await readPrefs(db);
         const added = sessionExercise(
           exercise,
           null,
           { key: randomUUID(), kind: 'single', colourIndex: session.exercises.length % 3 },
-          prefill(exercise, planned, last, await readPrefs(db), randomUUID),
+          prefill(exercise, planned, last, prefs, randomUUID),
           randomUUID,
+          prefs.bodyKg,
         );
         await saveSession(db, { ...session, currentId: added.id, exercises: [...session.exercises, added] });
       });
@@ -133,12 +152,14 @@ export function useSessionActions() {
           old.sets.map(() =>
             newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
           );
-        const sets = prefill(exercise, planned, last, await readPrefs(db), randomUUID);
+        const prefs = await readPrefs(db, [exercise]);
+        const sets = prefill(exercise, planned, last, prefs, randomUUID);
         const swapped = {
           ...old,
           plan: plan ?? old.plan,
           exerciseId: exercise.id,
           name: exercise.name,
+          bodyKg: exercise.metricType === 'bodyweight_load' ? (prefs.bodyKg ?? null) : null,
           swappedFromId: old.swappedFromId ?? old.exerciseId,
           status: 'pending' as const,
           sets,

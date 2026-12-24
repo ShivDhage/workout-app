@@ -73,7 +73,10 @@
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-audio",
+      "expo-widgets",
+      "expo-app-intents"
     ],
     "experiments": {
       "typedRoutes": true,
