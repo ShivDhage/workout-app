@@ -24,7 +24,10 @@ export type Library = { version: string; exercises: SeedExercise[] };
 
 /** Safe to repeat. Exercises the user has edited, and media they removed, are left alone. */
 export async function seedLibrary(db: Db, library: Library): Promise<void> {
-  if ((await readSettings(db)).library_version === library.version) return;
+  const known = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises WHERE is_custom = 0', []);
+  // A restored backup can name this version and still hold fewer exercises.
+  if ((await readSettings(db)).library_version === library.version && (known?.n ?? 0) >= library.exercises.length)
+    return;
   const now = nowIso();
   await db.withTransactionAsync(async () => {
     for (const e of library.exercises) {

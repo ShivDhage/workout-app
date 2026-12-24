@@ -7,6 +7,9 @@ export async function shareText(name: string, text: string, mimeType: string) {
 export async function keepSafetyCopy(text: string) {
   localStorage.setItem('before-last-restore', text);
 }
+export async function lastSafetyCopy(): Promise<string | null> {
+  return localStorage.getItem('before-last-restore');
+}
 export function pickText(): Promise<string | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');

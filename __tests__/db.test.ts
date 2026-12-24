@@ -5,7 +5,7 @@ import { MIGRATIONS, migrate } from '@/db/migrations';
 import { seedLibrary, type Library } from '@/db/seed';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import type { Db } from '@/db/types';
-import { exportBackup, parseBackup, restoreBackup } from '@/db/backup';
+import { exportBackup, parseBackup, restoreBackup, SINCE } from '@/db/backup';
 import { getActiveSession, lastSets, listSessions, saveSession, slotsOf } from '@/db/sessions';
 import { buildSession, completeSet } from '@/domain/session';
 import { readSchedule, saveSchedule } from '@/db/schedule';
@@ -266,4 +266,41 @@ test('an update repairs exercises that an import made timed, and leaves real tim
   // Restoring a backup from before the update does not bring the fault back.
   await restoreBackup(db, old);
   expect([type('own-1'), type('own-2')]).toEqual(['weight_reps', 'duration']);
+});
+
+describe('incomplete backups', () => {
+  test('the list of what each version holds matches the migrations', async () => {
+    const { db, sqlite } = memoryDb();
+    const tables = () =>
+      sqlite
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .all()
+        .map((t: { name: string }) => t.name);
+    const seen = new Set<string>();
+    for (let version = 1; version <= MIGRATIONS.length; version++) {
+      await migrate(db, MIGRATIONS.slice(0, version));
+      const added = tables().filter((t: string) => !seen.has(t));
+      added.forEach((t: string) => seen.add(t));
+      expect([version, [...added].sort()]).toEqual([
+        version,
+        SINCE.filter(([v]) => v === version)
+          .flatMap(([, names]) => [...names])
+          .sort(),
+      ]);
+    }
+  });
+  test('a table that should be there is asked for, and one that is newer is not', async () => {
+    const { db } = await ready();
+    const full = await exportBackup(db);
+    const without = (name: string, schema = full.schema) => {
+      const { [name]: _, ...tables } = full.tables;
+      return () => parseBackup(JSON.stringify({ ...full, schema, tables }));
+    };
+    expect(without('session_sets')).toThrow('not complete');
+    expect(without('meals')).toThrow('not complete');
+    expect(without('meals', 3)).not.toThrow();
+    expect(() => parseBackup(JSON.stringify({ ...full, tables: { ...full.tables, exercises: [] } }))).toThrow(
+      'not complete',
+    );
+  });
 });
