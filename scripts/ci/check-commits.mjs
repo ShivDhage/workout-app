@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
+const OWNER = '30185880+shivdhage@users.noreply.github.com';
 const HEADER = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: \S.*$/;
 const WARN_LINES = 400;
 const MAX_LINES = 1000;
@@ -12,13 +13,15 @@ const NOT_COUNTED =
 export function checkCommit({ email, subject, body, lines }) {
   const errors = [];
   const warnings = [];
-  const bot = email.endsWith('dependabot[bot]@users.noreply.github.com');
-  if (!email.endsWith('@users.noreply.github.com'))
+  const bot = email === '49699333+dependabot[bot]@users.noreply.github.com';
+  const revert = /^Revert ".+"$/.test(subject);
+  if (!bot && email.toLowerCase() !== OWNER)
     errors.push('the author must be the owner, with the GitHub no-reply address');
-  if (!HEADER.test(subject))
+  if (!revert && !HEADER.test(subject))
     errors.push('the message must start like "fix: keep logged sets when swapping an exercise"');
-  if (subject.length > 72 && !bot) errors.push(`the first line has ${subject.length} characters, the limit is 72`);
-  if (lines > MAX_LINES && !/^Large-change: \S+/m.test(body))
+  if (subject.length > 72 && !bot && !revert)
+    errors.push(`the first line has ${subject.length} characters, the limit is 72`);
+  if (lines > MAX_LINES && !revert && !/^Large-change: \S+/m.test(body))
     errors.push(`${lines} changed lines. Split it, or say why not on a line "Large-change: <reason>"`);
   else if (lines > WARN_LINES) warnings.push(`${lines} changed lines. Is this really one change?`);
   return { errors, warnings };

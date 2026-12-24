@@ -92,7 +92,7 @@
     "format": "prettier --write .",
     "test": "jest",
     "data:lock": "node scripts/data-lock.mjs",
-    "check:files": "node scripts/ci/check-files.mjs",
+    "check:files": "node scripts/ci/check-files.mjs origin/main",
     "check:commits": "node scripts/ci/check-commits.mjs origin/main",
     "verify": "npm run check:files && npm run format:check && npm run lint && npm run typecheck && npm test && npm run check:commits",
     "format:check": "prettier --check ."

@@ -25,7 +25,11 @@ const problems = (old, now) => [
 ];
 
 const now = await read((f) => readFileSync(f, 'utf8'));
-const base = process.argv[2] === '--check' ? process.argv[3] : null;
+// Where this branch left the other one, so that what the other added since is not taken for something removed here.
+const base =
+  process.argv[2] === '--check'
+    ? execFileSync('git', ['merge-base', process.argv[3], 'HEAD'], { encoding: 'utf8' }).trim()
+    : null;
 const old = base
   ? await read((f) => execFileSync('git', ['show', `${base}:${f}`], { encoding: 'utf8', maxBuffer: 1 << 26 }))
   : existsSync(LOCK)

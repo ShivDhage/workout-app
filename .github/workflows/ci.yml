@@ -19,7 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      # Empty on main, where every commit has been checked in its pull request.
+      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,7 +29,7 @@ jobs:
           # The commits themselves, not GitHub's trial merge.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: No personal or unknown files
-        run: node scripts/ci/check-files.mjs
+        run: node scripts/ci/check-files.mjs ${BASE:+"$BASE"}
       - name: No secrets in any commit
         env:
           VERSION: 8.30.1
