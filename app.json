@@ -74,9 +74,7 @@
         }
       ],
       "expo-notifications",
-      "expo-audio",
-      "expo-widgets",
-      "expo-app-intents"
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true,
