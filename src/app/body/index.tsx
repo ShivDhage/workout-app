@@ -4,11 +4,12 @@ import { ScrollView, View } from 'react-native';
 
 import { TrendLine } from '@/components/charts';
 import { fromBase, METRIC_NAMES, metricUnit, readings, smooth, toBase, weeklyChange } from '@/domain/body';
-import { addDays, formatDate, localDate } from '@/domain/dates';
+import { addDays, formatDate } from '@/domain/dates';
 import { METRICS, type MetricKind } from '@/domain/diary';
 import { formatNumber } from '@/domain/units';
 import { newId, useSettings } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
+import { useToday } from '@/state/today';
 import { Button, Chip, Empty, Field, ListGroup, ListRow, Panel, Screen, SectionTitle, Segmented } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
@@ -19,6 +20,7 @@ const LIMITS: Partial<Record<string, number>> = { lb: 1000, kg: 450, '%': 75, in
 const round = (n: number) => formatNumber(Math.round(n * 10) / 10);
 
 export default function BodyScreen() {
+  const today = useToday();
   const router = useRouter();
   const { colors } = useTheme();
   const settings = useSettings();
@@ -29,7 +31,6 @@ export default function BodyScreen() {
   const [draft, setDraft] = useState('');
   if (!settings || !metrics) return null;
 
-  const today = localDate();
   const unit = metricUnit(kind, settings.unit);
   const all = readings(metrics, kind, unit);
   const line = kind === 'weight' ? smooth(all) : all;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { badges, CHALLENGE_NAMES, challengeValue, type Badge } from '@/domain/awards';
-import { addDays, formatDate, localDate, weekOf } from '@/domain/dates';
+import { addDays, formatDate, weekOf } from '@/domain/dates';
 import { CHALLENGE_KINDS, type Challenge, type ChallengeKind } from '@/domain/diary';
 import { weekGoal } from '@/domain/goal';
 import { weeklyTotals, weekStreak } from '@/domain/stats';
@@ -11,6 +11,7 @@ import { newId, useExercises, useSetSetting, useSettings } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
 import { useSchedule } from '@/state/schedule';
 import { useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Button, Choice, Field, IconButton, Panel, Screen, SectionTitle, Segmented, SwitchRow } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Ring } from '@/ui/ring';
@@ -21,6 +22,7 @@ const SUGGESTED: Record<ChallengeKind, number> = { workouts: 12, days: 12, sets:
 const LENGTHS = ['7', '30', '90'] as const;
 
 export default function AwardsScreen() {
+  const today = useToday();
   const { colors } = useTheme();
   const settings = useSettings();
   const sessions = useSessions();
@@ -35,7 +37,6 @@ export default function AwardsScreen() {
   const [length, setLength] = useState<(typeof LENGTHS)[number]>('30');
   if (!settings || !sessions || !exercises || !schedule || !challenges) return null;
 
-  const today = localDate();
   const goal = weekGoal(settings.weeklyGoal, schedule, today, settings.weekStartsOn);
   const streak = weekStreak(sessions, today, settings.weekStartsOn, goal, settings.frozenWeeks);
   const all = badges(sessions, streak.best, settings.unit, (id) => exercises.get(id)?.trackRecords ?? true);

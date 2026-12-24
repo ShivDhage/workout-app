@@ -4,12 +4,13 @@ import { View } from 'react-native';
 
 import { BarChart } from '@/components/charts';
 import { readinessAdvice, readinessScore } from '@/domain/coach';
-import { addDays, formatDate, localDate, weekday, WEEKDAYS } from '@/domain/dates';
+import { addDays, formatDate, weekday, WEEKDAYS } from '@/domain/dates';
 import { formatDuration } from '@/domain/summary';
 import type { Readiness } from '@/domain/diary';
 import { newId } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
 import { useLastNight } from '@/state/health';
+import { useToday } from '@/state/today';
 import { Button, Field, Panel, Screen, SectionTitle } from '@/ui/controls';
 import { Press } from '@/ui/press';
 import { Ring } from '@/ui/ring';
@@ -25,6 +26,7 @@ const QUESTIONS = [
 type Answers = Pick<Readiness, 'sleep' | 'soreness' | 'energy' | 'stress'>;
 
 export default function ReadinessScreen() {
+  const today = useToday();
   const router = useRouter();
   const { colors } = useTheme();
   const checks = useEntries('readiness');
@@ -33,7 +35,6 @@ export default function ReadinessScreen() {
   const [draft, setDraft] = useState<Partial<Answers>>({});
   const [pulse, setPulse] = useState<string | null>(null);
   if (!checks) return null;
-  const today = localDate();
   const saved = checks.find((c) => c.localDate === today);
   const answers: Partial<Answers> = { ...(saved ?? {}), ...draft };
   const full = QUESTIONS.every((q) => answers[q.key]);

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { BarChart } from '@/components/charts';
 import { macros } from '@/components/meal-items';
-import { addDays, formatDate, localDate, weekday, WEEKDAYS } from '@/domain/dates';
+import { addDays, formatDate, weekday, WEEKDAYS } from '@/domain/dates';
 import { MEALS, type MealEntry } from '@/domain/diary';
 import { total } from '@/domain/foods';
 import { averages, dayTotal, drinkSizes, formatDrink, SLOT_NAMES, targetFor, WATER, waterOn } from '@/domain/nutrition';
@@ -15,6 +15,7 @@ import { newId, useSettings } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
 import { useSchedule } from '@/state/schedule';
 import { useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Button, Chip, IconButton, ListGroup, ListRow, Panel, Screen, SectionTitle } from '@/ui/controls';
 import { Press } from '@/ui/press';
 import { Ring } from '@/ui/ring';
@@ -26,8 +27,11 @@ export default function FoodScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ date?: string }>();
   const { colors } = useTheme();
-  const today = localDate();
-  const [date, setDate] = useState(params.date ?? today);
+  const today = useToday();
+  // Follows today, also past midnight, until another day is chosen.
+  const [other, setOther] = useState(params.date === today ? null : (params.date ?? null));
+  const date = other ?? today;
+  const setDate = (d: string) => setOther(d === today ? null : d);
   const settings = useSettings();
   const from = addDays(today, -60);
   const meals = useEntries('meals', from);

@@ -14,7 +14,7 @@ import { VoiceSet } from '@/components/voice-set';
 import { DEFAULT_PLATES, warmupSets } from '@/domain/tools';
 import { defaultStep } from '@/domain/units';
 import { isTired, suggestWeight } from '@/domain/coach';
-import { formatClock, localDate } from '@/domain/dates';
+import { formatClock } from '@/domain/dates';
 import { exerciseHistory } from '@/domain/progress';
 import { SuggestionNote } from '@/components/suggestion';
 import { useEntries } from '@/state/diary';
@@ -36,6 +36,7 @@ import { showMenu } from '@/platform/menu';
 import { voiceAvailable } from '@/platform/voice';
 import { useWorkoutPulse } from '@/state/heart';
 import { useActiveSession, useLastSets, useNow, useSessionActions, useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Collapsible } from '@/ui/collapsible';
 import { Button, CommitField, IconButton, Panel, Screen } from '@/ui/controls';
 import { Icon, type IconName } from '@/ui/icon';
@@ -288,6 +289,7 @@ function Action({ icon, label, onPress }: { icon: IconName; label: string; onPre
 
 export default function SessionScreen() {
   useScreenAwake();
+  const today = useToday();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -295,7 +297,7 @@ export default function SessionScreen() {
   const exercises = useExercises();
   const previous = useLastSets(session?.exercises.map((e) => e.exerciseId) ?? []);
   const log = useSessions();
-  const checks = useEntries('readiness', localDate());
+  const checks = useEntries('readiness', today);
   const actions = useSessionActions();
   const now = useNow(!!session);
   const pulse = useWorkoutPulse(session?.id ?? null);

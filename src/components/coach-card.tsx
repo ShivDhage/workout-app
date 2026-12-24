@@ -2,17 +2,19 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { fatigueSigns } from '@/domain/coach';
-import { addDays, localDate } from '@/domain/dates';
+import { addDays } from '@/domain/dates';
 import type { Session } from '@/domain/session';
 import { useSetSetting, type Settings } from '@/state/data';
 import { useEntries } from '@/state/diary';
 import { useActiveRun, usePrograms } from '@/state/program';
+import { useToday } from '@/state/today';
 import { Button, ListGroup, ListRow, Panel } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
 /** The program week in progress, or a lighter week when the log suggests one. */
 export function CoachCard({ sessions, settings }: { sessions: Session[]; settings: Settings }) {
+  const today = useToday();
   const router = useRouter();
   const { colors } = useTheme();
   const active = useActiveRun();
@@ -20,7 +22,6 @@ export function CoachCard({ sessions, settings }: { sessions: Session[]; setting
   const programs = usePrograms();
   const setSetting = useSetSetting();
   if (active === undefined || !checks) return null;
-  const today = localDate();
   const row = active && (
     <ListGroup>
       <ListRow

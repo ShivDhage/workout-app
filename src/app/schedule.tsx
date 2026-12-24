@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { formatDate, localDate, weekOf, WEEKDAYS } from '@/domain/dates';
+import { formatDate, weekOf, WEEKDAYS } from '@/domain/dates';
 import {
   addToDay,
   alternatingOn,
@@ -20,6 +20,7 @@ import { showMenu } from '@/platform/menu';
 import { useSetSetting, useSettings, useWorkouts } from '@/state/data';
 import { newScheduleId, useSchedule, useScheduleChange } from '@/state/schedule';
 import { useQuery } from '@/state/store';
+import { useToday } from '@/state/today';
 import { readSettings } from '@/db/settings';
 import {
   Button,
@@ -39,6 +40,7 @@ import { useToast } from '@/ui/overlays';
 import { Text } from '@/ui/text';
 
 export default function ScheduleScreen() {
+  const today = useToday();
   const workouts = useWorkouts();
   const schedule = useSchedule();
   const settings = useSettings();
@@ -50,7 +52,6 @@ export default function ScheduleScreen() {
   const [editing, setEditing] = useState<WeekLetter | null>(null);
   if (!workouts || !schedule || !settings || !raw) return null;
 
-  const today = localDate();
   const live = workouts.filter((w) => !w.archivedAt);
   const name = (id: string) => workouts.find((w) => w.id === id)?.name ?? 'Workout';
   const week = weekOf(today, settings.weekStartsOn);

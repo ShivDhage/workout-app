@@ -2,11 +2,12 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { PixelRatio, useWindowDimensions, View } from 'react-native';
 
 import { RECAP, RecapCard } from '@/components/recap-card';
-import { localDate, monthName } from '@/domain/dates';
+import { monthName } from '@/domain/dates';
 import { recapOf } from '@/domain/recap';
 import { capture, saveImages, shareImage } from '@/platform/story-export';
 import { useExercises, useSettings } from '@/state/data';
 import { useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Button, Empty, IconButton, Screen, Segmented } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
@@ -17,7 +18,7 @@ export default function RecapScreen() {
   const exercises = useExercises();
   const { width } = useWindowDimensions();
   const shot = useRef<ComponentRef<typeof View>>(null);
-  const today = localDate();
+  const today = useToday();
   const [span, setSpan] = useState<'month' | 'year'>('month');
   const [back, setBack] = useState(0);
   const [busy, setBusy] = useState(false);

@@ -8,13 +8,14 @@ import { TodayTiles } from '@/components/today-tiles';
 import { WeekGoal } from '@/components/week-goal';
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
-import { formatDate, localDate, weekday, WEEKDAYS, weekOf } from '@/domain/dates';
+import { formatDate, weekday, WEEKDAYS, weekOf } from '@/domain/dates';
 import { estimateMinutes } from '@/domain/estimate';
 import { alternatingOn, dayStatus, nextPlanned, plannedOn, weekLetter } from '@/domain/schedule';
 import type { Workout } from '@/domain/types';
 import { useExercises, useSettings, useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
 import { useActiveSession, useSessionActions, useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Button, Empty, Header, IconButton, ListGroup, ListRow, Screen, SectionTitle } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Press } from '@/ui/press';
@@ -25,6 +26,7 @@ let reopened = false;
 
 export default function TodayScreen() {
   const router = useRouter();
+  const today = useToday();
   const path = usePathname();
   const { colors } = useTheme();
   const workouts = useWorkouts();
@@ -45,7 +47,6 @@ export default function TodayScreen() {
 
   if (!workouts || !exercises || !settings || !schedule || !sessions || active === undefined) return null;
 
-  const today = localDate();
   const anchor = alternatingOn(schedule.rules, today);
   const trained = new Set(sessions.map((s) => s.localDate));
   const byId = new Map(workouts.map((w) => [w.id, w]));

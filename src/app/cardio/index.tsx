@@ -4,16 +4,18 @@ import { View } from 'react-native';
 
 import { BarChart } from '@/components/charts';
 import { ACTIVITY_NAMES, activitySummary, distanceUnit, formatDistance, MACHINES, OUTDOOR } from '@/domain/activity';
-import { addDays, formatDate, localDate, weekOf } from '@/domain/dates';
+import { addDays, formatDate, weekOf } from '@/domain/dates';
 import type { ActivityKind } from '@/domain/diary';
 import { useSettings } from '@/state/data';
 import { useLiveActivity } from '@/state/activity';
 import { useEntries } from '@/state/diary';
+import { useToday } from '@/state/today';
 import { Button, ListGroup, ListRow, Panel, Screen, SectionTitle, Stats } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
 export default function CardioScreen() {
+  const today = useToday();
   const router = useRouter();
   const { colors } = useTheme();
   const settings = useSettings();
@@ -22,7 +24,6 @@ export default function CardioScreen() {
   const [message, setMessage] = useState('');
   if (!settings || !all) return null;
   const unit = distanceUnit(settings.unit);
-  const today = localDate();
   const weeks = Array.from({ length: 8 }, (_, i) => weekOf(addDays(today, (i - 7) * 7), settings.weekStartsOn));
   const inWeek = (days: string[]) => all.filter((a) => days.includes(a.localDate));
   const now = inWeek(weeks[7]);

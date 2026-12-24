@@ -3,14 +3,16 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MonthCalendar } from '@/components/month-calendar';
-import { localDate, monthName, type DateKey } from '@/domain/dates';
+import { monthName, type DateKey } from '@/domain/dates';
 import { summary, type Session } from '@/domain/session';
 import type { Settings } from '@/state/data';
+import { useToday } from '@/state/today';
 import { Empty, ListGroup, ListRow } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
 export function SessionLog({ sessions, settings }: { sessions: Session[]; settings: Settings }) {
+  const today = useToday();
   const router = useRouter();
   const { colors } = useTheme();
   const [selected, setSelected] = useState<DateKey | null>(null);
@@ -21,7 +23,7 @@ export function SessionLog({ sessions, settings }: { sessions: Session[]; settin
   return (
     <>
       <MonthCalendar
-        today={localDate()}
+        today={today}
         trained={trained}
         weekStartsOn={settings.weekStartsOn}
         selected={selected}

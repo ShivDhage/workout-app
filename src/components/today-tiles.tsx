@@ -3,11 +3,11 @@ import { useRouter } from 'expo-router';
 import { ACTIVITY_NAMES, activitySummary, distanceUnit } from '@/domain/activity';
 import { METRIC_NAMES, metricUnit, readings, smooth, weeklyChange } from '@/domain/body';
 import { readinessScore } from '@/domain/coach';
-import { localDate } from '@/domain/dates';
 import { dayTotal, formatDrink, targetFor, waterOn } from '@/domain/nutrition';
 import { formatNumber } from '@/domain/units';
 import type { Settings } from '@/state/data';
 import { useEntries } from '@/state/diary';
+import { useToday } from '@/state/today';
 import { Tile, Tiles } from '@/ui/controls';
 import { useTheme } from '@/ui/theme';
 
@@ -17,7 +17,7 @@ export function TodayTiles({ settings, trains }: { settings: Settings; trains: b
   const { colors } = useTheme();
   const checks = useEntries('readiness');
   const metrics = useEntries('body_metrics');
-  const today = localDate();
+  const today = useToday();
   const meals = useEntries('meals', today);
   const intakes = useEntries('intakes', today);
   const cardio = useEntries('activities');

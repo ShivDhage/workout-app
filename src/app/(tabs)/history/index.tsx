@@ -3,13 +3,14 @@ import { useState } from 'react';
 
 import { ProgressOverview } from '@/components/progress-overview';
 import { SessionLog } from '@/components/session-log';
-import { localDate } from '@/domain/dates';
 import { useExercises, useSettings } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
 import { useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Empty, Header, IconButton, Screen, Segmented } from '@/ui/controls';
 
 export default function ProgressScreen() {
+  const today = useToday();
   const router = useRouter();
   const sessions = useSessions();
   const settings = useSettings();
@@ -17,7 +18,7 @@ export default function ProgressScreen() {
   const schedule = useSchedule();
   const [view, setView] = useState<'overview' | 'log'>('overview');
   if (!sessions || !settings || !exercises || !schedule) return null;
-  const month = localDate().slice(0, 7);
+  const month = today.slice(0, 7);
   const thisMonth = sessions.filter((s) => s.localDate.startsWith(month)).length;
 
   return (

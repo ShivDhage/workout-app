@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { current, macros, MealItemEditor, type DraftItem } from '@/components/meal-items';
-import { localDate } from '@/domain/dates';
 import { MEALS, type Food, type MealSlot } from '@/domain/diary';
 import { parseMeal, scale, searchFoods, total, type MealItem } from '@/domain/foods';
 import { SLOT_NAMES, slotAt } from '@/domain/nutrition';
@@ -14,6 +13,7 @@ import { listen } from '@/platform/voice';
 import { readMeal, useAi } from '@/state/ai';
 import { newId } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
+import { useToday } from '@/state/today';
 import { Button, Choice, Field, ListGroup, ListRow, Panel, Screen, SectionTitle, Segmented } from '@/ui/controls';
 import { useToast } from '@/ui/overlays';
 import { Text } from '@/ui/text';
@@ -52,7 +52,8 @@ function AddFood({
   const toast = useToast();
   const diary = useDiary();
   const ai = useAi();
-  const date = editing?.localDate ?? params.date ?? localDate();
+  const today = useToday();
+  const date = editing?.localDate ?? params.date ?? today;
   const [slot, setSlot] = useState<MealSlot>(editing?.slot ?? params.slot ?? slotAt(new Date().getHours()));
   const [mode, setMode] = useState<'words' | 'search' | 'saved'>('words');
   const [text, setText] = useState('');

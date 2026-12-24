@@ -5,13 +5,14 @@ import { PixelRatio, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { BACKGROUNDS, StoryCanvas, StoryCard } from '@/components/story-canvas';
 import { readSettings } from '@/db/settings';
-import { localDate, weekday, WEEKDAYS } from '@/domain/dates';
+import { weekday, WEEKDAYS } from '@/domain/dates';
 import { cardHeight, layoutStory, rowsFromSession, rowsFromWorkout, STORY } from '@/domain/story';
 import { storeStoryPhoto, storyPhotoUri } from '@/platform/files';
 import { capture, instagramAvailable, saveImages, shareImage, shareToInstagram } from '@/platform/story-export';
 import { useExercises, usePatchSetting, useSetSetting, useWorkouts } from '@/state/data';
 import { useSession } from '@/state/session';
 import { useQuery } from '@/state/store';
+import { useToday } from '@/state/today';
 import { Button, CommitField, Panel, Screen, Segmented, Stepper, SwitchRow } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Press } from '@/ui/press';
@@ -40,6 +41,7 @@ const DEFAULTS: Options = {
 };
 
 export default function StoryScreen() {
+  const today = useToday();
   const { workoutId, sessionId } = useLocalSearchParams<{ workoutId?: string; sessionId?: string }>();
   const workouts = useWorkouts();
   const exercises = useExercises();
@@ -83,7 +85,7 @@ export default function StoryScreen() {
   const rows = session ? rowsFromSession(session) : rowsFromWorkout(workout!, exercises);
   const { pages, density } = layoutStory(rows);
   const current = Math.min(page, pages.length - 1);
-  const date = session?.localDate ?? localDate();
+  const date = session?.localDate ?? today;
   const warmups = rows.filter((r) => r.kind === 'warmup').length;
   const name = session?.name ?? workout!.name;
   const focus = workout?.focus ?? workouts?.find((w) => w.id === session?.workoutId)?.focus;

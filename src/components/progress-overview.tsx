@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { formatDate, localDate, weekOf } from '@/domain/dates';
+import { formatDate, weekOf } from '@/domain/dates';
 import type { Schedule } from '@/domain/schedule';
 import type { Session } from '@/domain/session';
 import { consistency, weeklyTotals, type WeekTotal } from '@/domain/stats';
@@ -17,6 +17,7 @@ import { MuscleSplit } from './muscle-split';
 import { MuscleWeek } from './muscle-week';
 import { TopLifts } from './top-lifts';
 import { WeekGoal } from './week-goal';
+import { useToday } from '@/state/today';
 
 const MEASURES = ['volume', 'sets', 'time'] as const;
 
@@ -34,7 +35,7 @@ export function ProgressOverview({
   const router = useRouter();
   const { colors } = useTheme();
   const [measure, setMeasure] = useState<(typeof MEASURES)[number]>('volume');
-  const today = localDate();
+  const today = useToday();
   const weeks = weeklyTotals(sessions, today, settings.weekStartsOn, 10);
   const value = (w: WeekTotal) =>
     measure === 'volume' ? Math.round(fromKg(w.volumeKg, settings.unit)) : measure === 'sets' ? w.sets : w.minutes;

@@ -1,17 +1,19 @@
 import { View } from 'react-native';
 
 import { RangeBar } from '@/components/charts';
-import { localDate, weekOf } from '@/domain/dates';
+import { weekOf } from '@/domain/dates';
 import { muscleNames } from '@/domain/muscles';
 import { muscleSets, recovery, targetFor } from '@/domain/stats';
 import { MUSCLES } from '@/domain/types';
 import { useExercises, usePatchSetting, useSettings } from '@/state/data';
 import { useNow, useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Panel, Screen, Stepper } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
 
 export default function MusclesScreen() {
+  const today = useToday();
   const { colors } = useTheme();
   const settings = useSettings();
   const sessions = useSessions();
@@ -19,7 +21,7 @@ export default function MusclesScreen() {
   const patch = usePatchSetting();
   const now = useNow(false);
   if (!settings || !sessions || !exercises) return null;
-  const week = weekOf(localDate(), settings.weekStartsOn);
+  const week = weekOf(today, settings.weekStartsOn);
   const sets = muscleSets(sessions, exercises, week[0], week[6]);
   const ready = recovery(sessions, exercises, now);
   return (

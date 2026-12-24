@@ -1,12 +1,13 @@
 import { View } from 'react-native';
 
-import { localDate, weekOf } from '@/domain/dates';
+import { weekOf } from '@/domain/dates';
 import { muscleNames } from '@/domain/muscles';
 import type { Session } from '@/domain/session';
 import { muscleSets, targetFor, toBodyMap, volumeLevel } from '@/domain/stats';
 import { MUSCLES, type Exercise } from '@/domain/types';
 import { BodyFigure } from '@/platform/body-figure';
 import type { Settings } from '@/state/data';
+import { useToday } from '@/state/today';
 import { Panel } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
@@ -29,9 +30,10 @@ export function MuscleWeek({
   exercises: Map<string, Exercise>;
   settings: Settings;
 }) {
+  const today = useToday();
   const { colors } = useTheme();
   const steps = useLevelColours();
-  const week = weekOf(localDate(), settings.weekStartsOn);
+  const week = weekOf(today, settings.weekStartsOn);
   const sets = muscleSets(sessions, exercises, week[0], week[6]);
   const levels = new Map(MUSCLES.map((m) => [m, volumeLevel(sets.get(m) ?? 0, targetFor(m, settings.targets))]));
   const top = [...sets].sort((a, b) => b[1] - a[1]).slice(0, 5);
