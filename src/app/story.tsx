@@ -51,6 +51,7 @@ export default function StoryScreen() {
   const { colors } = useTheme();
   const shots = useRef<(ComponentRef<typeof View> | null)[]>([]);
   const [page, setPage] = useState(0);
+  const [chosenMode, setMode] = useState<Options['mode'] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [loadedPhoto, setLoadedPhoto] = useState<string | null>(null);
@@ -67,11 +68,12 @@ export default function StoryScreen() {
   try {
     saved = JSON.parse(raw.story_options ?? '{}');
   } catch {}
-  // A finished workout starts on ticks; a plan starts on empty circles.
+  // Ticks come from what was logged, so they are offered only for a logged workout. A finished one
+  // starts with them. The choice is not saved, or it would carry over to tomorrow's plan.
   const options: Options = {
     ...DEFAULTS,
     ...saved,
-    mode: saved.mode ?? (session?.status === 'finished' ? 'completed' : 'planned'),
+    mode: session ? (chosenMode ?? (session.status === 'finished' ? 'completed' : 'planned')) : 'planned',
   };
   const set = (patch: Partial<Options>) => {
     setMessage('');
@@ -289,13 +291,15 @@ export default function StoryScreen() {
             value={options.card}
             onChange={(v) => set({ card: v })}
           />
-          <Segmented
-            label="Ticks"
-            options={['planned', 'completed'] as const}
-            names={{ planned: 'No ticks', completed: 'Ticked when done' }}
-            value={options.mode}
-            onChange={(mode) => set({ mode })}
-          />
+          {session && (
+            <Segmented
+              label="Card"
+              options={['planned', 'completed'] as const}
+              names={{ planned: 'Today’s workout', completed: 'Workout done' }}
+              value={options.mode}
+              onChange={setMode}
+            />
+          )}
           <SwitchRow label="Show weights" value={options.weights} onChange={(weights) => set({ weights })} />
           <>
             <SwitchRow

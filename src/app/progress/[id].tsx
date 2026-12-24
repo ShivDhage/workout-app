@@ -68,8 +68,10 @@ export default function ProgressScreen() {
                     s.seconds != null
                       ? formatDuration(s.seconds)
                       : s.weight != null
-                        ? `${formatNumber(s.weight)} ${s.unit} × ${s.reps}`
-                        : `${s.reps} reps`;
+                        ? `${formatNumber(s.weight)} ${s.unit} × ${s.reps ?? '–'}`
+                        : s.reps != null
+                          ? `${s.reps} reps`
+                          : 'Done';
                   return s.setType === 'warmup' ? `Warm-up ${text}` : text;
                 })
                 .join(',  ')}

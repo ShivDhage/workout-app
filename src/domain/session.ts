@@ -61,6 +61,8 @@ export function prefill(
     const before = last[i];
     const timed = exercise.metricType === 'duration';
     const weight = before?.weight ?? plan.weight ?? last[last.length - 1]?.weight ?? null;
+    // "Max" and "no target" start blank, to be filled in with what was done.
+    const open = !plan.repsMin && plan.repsMax == null;
     return {
       id: newId(),
       setType: plan.setType,
@@ -72,8 +74,8 @@ export function prefill(
           : plan.weight != null
             ? plan.weightUnit
             : (last[last.length - 1]?.unit ?? unit),
-      reps: timed ? null : (before?.reps ?? plan.repsMin ?? 10),
-      seconds: timed ? (before?.seconds ?? plan.seconds ?? 30) : null,
+      reps: timed ? null : (before?.reps ?? (open ? null : (plan.repsMin ?? 10))),
+      seconds: timed ? (before?.seconds ?? plan.seconds ?? (open ? null : 30)) : null,
       distanceM: null,
       rpe: null,
       completedAt: null,

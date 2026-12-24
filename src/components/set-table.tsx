@@ -23,7 +23,8 @@ export type SetActions = {
 const lastLabel = (s: SessionSet | undefined) => {
   if (!s) return '–';
   if (s.seconds != null) return formatDuration(s.seconds);
-  return s.weight != null ? `${formatNumber(s.weight)} × ${s.reps}` : `${s.reps} reps`;
+  if (s.weight != null) return `${formatNumber(s.weight)} × ${s.reps ?? '–'}`;
+  return s.reps != null ? `${s.reps} reps` : '–';
 };
 
 export function SetTable({
@@ -120,7 +121,7 @@ export function SetTable({
                 <NumberValue
                   label={`weight for set ${index + 1}`}
                   value={set.weight}
-                  display={formatNumber(set.weight ?? 0)}
+                  display={set.weight == null ? '–' : formatNumber(set.weight)}
                   highlight={set.id === next}
                   onSet={(v) => change('weight', v)}
                   onStep={
@@ -131,7 +132,7 @@ export function SetTable({
               <NumberValue
                 label={`${timed ? 'seconds' : 'reps'} for set ${index + 1}`}
                 value={timed ? set.seconds : set.reps}
-                display={timed ? formatDuration(set.seconds ?? 0) : undefined}
+                display={timed && set.seconds != null ? formatDuration(set.seconds) : undefined}
                 highlight={set.id === next}
                 onSet={(v) => change(timed ? 'seconds' : 'reps', Math.round(v))}
                 onStep={editable ? (d) => bump(timed ? 'seconds' : 'reps', d * (timed ? 5 : 1)) : undefined}

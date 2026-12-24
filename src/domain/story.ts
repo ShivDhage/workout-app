@@ -1,5 +1,5 @@
 // Layout of the story image on a 1080 × 1920 canvas. All sizes are output pixels.
-import { formatDuration, summariseSets } from './summary';
+import { summariseSets } from './summary';
 import { formatNumber } from './units';
 import type { Session } from './session';
 import type { Exercise, GroupKind, WeightUnit, Workout } from './types';
@@ -15,8 +15,8 @@ export const GROUP_GAP = 10;
 export const MAX_CARD_HEIGHT = STORY.height - STORY.safe * 2;
 
 export const DENSITIES = [
-  { row: 82, icon: 48, name: 36, detail: 30 },
-  { row: 66, icon: 40, name: 31, detail: 27 },
+  { row: 82, icon: 48, name: 36, detail: 44 },
+  { row: 66, icon: 40, name: 31, detail: 37 },
 ] as const;
 export type Density = (typeof DENSITIES)[number];
 
@@ -56,7 +56,7 @@ function row(
     kind: group.kind,
     colourIndex: group.colourIndex,
     title: warm ? 'Warm up' : name,
-    detail: warm ? `${name}, ${sets}` : sets,
+    detail: warm ? [name, sets].filter(Boolean).join(', ') : sets,
     weight,
     done,
   };
@@ -97,14 +97,7 @@ export function rowsFromSession(session: Session): StoryRow[] {
         })),
       });
       const alone = session.exercises.filter((x) => x.group.key === e.group.key).length === 1;
-      return row(
-        e.group,
-        e.name,
-        e.sets.length ? summary : formatDuration(0),
-        alone,
-        weightText(sets),
-        e.sets.length > 0 && ticked.length === e.sets.length,
-      );
+      return row(e.group, e.name, summary, alone, weightText(sets), ticked.length > 0);
     });
 }
 

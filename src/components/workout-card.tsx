@@ -33,7 +33,7 @@ function Group({
         const open = openId === item.id;
         const name = exercise?.name ?? 'Missing exercise';
         const title = soloWarmup ? 'Warm up' : [name, ...item.modifiers].join(', ');
-        const detail = soloWarmup ? `${name}, ${summariseSets(item)}` : summariseSets(item);
+        const detail = soloWarmup ? [name, summariseSets(item)].filter(Boolean).join(', ') : summariseSets(item);
         return (
           <RailRow key={item.id} {...colours} first={index === 0} last={index === group.exercises.length - 1}>
             <Pressable

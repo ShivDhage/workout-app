@@ -202,3 +202,17 @@ describe('matching movements', () => {
     expect(find('Pull-ups')).toBe('Pull-up');
   });
 });
+
+describe('items with no target', () => {
+  it('shows no made-up numbers, but still says max when the text did', () => {
+    const { workouts } = parseWorkouts(
+      '## Bottom\n\n1. ⭐ Skipping drill\n2. Dips: 1 x max\n3. Squat: 3 x 5\n4. Lunge: 3 x 5',
+    );
+    expect(workouts[0].items.slice(0, 2).map((i) => summariseSets(withIds(i)))).toEqual(['', '1 × max']);
+  });
+});
+const withIds = (item: { sets: object[]; eachSide: boolean }) =>
+  ({
+    eachSide: item.eachSide,
+    sets: item.sets.map((s, i) => ({ ...s, id: String(i), setType: 'working', weight: null, weightUnit: null })),
+  }) as never;

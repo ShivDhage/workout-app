@@ -163,8 +163,10 @@ export default function HistoryEntryScreen() {
                     {s.seconds != null
                       ? formatDuration(s.seconds)
                       : s.weight != null
-                        ? `${formatNumber(s.weight)} ${s.unit} × ${s.reps}`
-                        : `${s.reps} reps`}
+                        ? `${formatNumber(s.weight)} ${s.unit} × ${s.reps ?? '–'}`
+                        : s.reps != null
+                          ? `${s.reps} reps`
+                          : 'Done'}
                   </Text>
                 </View>
               ))

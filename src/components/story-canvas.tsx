@@ -79,7 +79,7 @@ function Row({
   const colours = PALETTES[options.card];
   const [colour, ink] =
     row.kind === 'warmup' ? [colours.accent, '#FFFFFF'] : colours.groups[row.colourIndex % colours.groups.length];
-  const ticked = options.mode === 'completed' && row.done;
+  const finished = options.mode === 'completed';
   const rail = { position: 'absolute', width: s(6), height: s(density.row / 2), backgroundColor: colour } as const;
   return (
     <View style={{ height: s(density.row), flexDirection: 'row', alignItems: 'center', gap: s(20) }}>
@@ -91,15 +91,11 @@ function Row({
             width: s(density.icon),
             height: s(density.icon),
             borderRadius: s(density.icon / 2),
-            backgroundColor: ticked ? colours.accent : colour,
+            backgroundColor: colour,
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <Icon
-            name={ticked ? 'check' : row.kind === 'warmup' ? 'flame' : 'dumbbell'}
-            color={ticked ? '#FFFFFF' : ink}
-            size={s(density.icon * 0.58)}
-          />
+          <Icon name={row.kind === 'warmup' ? 'flame' : 'dumbbell'} color={ink} size={s(density.icon * 0.58)} />
         </View>
       </View>
       {/* The line sits under the words only, so it never crosses the icons. */}
@@ -119,11 +115,27 @@ function Row({
         <Words
           s={s}
           size={density.detail}
-          font={FONTS.regular}
-          colour={colours.quiet}
-          style={{ flexShrink: 0, maxWidth: s(380), textAlign: 'right' }}>
+          font={FONTS.display}
+          colour={colours.text}
+          style={{ flexShrink: 0, maxWidth: s(390), textAlign: 'right' }}>
           {options.weights && row.weight ? `${row.detail} · ${row.weight}` : row.detail}
         </Words>
+        {/* Only the finished card has ticks. Before a workout, empty circles would look unfinished. */}
+        {finished && (
+          <View
+            style={{
+              width: s(density.icon),
+              height: s(density.icon),
+              borderRadius: s(density.icon / 2),
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderWidth: row.done ? 0 : s(3),
+              borderColor: colours.quiet,
+              backgroundColor: row.done ? colours.accent : 'transparent',
+            }}>
+            {row.done && <Icon name="check" color="#FFFFFF" size={s(density.icon * 0.62)} />}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -172,7 +184,7 @@ function Card({
           <Rect width={s(STORY.cardWidth)} height={s(HEADER)} fill="url(#shine)" />
         </Svg>
         <Words s={s} size={30} font={FONTS.semibold} colour="#FFFFFF" style={{ letterSpacing: s(3) }}>
-          {heading.day.toUpperCase()}
+          {`${heading.day}${options.mode === 'completed' ? ' · Workout done' : ''}`.toUpperCase()}
         </Words>
         <Words s={s} size={titleSize} font={FONTS.display} colour="#FFFFFF">
           {heading.title}

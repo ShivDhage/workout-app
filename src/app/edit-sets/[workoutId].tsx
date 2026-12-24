@@ -35,7 +35,7 @@ export default function EditSetsScreen() {
   return (
     <Screen>
       <Text variant="heading">{exercise.name}</Text>
-      <Text quiet>{summariseSets(item)}</Text>
+      <Text quiet>{summariseSets(item) || 'No target set'}</Text>
 
       {item.sets.map((set, index) => (
         <Panel key={set.id}>
@@ -73,6 +73,7 @@ export default function EditSetsScreen() {
                 <Stepper
                   label="reps"
                   value={set.repsMin ?? 10}
+                  display={set.repsMin === 0 ? 'max' : set.repsMin == null ? '–' : undefined}
                   min={1}
                   max={200}
                   onChange={(reps) =>
@@ -93,6 +94,7 @@ export default function EditSetsScreen() {
                 <Stepper
                   label="top reps"
                   value={set.repsMax ?? set.repsMin ?? 10}
+                  display={set.repsMax == null ? (set.repsMin ? `${set.repsMin}+` : '–') : undefined}
                   min={set.repsMin ?? 1}
                   max={200}
                   onChange={(repsMax) => patchSet(set.id, { repsMax })}

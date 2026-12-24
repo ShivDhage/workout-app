@@ -44,7 +44,8 @@ const SIDES = /(?:^|\s+|,\s*)(?:each|per)\s+(?:side|leg|arm)\b|\s+each$|\/\s*sid
 
 function parseEffort(text: string): ImportSet | null {
   const t = text.trim().toLowerCase();
-  if (t === 'max' || t === 'amrap' || t === 'failure') return { repsMin: null, repsMax: null, seconds: null };
+  // repsMin 0 with no top means "max". All null means no target was given.
+  if (t === 'max' || t === 'amrap' || t === 'failure') return { repsMin: 0, repsMax: null, seconds: null };
   const time = t.match(/^(\d+(?:\.\d+)?)(?:\s*(?:-|–|—|to)\s*(\d+))?\s*(s|secs?|seconds?|mins?|minutes?)$/);
   if (time) {
     // A range of time keeps the longer end as the target.
@@ -229,7 +230,7 @@ function exercisesFrom(
     parsed.names.forEach((raw, i) => {
       const { name, notes } = tidyName(raw);
       const sets = parsed.sets[i] ?? parsed.sets[0];
-      const amrap = sets.find((s) => s.repsMin != null && s.repsMax == null);
+      const amrap = sets.find((s) => !!s.repsMin && s.repsMax == null);
       target().items.push({
         key: `${line}.${i}`,
         name,
