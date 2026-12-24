@@ -294,8 +294,14 @@ describe('alternates with their own sets', () => {
     ]);
   });
 
+  it('takes AMRAP after a name as how it is done, not as another lift', () => {
+    expect(read('Floor press AMRAP [1][4+]')).toEqual(['Floor press', 1, 4, []]);
+  });
+
   it('knows the usual names for cardio machines', () => {
     expect(matchExercise('Jump rope', all).exercise?.name).toBe('Rope Jumping');
     expect(matchExercise('Rower', all).exercise?.name).toBe('Rowing, Stationary');
+    // Not "Air Bike", which is an exercise for the abs.
+    expect(matchExercise('Bike', all).exercise?.name).toBe('Bicycling, Stationary');
   });
 });
