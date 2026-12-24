@@ -7,7 +7,7 @@ import { exerciseCount } from '@/domain/builder';
 import { useSessionActions } from '@/state/session';
 import { estimateMinutes } from '@/domain/estimate';
 import { useExercises, useSettings, useWorkouts } from '@/state/data';
-import { Button, Screen } from '@/ui/controls';
+import { Button, IconButton, Screen } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function WorkoutScreen() {
@@ -63,7 +63,18 @@ export default function WorkoutScreen() {
           onPress={() => router.push({ pathname: '/story', params: { workoutId: workout.id } })}
         />
         <Button grow icon="edit" label="Edit workout" onPress={edit} />
+        <IconButton kind="filled" icon="qr" label="Show as a code" onPress={() => router.push(`/qr/${workout.id}`)} />
       </View>
+      <Button
+        icon="run"
+        label="Warm up for this"
+        onPress={() =>
+          router.push({
+            pathname: '/coach/mobility',
+            params: { kind: 'warmup', muscles: coverMuscles(workout, exercises).join(',') },
+          })
+        }
+      />
       {workout.groups.length === 0 && <Text quiet>This workout is empty. Tap Edit workout to add exercises.</Text>}
       <WorkoutRail workout={workout} exercises={exercises} />
     </Screen>

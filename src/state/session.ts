@@ -7,11 +7,14 @@ import { latestWeightKg } from '@/db/diary';
 import { readSettings } from '@/db/settings';
 import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
 import { activateAlternate, newSet } from '@/domain/builder';
+import { localDate } from '@/domain/dates';
+import { forWeek } from '@/domain/templates';
 import { toKg } from '@/domain/units';
 import type { Db } from '@/db/types';
 import type { Exercise, Workout } from '@/domain/types';
 import { cancel, scheduleAt } from '@/platform/notifications';
 
+import { readActiveRun } from './program';
 import { useQuery, useStore } from './store';
 
 const REST_ID = 'rest-over';
@@ -71,8 +74,8 @@ export function useSessionActions() {
 
   return {
     update,
-    /** Returns the new session's id, or the one already running. */
-    async start(workout: Workout): Promise<string> {
+    /** Returns the new session's id, or the one already running. `once` is for a workout that is not saved. */
+    async start(workout: Workout, once = false): Promise<string> {
       let id = '';
       await write(async (db) => {
         const running = await getActiveSession(db);
@@ -90,14 +93,15 @@ export function useSessionActions() {
         const forMax = planned.flatMap((e) =>
           e.sets.some((x) => x.percent) ? (exercises.get(e.exerciseId) ?? []) : [],
         );
+        const run = await readActiveRun(db, localDate());
         const session = buildSession(
-          workout,
+          run ? forWeek(workout, run.week) : workout,
           exercises,
           await lastSets(db, ids),
           await readPrefs(db, forMax),
           randomUUID,
         );
-        await saveSession(db, session);
+        await saveSession(db, once ? { ...session, workoutId: null } : session);
         syncReminders(session);
         id = session.id;
       });

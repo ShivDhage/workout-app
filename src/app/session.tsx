@@ -13,7 +13,11 @@ import { sessionGroups } from '@/domain/arrange';
 import { VoiceSet } from '@/components/voice-set';
 import { DEFAULT_PLATES, warmupSets } from '@/domain/tools';
 import { defaultStep } from '@/domain/units';
-import { formatClock } from '@/domain/dates';
+import { isTired, suggestWeight } from '@/domain/coach';
+import { formatClock, localDate } from '@/domain/dates';
+import { exerciseHistory } from '@/domain/progress';
+import { SuggestionNote } from '@/components/suggestion';
+import { useEntries } from '@/state/diary';
 import {
   blankSet,
   doneSets,
@@ -30,7 +34,7 @@ import { confirm } from '@/platform/confirm';
 import { useExercises, useSettings } from '@/state/data';
 import { showMenu } from '@/platform/menu';
 import { voiceAvailable } from '@/platform/voice';
-import { useActiveSession, useLastSets, useNow, useSessionActions } from '@/state/session';
+import { useActiveSession, useLastSets, useNow, useSessionActions, useSessions } from '@/state/session';
 import { Collapsible } from '@/ui/collapsible';
 import { Button, CommitField, IconButton, Panel, Screen } from '@/ui/controls';
 import { Icon, type IconName } from '@/ui/icon';
@@ -56,11 +60,13 @@ type RowProps = {
   session: Session;
   exercises: Map<string, Exercise>;
   previous?: Map<string, SessionSet[]>;
+  log?: Session[];
+  tired: boolean;
   openId: string | null;
   onToggle: (id: string) => void;
 };
 
-function Row({ item, first, last, session, exercises, previous, openId, onToggle }: RowProps) {
+function Row({ item, first, last, session, exercises, previous, log, tired, openId, onToggle }: RowProps) {
   const router = useRouter();
   const toast = useToast();
   const settings = useSettings();
@@ -79,6 +85,22 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
   const detail = skipped
     ? 'Skipped'
     : `${doneSets(item)} of ${item.sets.length} sets${item.group.kind === 'warmup' ? '' : ` · rest ${rest} s`}${item.plan?.eachSide ? ' · each side' : ''}`;
+  const liftUnit = exercise.unitOverride ?? settings.unit;
+  const fresh = item.sets.filter((x) => !x.completedAt && x.setType !== 'warmup' && x.setType !== 'drop');
+  const advice =
+    open && settings.suggestions && item.plan && log && fresh.length > 0 && doneSets(item) === 0
+      ? suggestWeight(
+          item.plan.sets,
+          exerciseHistory(log, item.exerciseId).map((h) => h.sets),
+          liftUnit,
+          exercise.weightStep ?? defaultStep(liftUnit),
+          tired,
+        )
+      : null;
+  const toChange =
+    advice && advice.kind !== 'hold'
+      ? fresh.filter((x) => x.weight !== advice.weight || x.unit !== liftUnit).map((x) => x.id)
+      : [];
   const rows = setActions(item.id, update, toast, settings.restSeconds);
 
   const more = () => {
@@ -178,6 +200,25 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
                 {item.plan.note}
               </Text>
             ) : null}
+            {advice && (
+              <SuggestionNote
+                suggestion={advice}
+                unit={liftUnit}
+                onUse={
+                  toChange.length
+                    ? () =>
+                        update((s) =>
+                          mapExercise(s, item.id, (e) => ({
+                            ...e,
+                            sets: e.sets.map((x) =>
+                              toChange.includes(x.id) ? { ...x, weight: advice.weight, unit: liftUnit } : x,
+                            ),
+                          })),
+                        )
+                    : undefined
+                }
+              />
+            )}
             <SetTable
               item={item}
               exercise={exercise}
@@ -252,6 +293,8 @@ export default function SessionScreen() {
   const session = useActiveSession();
   const exercises = useExercises();
   const previous = useLastSets(session?.exercises.map((e) => e.exerciseId) ?? []);
+  const log = useSessions();
+  const checks = useEntries('readiness', localDate());
   const actions = useSessionActions();
   const now = useNow(!!session);
   const [chosen, setChosen] = useState<{ id: string | null } | null>(null);
@@ -333,6 +376,8 @@ export default function SessionScreen() {
             session={session}
             exercises={exercises}
             previous={previous}
+            log={log}
+            tired={isTired(checks?.find((c) => c.localDate === session.localDate))}
             openId={openId}
             onToggle={(id) => setChosen({ id: openId === id ? null : id })}
           />

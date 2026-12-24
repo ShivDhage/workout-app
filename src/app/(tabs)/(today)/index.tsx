@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Cover, CoverButton, coverMuscles, coverOf } from '@/components/cover';
+import { CoachCard } from '@/components/coach-card';
+import { TodayTiles } from '@/components/today-tiles';
 import { WeekGoal } from '@/components/week-goal';
 import { WorkoutRail } from '@/components/workout-card';
 import { exerciseCount } from '@/domain/builder';
@@ -138,6 +140,8 @@ export default function TodayScreen() {
         })}
       </View>
 
+      <CoachCard sessions={sessions} settings={settings} />
+
       {active && (
         <Button kind="primary" icon="play" label={`Resume ${active.name}`} onPress={() => router.push('/session')} />
       )}
@@ -175,10 +179,14 @@ export default function TodayScreen() {
                 ? 'Set up your week, or start a workout now.'
                 : 'Build a workout in the Workouts tab, then give it a day.'
             }>
-            {!active && usable.map((w) => <Button key={w.id} label={`Start ${w.name}`} onPress={() => start(w)} />)}
+            {!active &&
+              usable.slice(0, 4).map((w) => <Button key={w.id} label={`Start ${w.name}`} onPress={() => start(w)} />)}
+            {!active && <Button icon="bolt" label="Quick start" onPress={() => router.push('/coach/quick')} />}
             <Button kind="primary" label="Plan your week" onPress={() => router.push('/schedule')} />
           </Empty>
         ))}
+
+      <TodayTiles settings={settings} />
 
       {sessions.length > 0 && <WeekGoal sessions={sessions} settings={settings} schedule={schedule} />}
     </Screen>

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -69,7 +69,9 @@ export default function ImportScreen() {
   const library = useLibrary();
   const workouts = useWorkouts();
   const setSetting = useSetSetting();
-  const [text, setText] = useState('');
+  // A scanned code arrives as text.
+  const { text: given } = useLocalSearchParams<{ text?: string }>();
+  const [text, setText] = useState(given ?? '');
   const [names, setNames] = useState<Record<number, string>>({});
   const [picks, setPicks] = useState<Picks>({});
   const [openLine, setOpenLine] = useState<string | null>(null);

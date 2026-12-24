@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { DEFAULT_PLATES, platesFor, type PlateSet } from '@/domain/tools';
 import { formatNumber } from '@/domain/units';
 import type { WeightUnit } from '@/domain/types';
-import { usePatchSetting, useSettings } from '@/state/data';
+import { usePatchSetting, useSetSetting, useSettings } from '@/state/data';
 import { Choice, Panel, Screen, Segmented, Stepper } from '@/ui/controls';
 import { NumberValue } from '@/components/number-value';
 import { Text } from '@/ui/text';
@@ -50,6 +50,7 @@ function Bar({ side, plates }: { side: number[]; plates: PlateSet['plates'] }) {
 export default function PlatesScreen() {
   const params = useLocalSearchParams<{ weight?: string; unit?: WeightUnit }>();
   const settings = useSettings();
+  const setSetting = useSetSetting();
   const patch = usePatchSetting();
   const [picked, setPicked] = useState<WeightUnit | null>(params.unit ?? null);
   const [weight, setWeight] = useState<number | null>(Number(params.weight) || null);
@@ -58,7 +59,14 @@ export default function PlatesScreen() {
   const set = settings.plates[unit] ?? DEFAULT_PLATES[unit];
   const target = weight ?? (unit === 'lb' ? 135 : 60);
   const { side, total } = platesFor(target, set);
-  const save = (next: PlateSet) => patch('plates', { [unit]: next });
+  const save = (next: PlateSet) => {
+    const { gym, gyms } = settings;
+    if (!gym) return patch('plates', { [unit]: next });
+    setSetting(
+      'gyms',
+      JSON.stringify(gyms.map((g) => (g.id === gym.id ? { ...g, plates: { ...g.plates, [unit]: next } } : g))),
+    );
+  };
   return (
     <Screen>
       <Panel>
@@ -101,7 +109,7 @@ export default function PlatesScreen() {
           onChange={(bar) => bar && save({ ...set, bar: Number(bar) })}
         />
         <Text variant="label" quiet>
-          Pairs of plates you have
+          Pairs of plates {settings.gym ? `at ${settings.gym.name}` : 'you have'}
         </Text>
         {set.plates.map((plate) => (
           <View key={plate.weight} style={{ flexDirection: 'row', alignItems: 'center' }}>

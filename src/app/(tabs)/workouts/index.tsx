@@ -60,9 +60,19 @@ export default function WorkoutsScreen() {
     }
   };
 
+  const add = () =>
+    showMenu('New workout', [
+      { label: 'Build your own', onPress: createEmpty },
+      { label: 'Quick start', onPress: () => router.push('/coach/quick') },
+      { label: 'Start a program', onPress: () => router.push('/coach/programs') },
+      { label: 'Import from text', onPress: () => router.push('/import') },
+      { label: 'Scan a code', onPress: () => router.push('/qr/scan') },
+    ]);
+
   const menu = (workout: Workout) =>
     showMenu(workout.name, [
       { label: 'Edit', onPress: () => router.push(`/edit-workout/${workout.id}`) },
+      { label: 'Show as a code', onPress: () => router.push(`/qr/${workout.id}`) },
       { label: 'Duplicate', onPress: () => actions.save(duplicateWorkout(workout, newId, nextOrder)) },
       {
         label: workout.archivedAt ? 'Unarchive' : 'Archive',
@@ -157,14 +167,20 @@ export default function WorkoutsScreen() {
   return (
     <Screen tab>
       <Header title="Workouts">
-        {!fresh && <IconButton kind="primary" icon="plus" label="New workout" onPress={createEmpty} />}
+        {!fresh && <IconButton kind="primary" icon="plus" label="New workout" onPress={add} />}
       </Header>
       {fresh ? (
         <Empty
           icon="dumbbell"
           title="Start your first workout"
           text="Start with a sample full body workout, or build your own.">
-          <Button kind="primary" label="Add sample Workout A" onPress={addSample} />
+          <Button
+            kind="primary"
+            icon="target"
+            label="Find a program for me"
+            onPress={() => router.push('/coach/setup')}
+          />
+          <Button label="Add sample Workout A" onPress={addSample} />
           <Button icon="download" label="Import from text" onPress={() => router.push('/import')} />
           <Button label="Start empty" onPress={() => setSetting('onboarded', '1')} />
         </Empty>
@@ -177,7 +193,10 @@ export default function WorkoutsScreen() {
           )}
           {live.map(card)}
           {live.length > 0 && (
-            <Button icon="download" label="Import from text" onPress={() => router.push('/import')} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button grow icon="bolt" label="Quick start" onPress={() => router.push('/coach/quick')} />
+              <Button grow icon="layers" label="Programs" onPress={() => router.push('/coach/programs')} />
+            </View>
           )}
           {archived.length > 0 && (
             <Button

@@ -5,7 +5,8 @@ import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
 import type { SetTarget } from '@/domain/stats';
 import type { PlateSet } from '@/domain/tools';
-import type { Exercise, Muscle, WeightUnit, Workout } from '@/domain/types';
+import type { Profile } from '@/domain/templates';
+import type { Equipment, Exercise, Muscle, WeightUnit, Workout } from '@/domain/types';
 import type { ThemePreference } from '@/ui/theme';
 import { useToast } from '@/ui/overlays';
 
@@ -33,6 +34,13 @@ export function useWorkouts() {
   return useQuery('workouts', listWorkouts);
 }
 
+export type Gym = {
+  id: string;
+  name: string;
+  equipment: Equipment[];
+  plates: Partial<Record<WeightUnit, PlateSet>>;
+};
+
 export type Settings = {
   theme: ThemePreference;
   unit: WeightUnit;
@@ -49,6 +57,15 @@ export type Settings = {
   /** Asks for effort after each set, as RPE or as reps in reserve. */
   effort: 'off' | 'rpe' | 'rir';
   timerSound: boolean;
+  /** Suggests the next weight while logging. */
+  suggestions: boolean;
+  /** Fatigue advice stays away until this day. */
+  fatigueSnoozed: string | null;
+  /** Answers from the setup questions. */
+  profile: Profile | null;
+  gyms: Gym[];
+  /** Where the owner trains now. Limits suggestions to what is there, and brings its plates. */
+  gym: Gym | null;
 };
 
 /** A setting stored as JSON, or the fallback when it is missing or damaged. */
@@ -64,7 +81,14 @@ export function json<T>(text: string | undefined, fallback: T): T {
 export function useSettings(): Settings | undefined {
   const raw = useQuery('settings', readSettings);
   if (!raw) return undefined;
+  const gyms = json<Gym[]>(raw.gyms, []);
+  const gym = gyms.find((g) => g.id === raw.gym) ?? null;
   return {
+    suggestions: raw.suggestions !== '0',
+    profile: json<Profile | null>(raw.profile, null),
+    fatigueSnoozed: raw.fatigue_snoozed || null,
+    gyms,
+    gym,
     theme: (raw.theme as ThemePreference) ?? 'dark',
     unit: (raw.unit as WeightUnit) ?? 'lb',
     restSeconds: Number(raw.rest_seconds ?? 90),
@@ -72,7 +96,7 @@ export function useSettings(): Settings | undefined {
     weekStartsOn: raw.week_starts_on === '0' ? 0 : 1,
     weeklyGoal: raw.weekly_goal ? Number(raw.weekly_goal) : null,
     targets: json(raw.volume_targets, {}),
-    plates: json(raw.plates, {}),
+    plates: { ...json(raw.plates, {}), ...gym?.plates },
     effort: (raw.effort as Settings['effort']) ?? 'off',
     timerSound: raw.timer_sound !== '0',
     frozenWeeks: new Set((raw.frozen_weeks ?? '').split(',').filter(Boolean)),

@@ -7,7 +7,7 @@ import { similarExercises } from '@/domain/tools';
 import { addAlternate, addExercise, updateItem } from '@/domain/builder';
 import type { Exercise } from '@/domain/types';
 import { ensurePhotos } from '@/platform/files';
-import { newId, useExercises, useLibrary, useWorkoutActions, useWorkouts } from '@/state/data';
+import { newId, useExercises, useLibrary, useSettings, useWorkoutActions, useWorkouts } from '@/state/data';
 import { useActiveSession, useSessionActions } from '@/state/session';
 import { Button, ListGroup, ListRow, SectionTitle } from '@/ui/controls';
 
@@ -29,12 +29,16 @@ export default function PickExerciseScreen() {
   const session = useActiveSession();
   const library = useLibrary();
   const exercises = useExercises();
+  const settings = useSettings();
   // Swapping, or adding an alternate, starts from exercises that do the same job.
   const targetId = swap
     ? session?.exercises.find((e) => e.id === swap)?.exerciseId
     : workout?.groups.flatMap((g) => g.exercises).find((e) => e.id === alternateFor)?.exerciseId;
   const target = targetId ? exercises?.get(targetId) : undefined;
-  const similar = target && library ? similarExercises(target, library, null, 6) : [];
+  const similar =
+    target && library
+      ? similarExercises(target, library, settings?.gym ? new Set(settings.gym.equipment) : null, 6)
+      : [];
 
   const pick = async (exercise: Exercise) => {
     if (sessionId && swap) await sessions.swapExercise(sessionId, swap, exercise);

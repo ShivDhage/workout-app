@@ -58,6 +58,12 @@ export default function SettingsScreen() {
           value={settings.timerSound}
           onChange={(on) => setSetting('timer_sound', on ? '1' : '0')}
         />
+        <SwitchRow
+          label="Weight suggestions"
+          detail="Says when to add weight, and why"
+          value={settings.suggestions}
+          onChange={(on) => setSetting('suggestions', on ? '1' : '0')}
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Text variant="name" style={{ flex: 1 }}>
             Weekly goal
@@ -72,6 +78,16 @@ export default function SettingsScreen() {
           />
         </View>
       </Panel>
+      <SectionTitle title="Training" />
+      <ListGroup>
+        <ListRow icon="layers" title="Programs" onPress={() => router.push('/coach/programs')} />
+        <ListRow
+          icon="dumbbell"
+          title="Where you train"
+          value={settings.gym?.name}
+          onPress={() => router.push('/coach/gyms')}
+        />
+      </ListGroup>
       <SectionTitle title="Tools" />
       <ListGroup>
         <ListRow icon="clock" title="Interval timer" onPress={() => router.push('/tools/timer')} />

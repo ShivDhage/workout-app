@@ -5,8 +5,8 @@ import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { muscleNames } from '@/domain/muscles';
 import { searchExercises, type ExerciseFilters } from '@/domain/search';
 import { EQUIPMENT, MUSCLES, PATTERNS, type Exercise } from '@/domain/types';
-import { useLibrary } from '@/state/data';
-import { Button, Choice, Empty, IconButton, ListRow, Panel, useTabInsets } from '@/ui/controls';
+import { useLibrary, useSettings } from '@/state/data';
+import { Button, Choice, Empty, IconButton, ListRow, Panel, SwitchRow, useTabInsets } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { FONTS, RADIUS, TOUCH, useTheme } from '@/ui/theme';
@@ -25,6 +25,7 @@ export function ExerciseList({
   const insets = useTabInsets();
   const { colors } = useTheme();
   const library = useLibrary();
+  const settings = useSettings();
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<ExerciseFilters>({});
   const [showFilters, setShowFilters] = useState(false);
@@ -71,6 +72,13 @@ export function ExerciseList({
           </View>
           {showFilters && (
             <Panel>
+              {settings?.gym && (
+                <SwitchRow
+                  label={`Only what ${settings.gym.name} has`}
+                  value={!!filters.gym}
+                  onChange={(on) => set({ gym: on ? settings.gym!.equipment : undefined })}
+                />
+              )}
               <Choice
                 label="Muscle"
                 options={MUSCLES}

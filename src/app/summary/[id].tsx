@@ -7,6 +7,8 @@ import { formatClock, formatDate } from '@/domain/dates';
 import { sessionRecords, type NewRecord } from '@/domain/records';
 import { summary, updatedWorkout, workoutDiffers } from '@/domain/session';
 import { weeklyTotals } from '@/domain/stats';
+import { programWeek } from '@/domain/templates';
+import { useEntries } from '@/state/diary';
 import { formatNumber, fromKg } from '@/domain/units';
 import type { WeightUnit } from '@/domain/types';
 import { newId, useExercises, useSettings, useWorkoutActions, useWorkouts } from '@/state/data';
@@ -32,13 +34,16 @@ export default function SummaryScreen() {
   const exercises = useExercises();
   const settings = useSettings();
   const actions = useWorkoutActions();
+  const runs = useEntries('program_runs');
   const session = sessions?.find((s) => s.id === id);
-  if (!session || !workouts || !exercises || !settings) return null;
+  if (!session || !runs || !workouts || !exercises || !settings) return null;
 
   const totals = summary(session);
   const records = sessionRecords(session, sessions!, (x) => exercises.get(x)?.trackRecords ?? true);
   const workout = workouts.find((w) => w.id === session.workoutId);
   const updated = workout && updatedWorkout(workout, session, exercises, newId);
+  // A lighter program week trims sets on purpose, so it is no reason to change the saved workout.
+  const adjusted = runs.some((r) => (programWeek(r, session.localDate)?.week.sets ?? 1) !== 1);
   const week = weeklyTotals(sessions!, session.localDate, settings.weekStartsOn, 1)[0];
   const trained = session.exercises
     .filter((e) => e.group.kind !== 'warmup' && e.sets.some((x) => x.completedAt))
@@ -89,13 +94,20 @@ export default function SummaryScreen() {
           </ListGroup>
         </>
       )}
-      {workout && updated && workoutDiffers(workout, updated) && (
+      {!adjusted && workout && updated && workoutDiffers(workout, updated) && (
         <Button
           icon="swap"
           label={`Update ${workout.name} with these changes`}
           onPress={() => actions.change(workout, updated, `Updated ${workout.name}`)}
         />
       )}
+      <Button
+        icon="body"
+        label="Cool down"
+        onPress={() =>
+          router.push({ pathname: '/coach/mobility', params: { kind: 'cooldown', muscles: trained.join(',') } })
+        }
+      />
       <Button
         icon="share"
         label="Share"

@@ -75,6 +75,14 @@ function Screens() {
           <Stack.Screen name="photos/camera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
           <Stack.Screen name="awards" options={{ title: 'Streak and awards' }} />
           <Stack.Screen name="recap" options={{ presentation: 'modal', title: 'Recap' }} />
+          <Stack.Screen name="coach/setup" options={{ title: 'Your training' }} />
+          <Stack.Screen name="coach/programs" options={{ title: 'Programs' }} />
+          <Stack.Screen name="coach/quick" options={{ title: 'Quick start' }} />
+          <Stack.Screen name="coach/readiness" options={{ presentation: 'modal', title: 'Check in' }} />
+          <Stack.Screen name="coach/mobility" options={{ presentation: 'modal', title: 'Warm up and cool down' }} />
+          <Stack.Screen name="coach/gyms" options={{ title: 'Where you train' }} />
+          <Stack.Screen name="qr/[id]" options={{ presentation: 'modal', title: 'Workout code' }} />
+          <Stack.Screen name="qr/scan" options={{ presentation: 'modal', title: 'Scan a code' }} />
           <Stack.Screen name="import-history" options={{ presentation: 'modal', title: 'Import history' }} />
           <Stack.Screen name="tools/timer" options={{ presentation: 'modal', title: 'Timer' }} />
           <Stack.Screen name="tools/plates" options={{ presentation: 'modal', title: 'Plate calculator' }} />

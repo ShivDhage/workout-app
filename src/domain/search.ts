@@ -5,6 +5,8 @@ export type ExerciseFilters = {
   equipment?: Equipment;
   pattern?: MovementPattern;
   mechanic?: Mechanic;
+  /** Only what a gym has. */
+  gym?: Equipment[];
 };
 
 const normalise = (text: string) =>
@@ -23,6 +25,7 @@ export function searchExercises(all: Exercise[], query: string, filters: Exercis
   for (const exercise of all) {
     if (filters.muscle && !exercise.primaryMuscles.includes(filters.muscle)) continue;
     if (filters.equipment && exercise.equipment !== filters.equipment) continue;
+    if (filters.gym && !filters.gym.includes(exercise.equipment)) continue;
     if (filters.pattern && exercise.movementPattern !== filters.pattern) continue;
     if (filters.mechanic && exercise.mechanic !== filters.mechanic) continue;
     const names = [exercise.name, ...exercise.aliases].map(normalise);
