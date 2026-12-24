@@ -106,6 +106,6 @@ The direct button needs a Meta (Facebook) App ID and the installed app. It is hi
 | --- | --- |
 | `npm run phone` | Development server for Expo Go, through a tunnel (use this from WSL) |
 | `npm start` | Development server for Expo Go on the same Wi-Fi |
-| `npm test` | Unit and database tests |
+| `npm test` | Unit, database and screen tests |
 | `npm run typecheck` / `npm run lint` | Checks |
 | `npm run library -- path/to/exercises.json` | Rebuild the bundled exercise library |

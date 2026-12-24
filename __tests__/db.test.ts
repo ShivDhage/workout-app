@@ -4,7 +4,7 @@ import { listExercises, listMedia, saveExercise, setMedia, setMediaDeleted } fro
 import { MIGRATIONS, migrate } from '@/db/migrations';
 import { seedLibrary, type Library } from '@/db/seed';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
-import type { Db, SqlValue } from '@/db/types';
+import type { Db } from '@/db/types';
 import { exportBackup, parseBackup, restoreBackup } from '@/db/backup';
 import { getActiveSession, lastSets, listSessions, saveSession } from '@/db/sessions';
 import { buildSession, completeSet } from '@/domain/session';
@@ -16,28 +16,8 @@ import { estimateMinutes } from '@/domain/estimate';
 import { sampleWorkout } from '@/domain/sample';
 import { summariseSets } from '@/domain/summary';
 
-const { DatabaseSync } = require('node:sqlite');
-
-function memoryDb() {
-  const sqlite = new DatabaseSync(':memory:');
-  const db: Db = {
-    execAsync: async (sql) => sqlite.exec(sql),
-    runAsync: async (sql, params: SqlValue[]) => sqlite.prepare(sql).run(...params),
-    getAllAsync: async (sql, params) => sqlite.prepare(sql).all(...params),
-    getFirstAsync: async (sql, params) => sqlite.prepare(sql).get(...params) ?? null,
-    withTransactionAsync: async (task) => {
-      sqlite.exec('BEGIN');
-      try {
-        await task();
-        sqlite.exec('COMMIT');
-      } catch (error) {
-        sqlite.exec('ROLLBACK');
-        throw error;
-      }
-    },
-  };
-  return { db, sqlite };
-}
+import { memoryDb } from './support/db';
+import { finished, workout } from './support/build';
 
 async function ready() {
   const { db, sqlite } = memoryDb();
