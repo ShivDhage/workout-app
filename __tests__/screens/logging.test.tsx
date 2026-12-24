@@ -1,3 +1,5 @@
+import { fireEvent } from '@testing-library/react-native';
+
 import { getActiveSession, listSessions, saveSession } from '@/db/sessions';
 import { saveWorkout } from '@/db/workouts';
 import { saveSchedule } from '@/db/schedule';
@@ -35,6 +37,17 @@ beforeEach(async () => {
     }),
   ]);
   await saveWorkout(db, plan);
+});
+
+test('a number typed with the keypad still open is the one that is logged', async () => {
+  await begin();
+  const screen = await openApp('/session');
+  await touch(screen.getByLabelText(/^weight for set 1: .*Edit$/));
+  await fireEvent.changeText(screen.getByLabelText('weight for set 1'), '62.5');
+  await touch(screen.getByLabelText('Set 1 done'));
+  const [first] = (await getActiveSession(db))!.exercises[0].sets;
+  expect(first).toMatchObject({ weight: 62.5, unit: 'lb' });
+  expect(first.completedAt).not.toBeNull();
 });
 
 test('swapping keeps the sets already logged, and undo puts the exercise back', async () => {

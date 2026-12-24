@@ -10,7 +10,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -20,6 +21,7 @@ import { seedLibrary, type Library } from '@/db/seed';
 import type { Db } from '@/db/types';
 import { useSettings } from '@/state/data';
 import { StoreProvider } from '@/state/store';
+import { flushDrafts } from '@/ui/drafts';
 import { Overlays } from '@/ui/overlays';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 
@@ -120,9 +122,19 @@ export default function RootLayout() {
     Figtree_700Bold,
     BarlowCondensed_700Bold,
   });
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => state !== 'active' && flushDrafts());
+    return () => sub.remove();
+  }, []);
   if (!fontsLoaded) return null;
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView
+      style={{ flex: 1 }}
+      // Sees every touch before the button under it does, and never takes it.
+      onStartShouldSetResponderCapture={() => {
+        flushDrafts();
+        return false;
+      }}>
       <SafeAreaProvider>
         <SQLiteProvider databaseName="workout.db" onInit={prepare}>
           <StoreProvider>
