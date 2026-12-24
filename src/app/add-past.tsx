@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { listExercises } from '@/db/exercises';
-import { lastSets, saveSession } from '@/db/sessions';
+import { lastSets, saveSession, slotsOf } from '@/db/sessions';
 import { isDateKey, localDate } from '@/domain/dates';
 import { buildSession } from '@/domain/session';
 import type { Workout } from '@/domain/types';
@@ -26,12 +26,11 @@ export default function AddPastScreen() {
   const add = async (workout: Workout) => {
     let id = '';
     await write(async (db) => {
-      const ids = workout.groups.flatMap((g) => g.exercises.map((e) => e.exerciseId));
       const exercises = new Map((await listExercises(db, true)).map((e) => [e.id, e]));
       const built = buildSession(
         workout,
         exercises,
-        await lastSets(db, ids),
+        await lastSets(db, slotsOf(workout)),
         await readPrefs(db),
         randomUUID,
         startedAt,

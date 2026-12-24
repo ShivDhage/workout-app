@@ -26,7 +26,7 @@ import {
   toggleAll,
   type Session,
   type SessionExercise,
-  type SessionSet,
+  type Last,
 } from '@/domain/session';
 import type { Exercise } from '@/domain/types';
 import { useScreenAwake } from '@/platform/keep-awake';
@@ -61,7 +61,7 @@ type RowProps = {
   last: boolean;
   session: Session;
   exercises: Map<string, Exercise>;
-  previous?: Map<string, SessionSet[]>;
+  previous?: Map<string, Last>;
   log?: Session[];
   tired: boolean;
   openId: string | null;
@@ -224,7 +224,7 @@ function Row({ item, first, last, session, exercises, previous, log, tired, open
             <SetTable
               item={item}
               exercise={exercise}
-              last={previous?.get(item.exerciseId)}
+              last={previous?.get(item.id)?.sets}
               unit={settings.unit}
               actions={rows}
               effort={settings.effort}
@@ -295,7 +295,7 @@ export default function SessionScreen() {
   const { colors } = useTheme();
   const session = useActiveSession();
   const exercises = useExercises();
-  const previous = useLastSets(session?.exercises.map((e) => e.exerciseId) ?? []);
+  const previous = useLastSets(session);
   const log = useSessions();
   const checks = useEntries('readiness', today);
   const actions = useSessionActions();

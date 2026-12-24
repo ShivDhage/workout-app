@@ -1,6 +1,7 @@
 import type { Heart } from '@/domain/heart';
 import { oneRepMax, weightKg } from '@/domain/records';
-import type { Session, SessionExercise, SessionSet } from '@/domain/session';
+import type { Last, Session, SessionExercise, SessionSet } from '@/domain/session';
+import type { Workout } from '@/domain/types';
 
 import { nowIso, type Db, type SqlValue } from './types';
 import { groupBy, prune, upsert } from './upsert';
@@ -213,19 +214,37 @@ export async function trainedDates(db: Db): Promise<string[]> {
   return rows.map((r) => r.local_date);
 }
 
-/** For each exercise, the ticked sets from the last finished workout that included it. */
-export async function lastSets(db: Db, exerciseIds: string[]): Promise<Map<string, SessionSet[]>> {
-  const out = new Map<string, SessionSet[]>();
-  for (const id of new Set(exerciseIds)) {
-    const rows = await db.getAllAsync<SetRow>(
-      `SELECT s.* FROM session_sets s WHERE s.deleted_at IS NULL AND s.completed_at IS NOT NULL AND s.session_exercise_id = (
-         SELECT e.id FROM session_exercises e JOIN sessions w ON w.id = e.session_id
-         WHERE e.exercise_id = ? AND e.deleted_at IS NULL AND w.deleted_at IS NULL AND w.status = 'finished'
-           AND EXISTS (SELECT 1 FROM session_sets x WHERE x.session_exercise_id = e.id AND x.completed_at IS NOT NULL AND x.deleted_at IS NULL)
-         ORDER BY w.local_date DESC, w.started_at DESC LIMIT 1) ORDER BY s.sort_order`,
-      [id],
+/** One place in a workout. The same lift can hold two of them, each with its own history. */
+export type Slot = { key: string; exerciseId: string; workoutId: string | null; planId: string | null };
+
+export const slotsOf = (workout: Workout): Slot[] =>
+  workout.groups.flatMap((g) =>
+    g.exercises.map((e) => ({ key: e.id, exerciseId: e.exerciseId, workoutId: workout.id, planId: e.id })),
+  );
+
+/**
+ * For each place, the ticked sets from the last finished workout: this place in this workout first, then anywhere in
+ * this workout, then any other workout with the exercise.
+ */
+export async function lastSets(db: Db, slots: Slot[]): Promise<Map<string, Last>> {
+  const out = new Map<string, Last>();
+  for (const slot of slots) {
+    const found = await db.getFirstAsync<{ id: string; same: number }>(
+      `SELECT e.id, w.workout_id IS NOT NULL AND w.workout_id IS ? AS same
+       FROM session_exercises e JOIN sessions w ON w.id = e.session_id
+       WHERE e.exercise_id = ? AND e.deleted_at IS NULL AND w.deleted_at IS NULL AND w.status = 'finished'
+         AND EXISTS (SELECT 1 FROM session_sets x WHERE x.session_exercise_id = e.id AND x.completed_at IS NOT NULL AND x.deleted_at IS NULL)
+       ORDER BY same DESC, same AND json_extract(e.plan_snapshot, '$.id') IS ? DESC,
+         w.local_date DESC, w.started_at DESC, e.sort_order LIMIT 1`,
+      [slot.workoutId, slot.exerciseId, slot.planId],
     );
-    if (rows.length) out.set(id, rows.map(toSet));
+    if (!found) continue;
+    const rows = await db.getAllAsync<SetRow>(
+      `SELECT * FROM session_sets WHERE deleted_at IS NULL AND completed_at IS NOT NULL AND session_exercise_id = ?
+       ORDER BY sort_order`,
+      [found.id],
+    );
+    out.set(slot.key, { sets: rows.map(toSet), same: found.same === 1 });
   }
   return out;
 }

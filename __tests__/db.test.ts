@@ -6,7 +6,7 @@ import { seedLibrary, type Library } from '@/db/seed';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import type { Db } from '@/db/types';
 import { exportBackup, parseBackup, restoreBackup } from '@/db/backup';
-import { getActiveSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import { getActiveSession, lastSets, listSessions, saveSession, slotsOf } from '@/db/sessions';
 import { buildSession, completeSet } from '@/domain/session';
 import { readSchedule, saveSchedule } from '@/db/schedule';
 import { setWeekday } from '@/domain/schedule';
@@ -17,7 +17,7 @@ import { sampleWorkout } from '@/domain/sample';
 import { summariseSets } from '@/domain/summary';
 
 import { memoryDb } from './support/db';
-import { finished, item, workout } from './support/build';
+import { finished, item, loggedSet, workout } from './support/build';
 
 async function ready() {
   const { db, sqlite } = memoryDb();
@@ -138,7 +138,9 @@ describe('logging and backup', () => {
     await saveWorkout(db, removeExercise(workout, e.plan!.id));
     const [kept] = await listSessions(db);
     expect(kept.exercises.map((x) => x.name)).toContain(e.name);
-    expect((await lastSets(db, [e.exerciseId])).get(e.exerciseId)).toHaveLength(1);
+    const slot = { key: 'x', exerciseId: e.exerciseId, workoutId: workout.id, planId: e.plan!.id };
+    expect((await lastSets(db, [slot])).get('x')).toMatchObject({ same: true, sets: [{ id: e.sets[0].id }] });
+    expect((await lastSets(db, [{ ...slot, workoutId: 'other' }])).get('x')!.same).toBe(false);
   });
 
   it('restores a backup onto a fresh install so it matches', async () => {
@@ -189,6 +191,30 @@ describe('alternates storage', () => {
     expect(read.groups[1].exercises[0].alternates).toEqual(first.alternates);
     expect(read.groups[2].exercises[0].alternates).toBeUndefined();
   });
+});
+
+test('each place in a workout has its own last time, even for the same exercise', async () => {
+  const { db } = await ready();
+  const [press] = await listExercises(db);
+  const plan = workout('Circuit', [item(press, 1, [3, 5]), item(press, 1, [12, 15])]);
+  const [heavy, light] = plan.groups.map((g) => g.exercises[0]);
+  const other = workout('Halves', [item(press, 1, [8, 10])]);
+  await saveWorkout(db, plan);
+  await saveWorkout(db, other);
+  await saveSession(
+    db,
+    finished(plan, '2026-03-02', [
+      [press, [loggedSet(80, 5)], heavy],
+      [press, [loggedSet(45, 15)], light],
+    ]),
+  );
+  await saveSession(db, finished(other, '2026-03-04', [[press, [loggedSet(60, 9)], other.groups[0].exercises[0]]]));
+  const last = await lastSets(db, slotsOf(plan));
+  expect(last.get(heavy.id)).toMatchObject({ same: true, sets: [{ weight: 80, reps: 5 }] });
+  expect(last.get(light.id)).toMatchObject({ same: true, sets: [{ weight: 45, reps: 15 }] });
+  // A workout that is new borrows from the latest one, and says so.
+  const [slot] = slotsOf(workout('New', [item(press, 1, [8, 10])]));
+  expect((await lastSets(db, [slot])).get(slot.key)).toMatchObject({ same: false, sets: [{ weight: 60 }] });
 });
 
 test('ticking a set writes that set, not the whole workout', async () => {

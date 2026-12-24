@@ -61,8 +61,13 @@ export type Prefs = {
   maxKg?: Map<string, number>;
 };
 
+/** What was done last time. `same` means in this spot of this workout, not in another one. */
+export type Last = { sets: SessionSet[]; same: boolean };
+
 /** Rounds to what the plates allow. */
 export const roundTo = (value: number, step: number) => Math.round(Math.round(value / step) * step * 100) / 100;
+
+export const NEVER: Last = { sets: [], same: false };
 
 export const blankSet = (id: string): SessionSet => ({
   id,
@@ -101,11 +106,19 @@ export function matchingSet<T extends Placed>(sets: Placed[], index: number, las
   return last.filter((s) => sameRow(s, sets[index]))[setNumber(sets, index) - 1];
 }
 
-/** Unticked sets, taken from the same set number last time, else from the plan. */
+const fits = (plan: PlannedSet, set: SessionSet) =>
+  set.reps == null ||
+  (!plan.repsMin && plan.repsMax == null) ||
+  (set.reps >= (plan.repsMin ?? 1) && set.reps <= (plan.repsMax ?? Infinity));
+
+/**
+ * Unticked sets, taken from the same set number last time, else from the plan. Numbers from another workout count
+ * only where they fit this plan: five heavy reps say little about a set of twelve.
+ */
 export function prefill(
   exercise: Exercise,
   planned: PlannedSet[],
-  last: SessionSet[],
+  { sets: last, same }: Last,
   prefs: Prefs,
   newId: NewId,
 ): SessionSet[] {
@@ -113,9 +126,11 @@ export function prefill(
   const max = prefs.maxKg?.get(exercise.id);
   const latest = last.filter((s) => s.setType !== 'warmup').at(-1) ?? last.at(-1);
   return planned.map((plan, i) => {
-    const before = matchingSet(planned, i, last);
+    const match = matchingSet(planned, i, last);
+    const before = match && (same || fits(plan, match)) ? match : undefined;
+    const nearby = latest && (same || fits(plan, latest)) ? latest : undefined;
     const timed = exercise.metricType === 'duration';
-    const weight = before?.weight ?? plan.weight ?? (plan.setType === 'warmup' ? null : latest?.weight) ?? null;
+    const weight = before?.weight ?? plan.weight ?? (plan.setType === 'warmup' ? null : nearby?.weight) ?? null;
     // "Max" and "no target" start blank, to be filled in with what was done.
     const open = !plan.repsMin && plan.repsMax == null;
     if (plan.percent && max && !timed) {
@@ -133,9 +148,11 @@ export function prefill(
       setType: plan.setType,
       side: 'both',
       weight: timed || exercise.metricType === 'reps' ? null : weight,
-      unit: before?.weight != null ? before.unit : plan.weight != null ? plan.weightUnit : (latest?.unit ?? unit),
+      unit: before?.weight != null ? before.unit : plan.weight != null ? plan.weightUnit : (nearby?.unit ?? unit),
       reps: timed ? null : (before?.reps ?? (open ? null : (plan.repsMin ?? 10))),
-      seconds: timed ? (before?.seconds ?? plan.seconds ?? (open ? null : 30)) : null,
+      seconds: timed
+        ? ((same ? before?.seconds : null) ?? plan.seconds ?? before?.seconds ?? (open ? null : 30))
+        : null,
       distanceM: null,
       rpe: null,
       completedAt: null,
@@ -168,7 +185,8 @@ export function sessionExercise(
 export function buildSession(
   workout: Workout,
   exercises: Map<string, Exercise>,
-  last: Map<string, SessionSet[]>,
+  /** By the id of the planned exercise. */
+  last: Map<string, Last>,
   prefs: Prefs,
   newId: NewId,
   now: Date = new Date(),
@@ -177,12 +195,12 @@ export function buildSession(
     group.exercises.flatMap((item) => {
       const exercise = exercises.get(item.exerciseId);
       if (!exercise) return [];
-      const before = last.get(exercise.id) ?? [];
-      const sided = before.some((s) => s.side !== 'both');
+      const before = last.get(item.id) ?? NEVER;
+      const sided = before.sets.some((s) => s.side !== 'both');
       const filled = prefill(
         exercise,
         item.sets,
-        sided ? before.filter((s) => s.side !== 'right') : before,
+        sided ? { ...before, sets: before.sets.filter((s) => s.side !== 'right') } : before,
         prefs,
         newId,
       );

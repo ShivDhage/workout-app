@@ -2,10 +2,19 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect, useState } from 'react';
 
 import { getExercise } from '@/db/exercises';
-import { bestOneRepMax, getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import {
+  bestOneRepMax,
+  getActiveSession,
+  getSession,
+  lastSets,
+  listSessions,
+  saveSession,
+  slotsOf,
+  type Slot,
+} from '@/db/sessions';
 import { latestWeightKg } from '@/db/diary';
 import { readSettings } from '@/db/settings';
-import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
+import { buildSession, NEVER, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
 import { activateAlternate, newSet } from '@/domain/builder';
 import { localDate } from '@/domain/dates';
 import { forWeek } from '@/domain/templates';
@@ -27,7 +36,16 @@ const IDLE_MINUTES = 90;
 export const useActiveSession = () => useQuery('active-session', getActiveSession, true);
 export const useSessions = () => useQuery('sessions', listSessions);
 export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id), true);
-export const useLastSets = (ids: string[]) => useQuery(`last:${ids.join()}`, (db) => lastSets(db, ids));
+/** Last time for each exercise of a workout, by the id of the item in it. */
+export function useLastSets(session: Session | null | undefined) {
+  const slots = (session?.exercises ?? []).map((e) => ({
+    key: e.id,
+    exerciseId: e.exerciseId,
+    workoutId: session!.workoutId,
+    planId: e.plan?.id ?? null,
+  }));
+  return useQuery(`last:${JSON.stringify(slots)}`, (db) => lastSets(db, slots));
+}
 
 /** `forMax` names the exercises that have sets planned as a percentage. */
 export async function readPrefs(db: Db, forMax: Exercise[] = []): Promise<Prefs> {
@@ -107,7 +125,7 @@ export function useSessionActions() {
         const session = buildSession(
           run ? forWeek(workout, run.week) : workout,
           exercises,
-          await lastSets(db, ids),
+          await lastSets(db, slotsOf(workout)),
           await readPrefs(db, forMax),
           randomUUID,
         );
@@ -145,8 +163,8 @@ export function useSessionActions() {
       await write(async (db) => {
         const session = await getSession(db, sessionId);
         if (!session) return;
-        const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
-        const planned = Array.from({ length: Math.max(1, last.length || 3) }, () =>
+        const last = (await lastSets(db, [slot(session, exercise)])).get('new') ?? NEVER;
+        const planned = Array.from({ length: Math.max(1, last.sets.length || 3) }, () =>
           newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
         );
         const prefs = await readPrefs(db);
@@ -154,7 +172,8 @@ export function useSessionActions() {
           exercise,
           null,
           { key: randomUUID(), kind: 'single', colourIndex: session.exercises.length % 3 },
-          prefill(exercise, planned, last, prefs, randomUUID),
+          // With no plan to fit, last time is the best guess wherever it was.
+          prefill(exercise, planned, { ...last, same: true }, prefs, randomUUID),
           randomUUID,
           prefs.bodyKg,
         );
@@ -170,7 +189,7 @@ export function useSessionActions() {
         const session = await getSession(db, sessionId);
         const old = session?.exercises.find((e) => e.id === itemId);
         if (!session || !old) return;
-        const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
+        const last = (await lastSets(db, [slot(session, exercise)])).get('new') ?? NEVER;
         // A saved alternate comes with its own sets and reps.
         const at = old.plan?.alternates?.findIndex((a) => a.exerciseId === exercise.id) ?? -1;
         const plan = old.plan && at >= 0 ? activateAlternate(old.plan, at, randomUUID) : null;
@@ -198,6 +217,13 @@ export function useSessionActions() {
     },
   };
 }
+
+const slot = (session: Session, exercise: Exercise, planId: string | null = null): Slot => ({
+  key: 'new',
+  exerciseId: exercise.id,
+  workoutId: session.workoutId,
+  planId,
+});
 
 /** The current time, ticking once a second while `running`. */
 export function useNow(running: boolean): number {
