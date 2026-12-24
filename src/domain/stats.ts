@@ -117,7 +117,8 @@ export function weekStreak(
   sessions: Session[],
   today: DateKey,
   weekStartsOn: 0 | 1,
-  goal: number,
+  /** The goal of the week that starts on a date. */
+  goal: (weekStart: DateKey) => number,
   frozen: ReadonlySet<DateKey> = new Set(),
 ): { current: number; best: number } {
   if (sessions.length === 0) return { current: 0, best: 0 };
@@ -127,7 +128,7 @@ export function weekStreak(
   let run = 0;
   let best = 0;
   for (const [i, week] of weeks.entries()) {
-    if (week.days >= goal) run += 1;
+    if (week.days >= goal(week.start)) run += 1;
     else if (i !== weeks.length - 1 && !frozen.has(week.start)) run = 0;
     best = Math.max(best, run);
   }

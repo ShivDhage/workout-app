@@ -1,5 +1,5 @@
 import type { Heart } from './heart';
-import { activateAlternate, updateItem, addExercise, removeExercise } from './builder';
+import { activateAlternate, addExercise, newSet, removeExercise, updateItem } from './builder';
 import { localDate } from './dates';
 import { weightKg } from './records';
 import { defaultStep, fromKg } from './units';
@@ -61,8 +61,13 @@ export type Prefs = {
   maxKg?: Map<string, number>;
 };
 
+/** What was done last time. `same` means in this spot of this workout, not in another one. */
+export type Last = { sets: SessionSet[]; same: boolean };
+
 /** Rounds to what the plates allow. */
 export const roundTo = (value: number, step: number) => Math.round(Math.round(value / step) * step * 100) / 100;
+
+export const NEVER: Last = { sets: [], same: false };
 
 export const blankSet = (id: string): SessionSet => ({
   id,
@@ -101,11 +106,19 @@ export function matchingSet<T extends Placed>(sets: Placed[], index: number, las
   return last.filter((s) => sameRow(s, sets[index]))[setNumber(sets, index) - 1];
 }
 
-/** Unticked sets, taken from the same set number last time, else from the plan. */
+const fits = (plan: PlannedSet, set: SessionSet) =>
+  set.reps == null ||
+  (!plan.repsMin && plan.repsMax == null) ||
+  (set.reps >= (plan.repsMin ?? 1) && set.reps <= (plan.repsMax ?? Infinity));
+
+/**
+ * Unticked sets, taken from the same set number last time, else from the plan. Numbers from another workout count
+ * only where they fit this plan: five heavy reps say little about a set of twelve.
+ */
 export function prefill(
   exercise: Exercise,
   planned: PlannedSet[],
-  last: SessionSet[],
+  { sets: last, same }: Last,
   prefs: Prefs,
   newId: NewId,
 ): SessionSet[] {
@@ -113,9 +126,11 @@ export function prefill(
   const max = prefs.maxKg?.get(exercise.id);
   const latest = last.filter((s) => s.setType !== 'warmup').at(-1) ?? last.at(-1);
   return planned.map((plan, i) => {
-    const before = matchingSet(planned, i, last);
+    const match = matchingSet(planned, i, last);
+    const before = match && (same || fits(plan, match)) ? match : undefined;
+    const nearby = latest && (same || fits(plan, latest)) ? latest : undefined;
     const timed = exercise.metricType === 'duration';
-    const weight = before?.weight ?? plan.weight ?? (plan.setType === 'warmup' ? null : latest?.weight) ?? null;
+    const weight = before?.weight ?? plan.weight ?? (plan.setType === 'warmup' ? null : nearby?.weight) ?? null;
     // "Max" and "no target" start blank, to be filled in with what was done.
     const open = !plan.repsMin && plan.repsMax == null;
     if (plan.percent && max && !timed) {
@@ -133,9 +148,11 @@ export function prefill(
       setType: plan.setType,
       side: 'both',
       weight: timed || exercise.metricType === 'reps' ? null : weight,
-      unit: before?.weight != null ? before.unit : plan.weight != null ? plan.weightUnit : (latest?.unit ?? unit),
+      unit: before?.weight != null ? before.unit : plan.weight != null ? plan.weightUnit : (nearby?.unit ?? unit),
       reps: timed ? null : (before?.reps ?? (open ? null : (plan.repsMin ?? 10))),
-      seconds: timed ? (before?.seconds ?? plan.seconds ?? (open ? null : 30)) : null,
+      seconds: timed
+        ? ((same ? before?.seconds : null) ?? plan.seconds ?? before?.seconds ?? (open ? null : 30))
+        : null,
       distanceM: null,
       rpe: null,
       completedAt: null,
@@ -168,7 +185,8 @@ export function sessionExercise(
 export function buildSession(
   workout: Workout,
   exercises: Map<string, Exercise>,
-  last: Map<string, SessionSet[]>,
+  /** By the id of the planned exercise. */
+  last: Map<string, Last>,
   prefs: Prefs,
   newId: NewId,
   now: Date = new Date(),
@@ -177,12 +195,12 @@ export function buildSession(
     group.exercises.flatMap((item) => {
       const exercise = exercises.get(item.exerciseId);
       if (!exercise) return [];
-      const before = last.get(exercise.id) ?? [];
-      const sided = before.some((s) => s.side !== 'both');
+      const before = last.get(item.id) ?? NEVER;
+      const sided = before.sets.some((s) => s.side !== 'both');
       const filled = prefill(
         exercise,
         item.sets,
-        sided ? before.filter((s) => s.side !== 'right') : before,
+        sided ? { ...before, sets: before.sets.filter((s) => s.side !== 'right') } : before,
         prefs,
         newId,
       );
@@ -359,7 +377,7 @@ export function updatedWorkout(
         seconds: s.seconds,
       };
     });
-    if (done.plan) {
+    if (done.plan && items.some((i) => i.id === done.plan!.id)) {
       // Switching to a saved alternate keeps the original as an alternate rather than losing it.
       const item = next.groups.flatMap((g) => g.exercises).find((e) => e.id === done.plan!.id);
       const at = item?.alternates?.findIndex((a) => a.exerciseId === done.exerciseId) ?? -1;
@@ -381,6 +399,68 @@ export function updatedWorkout(
     }
   }
   return next;
+}
+
+/** What to ask of the exercise that takes over: its own saved sets and reps, else those of the one it replaces. */
+export function swapPlan(item: SessionExercise, exercise: Exercise, newId: NewId) {
+  const timed = exercise.metricType === 'duration';
+  const fallback = () => newSet(newId, timed ? { repsMin: null, repsMax: null, seconds: 30 } : {});
+  const at = item.plan?.alternates?.findIndex((a) => a.exerciseId === exercise.id) ?? -1;
+  const saved = item.plan && at >= 0 ? activateAlternate(item.plan, at, newId) : null;
+  const plan: WorkoutExercise | null =
+    item.plan &&
+    (saved?.sets.length
+      ? saved
+      : {
+          ...(saved ?? { ...item.plan, exerciseId: exercise.id, eachSide: false, modifiers: [] }),
+          splitSides: false,
+          // A planned weight belongs to the lift it was set for.
+          sets: item.plan.sets.map((s) =>
+            (s.seconds != null) === timed
+              ? { ...s, id: newId(), weight: null, weightUnit: null }
+              : { ...fallback(), setType: s.setType },
+          ),
+        });
+  const own = item.sets.filter((s) => s.side !== 'right');
+  const all =
+    plan?.sets ??
+    own.map((s) =>
+      timed
+        ? { ...fallback(), setType: s.setType }
+        : newSet(newId, { setType: s.setType, repsMin: s.reps ?? 10, repsMax: s.reps ?? 10 }),
+    );
+  // The sets already done count towards the total. With none left it is one more exercise, so it gets them all.
+  const ticked = own.filter((s) => s.completedAt != null).length;
+  const sets = ticked < all.length ? all.slice(ticked) : all;
+  return { sets, plan: plan && { ...plan, ...(ticked ? { id: newId() } : {}), sets } };
+}
+
+/**
+ * Puts another exercise in the place of one. Sets already ticked stay with the exercise they were done on, and the
+ * new one follows it with the sets that were left.
+ */
+export function swapItem(session: Session, itemId: string, next: SessionExercise): Session {
+  return {
+    ...session,
+    currentId: session.currentId === itemId ? next.id : session.currentId,
+    exercises: session.exercises.flatMap((e) => {
+      if (e.id !== itemId) return [e];
+      const ticked = e.sets.filter((s) => s.completedAt != null);
+      return ticked.length ? [withStatus({ ...e, status: 'pending', sets: ticked }), next] : [next];
+    }),
+  };
+}
+
+/** Puts the old exercise back as it was. Sets ticked on the new one in the meantime are kept. */
+export function unswap(session: Session, old: SessionExercise, addedId: string, newId: NewId): Session {
+  const added = session.exercises.find((e) => e.id === addedId);
+  if (!added) return session;
+  const exercises = session.exercises.flatMap((e) => {
+    if (e.id !== addedId) return e.id === old.id ? [] : [e];
+    const ticked = e.sets.filter((s) => s.completedAt != null);
+    return ticked.length ? [old, withStatus({ ...e, id: newId(), sets: ticked })] : [old];
+  });
+  return { ...session, currentId: session.currentId === addedId ? old.id : session.currentId, exercises };
 }
 
 /** Compares what matters for "update this workout", ignoring set ids. */

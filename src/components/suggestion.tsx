@@ -19,7 +19,8 @@ export function SuggestionNote({
   onUse?: () => void;
 }) {
   const { colors } = useTheme();
-  const { kind, weight, reason } = suggestion;
+  const { kind, weights, reason } = suggestion;
+  const shown = weights.every((w) => w === weights[0]) ? weights.slice(0, 1) : weights;
   return (
     <View
       style={{
@@ -34,7 +35,7 @@ export function SuggestionNote({
       <View style={{ flex: 1 }}>
         {kind !== 'hold' && (
           <Text variant="name">
-            Try {formatNumber(weight)} {unit}
+            Try {shown.map(formatNumber).join(', ')} {unit}
           </Text>
         )}
         <Text variant="small">{reason}</Text>

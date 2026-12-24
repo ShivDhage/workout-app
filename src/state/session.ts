@@ -2,11 +2,33 @@ import { randomUUID } from 'expo-crypto';
 import { useEffect, useState } from 'react';
 
 import { getExercise } from '@/db/exercises';
-import { bestOneRepMax, getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import {
+  bestOneRepMax,
+  getActiveSession,
+  getSession,
+  lastSets,
+  listSessions,
+  saveSession,
+  slotsOf,
+  type Slot,
+} from '@/db/sessions';
 import { latestWeightKg } from '@/db/diary';
 import { readSettings } from '@/db/settings';
-import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
-import { activateAlternate, newSet } from '@/domain/builder';
+import {
+  buildSession,
+  NEVER,
+  prefill,
+  restLeft,
+  sessionExercise,
+  splitSides,
+  swapItem,
+  swapPlan,
+  unswap,
+  type Prefs,
+  type Session,
+  type SessionExercise,
+} from '@/domain/session';
+import { newSet } from '@/domain/builder';
 import { localDate } from '@/domain/dates';
 import { forWeek } from '@/domain/templates';
 import { toKg } from '@/domain/units';
@@ -15,6 +37,7 @@ import type { Exercise, Workout } from '@/domain/types';
 import { lockScreenState } from '@/domain/lock-screen';
 import { clearLockScreen, showOnLockScreen } from '@/platform/lock-screen';
 import { cancel, scheduleAt } from '@/platform/notifications';
+import { useToast } from '@/ui/overlays';
 
 import { copyWorkout } from './health';
 import { readActiveRun } from './program';
@@ -24,10 +47,19 @@ const REST_ID = 'rest-over';
 const IDLE_ID = 'workout-idle';
 const IDLE_MINUTES = 90;
 
-export const useActiveSession = () => useQuery('active-session', getActiveSession);
+export const useActiveSession = () => useQuery('active-session', getActiveSession, true);
 export const useSessions = () => useQuery('sessions', listSessions);
-export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id));
-export const useLastSets = (ids: string[]) => useQuery(`last:${ids.join()}`, (db) => lastSets(db, ids));
+export const useSession = (id: string) => useQuery(`session:${id}`, (db) => getSession(db, id), true);
+/** Last time for each exercise of a workout, by the id of the item in it. */
+export function useLastSets(session: Session | null | undefined) {
+  const slots = (session?.exercises ?? []).map((e) => ({
+    key: e.id,
+    exerciseId: e.exerciseId,
+    workoutId: session!.workoutId,
+    planId: e.plan?.id ?? null,
+  }));
+  return useQuery(`last:${JSON.stringify(slots)}`, (db) => lastSets(db, slots));
+}
 
 /** `forMax` names the exercises that have sets planned as a percentage. */
 export async function readPrefs(db: Db, forMax: Exercise[] = []): Promise<Prefs> {
@@ -64,8 +96,13 @@ function syncReminders(session: Session) {
   );
 }
 
+/** Until a workout is finished, no history or chart changes. */
+const reach = (before: Session, after: Session) =>
+  before.status === 'active' && after.status === 'active' ? ('live' as const) : undefined;
+
 export function useSessionActions() {
   const { db, write } = useStore();
+  const toast = useToast();
 
   /** Changes are applied to the stored copy, so quick taps cannot overwrite each other. */
   const update = (id: string, change: (s: Session) => Session) =>
@@ -73,8 +110,9 @@ export function useSessionActions() {
       const current = await getSession(db, id);
       if (!current) return;
       const next = change(current);
-      await saveSession(db, next);
+      await saveSession(db, next, current);
       if (next.status === 'active') syncReminders(next);
+      return reach(current, next);
     });
 
   return {
@@ -86,7 +124,7 @@ export function useSessionActions() {
         const running = await getActiveSession(db);
         if (running) {
           id = running.id;
-          return;
+          return 'live';
         }
         const ids = workout.groups.flatMap((g) => g.exercises.map((e) => e.exerciseId));
         const exercises = new Map<string, Exercise>();
@@ -102,13 +140,14 @@ export function useSessionActions() {
         const session = buildSession(
           run ? forWeek(workout, run.week) : workout,
           exercises,
-          await lastSets(db, ids),
+          await lastSets(db, slotsOf(workout)),
           await readPrefs(db, forMax),
           randomUUID,
         );
         await saveSession(db, once ? { ...session, workoutId: null } : session);
         syncReminders(session);
         id = session.id;
+        return 'live';
       });
       return id;
     },
@@ -139,8 +178,8 @@ export function useSessionActions() {
       await write(async (db) => {
         const session = await getSession(db, sessionId);
         if (!session) return;
-        const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
-        const planned = Array.from({ length: Math.max(1, last.length || 3) }, () =>
+        const last = (await lastSets(db, [slot(session, exercise)])).get('new') ?? NEVER;
+        const planned = Array.from({ length: Math.max(1, last.sets.length || 3) }, () =>
           newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
         );
         const prefs = await readPrefs(db);
@@ -148,45 +187,64 @@ export function useSessionActions() {
           exercise,
           null,
           { key: randomUUID(), kind: 'single', colourIndex: session.exercises.length % 3 },
-          prefill(exercise, planned, last, prefs, randomUUID),
+          // With no plan to fit, last time is the best guess wherever it was.
+          prefill(exercise, planned, { ...last, same: true }, prefs, randomUUID),
           randomUUID,
           prefs.bodyKg,
         );
-        await saveSession(db, { ...session, currentId: added.id, exercises: [...session.exercises, added] });
+        const next = { ...session, currentId: added.id, exercises: [...session.exercises, added] };
+        await saveSession(db, next, session);
+        syncReminders(next);
+        return reach(session, next);
       });
     },
-    /** The new exercise gets the same number of unticked sets. */
+    /** Sets already logged stay in the workout; the new exercise takes over the ones that are left. */
     async swapExercise(sessionId: string, itemId: string, exercise: Exercise) {
+      let old: SessionExercise | undefined;
+      let added = '';
       await write(async (db) => {
         const session = await getSession(db, sessionId);
-        const old = session?.exercises.find((e) => e.id === itemId);
+        old = session?.exercises.find((e) => e.id === itemId);
         if (!session || !old) return;
-        const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
-        // A saved alternate comes with its own sets and reps.
-        const at = old.plan?.alternates?.findIndex((a) => a.exerciseId === exercise.id) ?? -1;
-        const plan = old.plan && at >= 0 ? activateAlternate(old.plan, at, randomUUID) : null;
-        const planned =
-          plan?.sets ??
-          old.sets.map(() =>
-            newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
-          );
+        const { plan, sets } = swapPlan(old, exercise, randomUUID);
+        const last = (await lastSets(db, [slot(session, exercise, plan?.id)])).get('new') ?? NEVER;
         const prefs = await readPrefs(db, [exercise]);
-        const sets = prefill(exercise, planned, last, prefs, randomUUID);
-        const swapped = {
-          ...old,
-          plan: plan ?? old.plan,
-          exerciseId: exercise.id,
-          name: exercise.name,
-          bodyKg: exercise.metricType === 'bodyweight_load' ? (prefs.bodyKg ?? null) : null,
+        const filled = prefill(exercise, sets, last, prefs, randomUUID);
+        const swapped: SessionExercise = {
+          ...sessionExercise(
+            exercise,
+            plan,
+            old.group,
+            plan?.splitSides ? splitSides(filled, randomUUID) : filled,
+            randomUUID,
+            prefs.bodyKg,
+          ),
+          // With nothing logged on the old one, this takes its row, which stays open on the screen.
+          ...(old.sets.some((s) => s.completedAt) ? {} : { id: old.id, note: old.note }),
           swappedFromId: old.swappedFromId ?? old.exerciseId,
-          status: 'pending' as const,
-          sets,
         };
-        await saveSession(db, { ...session, exercises: session.exercises.map((e) => (e.id === itemId ? swapped : e)) });
+        added = swapped.id;
+        const next = swapItem(session, itemId, swapped);
+        await saveSession(db, next, session);
+        syncReminders(next);
+        return reach(session, next);
+      });
+      if (!old) return;
+      const before = old;
+      toast({
+        message: `Swapped ${before.name} for ${exercise.name}`,
+        undo: () => update(sessionId, (s) => unswap(s, before, added, randomUUID)),
       });
     },
   };
 }
+
+const slot = (session: Session, exercise: Exercise, planId: string | null = null): Slot => ({
+  key: 'new',
+  exerciseId: exercise.id,
+  workoutId: session.workoutId,
+  planId,
+});
 
 /** The current time, ticking once a second while `running`. */
 export function useNow(running: boolean): number {

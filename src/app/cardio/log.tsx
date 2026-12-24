@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ACTIVITY_NAMES, DETAIL_NAMES, DETAILS, distanceUnit, fromMetres, toMetres } from '@/domain/activity';
-import { addDays, formatDate, localDate } from '@/domain/dates';
+import { addDays, formatDate } from '@/domain/dates';
 import type { Activity, ActivityKind, MachineDetails } from '@/domain/diary';
 import { formatNumber } from '@/domain/units';
 import { newId, useSettings } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
+import { useToday } from '@/state/today';
 import { Button, Field, IconButton, Panel, Screen } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
@@ -25,7 +26,10 @@ function Form({ saved, kind, metric }: { saved?: Activity; kind: ActivityKind; m
   const diary = useDiary();
   const unit = distanceUnit(metric ? 'kg' : 'lb');
   const shown = (n: number | null | undefined) => (n == null ? '' : formatNumber(Math.round(n * 100) / 100));
-  const [date, setDate] = useState(saved?.localDate ?? localDate());
+  const today = useToday();
+  const [other, setOther] = useState(saved?.localDate ?? null);
+  const date = other ?? today;
+  const setDate = (d: string) => setOther(d === today && !saved ? null : d);
   const [draft, setDraft] = useState<Record<string, string>>({
     minutes: saved ? shown(saved.seconds / 60) : '',
     distance: shown(saved?.distanceM == null ? null : fromMetres(saved.distanceM, unit)),
@@ -53,7 +57,6 @@ function Form({ saved, kind, metric }: { saved?: Activity; kind: ActivityKind; m
   );
   const details = DETAILS[kind] ?? [];
   const minutes = n('minutes');
-  const today = localDate();
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

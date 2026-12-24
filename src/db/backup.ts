@@ -1,5 +1,5 @@
 // Backup is every row of every table, so a restore matches the original.
-import { MIGRATIONS } from './migrations';
+import { MIGRATIONS, REPAIR_TIMED } from './migrations';
 import { nowIso, type Db, type SqlValue } from './types';
 
 /** Parents before children. */
@@ -27,6 +27,27 @@ export const TABLES = [
   'settings',
 ] as const;
 
+/** The tables each version of the database added. A backup without one of its own is not whole. */
+export const SINCE: [number, readonly (typeof TABLES)[number][]][] = [
+  [1, ['exercises', 'exercise_media', 'workouts', 'workout_groups', 'workout_exercises', 'planned_sets', 'settings']],
+  [2, ['sessions', 'session_exercises', 'session_sets']],
+  [3, ['schedule_rules', 'schedule_overrides']],
+  [
+    7,
+    [
+      'body_metrics',
+      'progress_photos',
+      'readiness',
+      'challenges',
+      'foods',
+      'meals',
+      'intakes',
+      'activities',
+      'program_runs',
+    ],
+  ],
+];
+
 type Row = Record<string, SqlValue>;
 export type Backup = { app: 'workout-app'; schema: number; exportedAt: string; tables: Record<string, Row[]> };
 
@@ -43,15 +64,20 @@ export function parseBackup(text: string): Backup {
   } catch {
     throw new Error('This file is not a backup: it is not valid JSON.');
   }
-  if (data?.app !== 'workout-app' || typeof data.tables !== 'object')
+  if (data?.app !== 'workout-app' || typeof data.tables !== 'object' || data.tables === null)
     throw new Error('This file is not a Workout backup.');
+  if (!Number.isInteger(data.schema) || data.schema < 1) throw new Error(DAMAGED);
   if (data.schema > MIGRATIONS.length)
     throw new Error('This backup is from a newer version of the app. Update the app first.');
-  for (const rows of Object.values(data.tables)) {
-    if (!Array.isArray(rows)) throw new Error('This backup is damaged.');
-  }
+  const isRow = (row: unknown) => typeof row === 'object' && row !== null && !Array.isArray(row);
+  for (const rows of Object.values(data.tables))
+    if (!Array.isArray(rows) || !rows.every(isRow)) throw new Error(DAMAGED);
+  // Restoring replaces everything, so a part that is missing would be a part that is lost.
+  const missing = SINCE.some(([version, names]) => version <= data.schema && names.some((t) => !data.tables[t]));
+  if (missing || data.tables.exercises.length === 0) throw new Error(DAMAGED);
   return data;
 }
+const DAMAGED = 'This backup is not complete, so it was not restored. Nothing in the app has changed.';
 
 export function describeBackup(backup: Backup) {
   const live = (t: string) => (backup.tables[t] ?? []).filter((r) => r.deleted_at == null);
@@ -79,5 +105,7 @@ export async function restoreBackup(db: Db, backup: Backup): Promise<void> {
         );
       }
     }
+    // An older backup brings back what an update has repaired since.
+    await db.runAsync(REPAIR_TIMED, []);
   });
 }

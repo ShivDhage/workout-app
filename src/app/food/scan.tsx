@@ -4,12 +4,12 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { current, MealItemEditor, type DraftItem } from '@/components/meal-items';
 import { Scanner } from '@/components/scanner';
-import { localDate } from '@/domain/dates';
 import type { Food, MealSlot } from '@/domain/diary';
 import { slotAt } from '@/domain/nutrition';
 import { foodByBarcode, type FoundFood } from '@/platform/food-lookup';
 import { newId } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
+import { useToday } from '@/state/today';
 import { Button, Empty, Screen } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
@@ -22,7 +22,8 @@ type State =
   | { step: 'offline'; code: string };
 
 export default function ScanFoodScreen() {
-  const { date = localDate(), slot = slotAt(new Date().getHours()) } = useLocalSearchParams<{
+  const today = useToday();
+  const { date = today, slot = slotAt(new Date().getHours()) } = useLocalSearchParams<{
     date?: string;
     slot?: MealSlot;
   }>();

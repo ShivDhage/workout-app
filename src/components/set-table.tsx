@@ -41,10 +41,11 @@ const targetLabel = (item: SessionExercise, index: number) => {
   return text ? `Target ${text}` : '';
 };
 
-const lastLabel = (s: SessionSet | undefined) => {
+const lastLabel = (s: SessionSet | undefined, unit: WeightUnit) => {
   if (!s) return '–';
   if (s.seconds != null) return formatDuration(s.seconds);
-  if (s.weight != null) return `${formatNumber(s.weight)} × ${s.reps ?? '–'}`;
+  if (s.weight != null)
+    return `${formatNumber(s.weight)}${s.unit && s.unit !== unit ? ` ${s.unit}` : ''} × ${s.reps ?? '–'}`;
   return s.reps != null ? `${s.reps} reps` : '–';
 };
 
@@ -72,7 +73,12 @@ export function SetTable({
   const timed = exercise.metricType === 'duration';
   const weighted = !timed && exercise.metricType !== 'reps';
   const setUnit = item.sets.find((s) => s.unit)?.unit ?? exercise.unitOverride ?? unit;
-  const weightLabel = exercise.metricType === 'bodyweight_load' ? `+ ${setUnit}` : setUnit;
+  const labelFor = (u: WeightUnit) => (exercise.metricType === 'bodyweight_load' ? `+ ${u}` : u);
+  // Sets of one exercise can be in different units, after a switch from lb to kg.
+  const mixed = item.sets.some((s) => (s.unit ?? setUnit) !== setUnit);
+  // The exercise's own step is in the unit it is normally logged in.
+  const stepFor = (u: WeightUnit) =>
+    u === (exercise.unitOverride ?? unit) ? (exercise.weightStep ?? defaultStep(u)) : defaultStep(u);
   const next = item.sets.find((s) => !s.completedAt)?.id;
 
   return (
@@ -84,7 +90,7 @@ export function SetTable({
           </Text>
           {weighted && (
             <Text variant="small" quiet style={styles.head}>
-              {weightLabel}
+              {mixed ? 'Weight' : labelFor(setUnit)}
             </Text>
           )}
           <Text variant="small" quiet style={styles.head}>
@@ -95,6 +101,7 @@ export function SetTable({
       )}
       {item.sets.map((set, index) => {
         const done = set.completedAt != null;
+        const rowUnit = set.unit ?? setUnit;
         const number = setNumber(item.sets, index);
         const before = last && matchingSet(item.sets, index, last);
         // While logging, only the set in focus has steppers. The others can still be tapped and typed.
@@ -149,7 +156,7 @@ export function SetTable({
                   </View>
                 </Press>
                 <Text variant="small" quiet style={{ flex: 1, textAlign: 'right' }}>
-                  {before ? `Last time ${lastLabel(before)}` : targetLabel(item, index)}
+                  {before ? `Last time ${lastLabel(before, rowUnit)}` : targetLabel(item, index)}
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -162,10 +169,10 @@ export function SetTable({
                       display={set.weight == null ? '–' : formatNumber(set.weight)}
                       highlight
                       onSet={(v) => change('weight', v)}
-                      onStep={(d) => bump('weight', d * (exercise.weightStep ?? defaultStep(setUnit)))}
+                      onStep={(d) => bump('weight', d * stepFor(rowUnit))}
                     />
                     <Text variant="small" quiet style={{ textAlign: 'center' }}>
-                      {weightLabel}
+                      {labelFor(rowUnit)}
                     </Text>
                   </View>
                 )}
@@ -192,7 +199,7 @@ export function SetTable({
                   onChange={(rpe) => actions.patch(set.id, (s) => ({ ...s, rpe }))}
                 />
               )}
-              {extras?.(set, setUnit)}
+              {extras?.(set, rowUnit)}
               <Press
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: false }}
@@ -229,7 +236,7 @@ export function SetTable({
               </Pressable>
               {!alwaysEditable && (
                 <Text variant="small" quiet style={styles.last}>
-                  {lastLabel(before)}
+                  {lastLabel(before, rowUnit)}
                 </Text>
               )}
               {weighted && (
@@ -237,13 +244,13 @@ export function SetTable({
                   label={`weight for set ${index + 1}`}
                   value={set.weight}
                   display={
-                    set.weight == null ? '–' : `${formatNumber(set.weight)}${alwaysEditable ? '' : ` ${setUnit}`}`
+                    set.weight == null
+                      ? '–'
+                      : `${formatNumber(set.weight)}${alwaysEditable && !mixed ? '' : ` ${rowUnit}`}`
                   }
                   quiet={!alwaysEditable && !done}
                   onSet={(v) => change('weight', v)}
-                  onStep={
-                    editable ? (d) => bump('weight', d * (exercise.weightStep ?? defaultStep(setUnit))) : undefined
-                  }
+                  onStep={editable ? (d) => bump('weight', d * stepFor(rowUnit)) : undefined}
                 />
               )}
               <NumberValue

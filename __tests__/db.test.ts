@@ -4,9 +4,9 @@ import { listExercises, listMedia, saveExercise, setMedia, setMediaDeleted } fro
 import { MIGRATIONS, migrate } from '@/db/migrations';
 import { seedLibrary, type Library } from '@/db/seed';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
-import type { Db, SqlValue } from '@/db/types';
-import { exportBackup, parseBackup, restoreBackup } from '@/db/backup';
-import { getActiveSession, lastSets, listSessions, saveSession } from '@/db/sessions';
+import type { Db } from '@/db/types';
+import { exportBackup, parseBackup, restoreBackup, SINCE } from '@/db/backup';
+import { getActiveSession, lastSets, listSessions, saveSession, slotsOf } from '@/db/sessions';
 import { buildSession, completeSet } from '@/domain/session';
 import { readSchedule, saveSchedule } from '@/db/schedule';
 import { setWeekday } from '@/domain/schedule';
@@ -16,28 +16,8 @@ import { estimateMinutes } from '@/domain/estimate';
 import { sampleWorkout } from '@/domain/sample';
 import { summariseSets } from '@/domain/summary';
 
-const { DatabaseSync } = require('node:sqlite');
-
-function memoryDb() {
-  const sqlite = new DatabaseSync(':memory:');
-  const db: Db = {
-    execAsync: async (sql) => sqlite.exec(sql),
-    runAsync: async (sql, params: SqlValue[]) => sqlite.prepare(sql).run(...params),
-    getAllAsync: async (sql, params) => sqlite.prepare(sql).all(...params),
-    getFirstAsync: async (sql, params) => sqlite.prepare(sql).get(...params) ?? null,
-    withTransactionAsync: async (task) => {
-      sqlite.exec('BEGIN');
-      try {
-        await task();
-        sqlite.exec('COMMIT');
-      } catch (error) {
-        sqlite.exec('ROLLBACK');
-        throw error;
-      }
-    },
-  };
-  return { db, sqlite };
-}
+import { memoryDb } from './support/db';
+import { finished, item, loggedSet, workout } from './support/build';
 
 async function ready() {
   const { db, sqlite } = memoryDb();
@@ -158,7 +138,9 @@ describe('logging and backup', () => {
     await saveWorkout(db, removeExercise(workout, e.plan!.id));
     const [kept] = await listSessions(db);
     expect(kept.exercises.map((x) => x.name)).toContain(e.name);
-    expect((await lastSets(db, [e.exerciseId])).get(e.exerciseId)).toHaveLength(1);
+    const slot = { key: 'x', exerciseId: e.exerciseId, workoutId: workout.id, planId: e.plan!.id };
+    expect((await lastSets(db, [slot])).get('x')).toMatchObject({ same: true, sets: [{ id: e.sets[0].id }] });
+    expect((await lastSets(db, [{ ...slot, workoutId: 'other' }])).get('x')!.same).toBe(false);
   });
 
   it('restores a backup onto a fresh install so it matches', async () => {
@@ -208,5 +190,117 @@ describe('alternates storage', () => {
     const read = (await listWorkouts(db)).find((w) => w.id === workout.id)!;
     expect(read.groups[1].exercises[0].alternates).toEqual(first.alternates);
     expect(read.groups[2].exercises[0].alternates).toBeUndefined();
+  });
+});
+
+test('each place in a workout has its own last time, even for the same exercise', async () => {
+  const { db } = await ready();
+  const [press] = await listExercises(db);
+  const plan = workout('Circuit', [item(press, 1, [3, 5]), item(press, 1, [12, 15])]);
+  const [heavy, light] = plan.groups.map((g) => g.exercises[0]);
+  const other = workout('Halves', [item(press, 1, [8, 10])]);
+  await saveWorkout(db, plan);
+  await saveWorkout(db, other);
+  await saveSession(
+    db,
+    finished(plan, '2026-03-02', [
+      [press, [loggedSet(80, 5)], heavy],
+      [press, [loggedSet(45, 15)], light],
+    ]),
+  );
+  await saveSession(db, finished(other, '2026-03-04', [[press, [loggedSet(60, 9)], other.groups[0].exercises[0]]]));
+  const last = await lastSets(db, slotsOf(plan));
+  expect(last.get(heavy.id)).toMatchObject({ same: true, sets: [{ weight: 80, reps: 5 }] });
+  expect(last.get(light.id)).toMatchObject({ same: true, sets: [{ weight: 45, reps: 15 }] });
+  // A workout that is new borrows from the latest one, and says so.
+  const [slot] = slotsOf(workout('New', [item(press, 1, [8, 10])]));
+  expect((await lastSets(db, [slot])).get(slot.key)).toMatchObject({ same: false, sets: [{ weight: 60 }] });
+});
+
+test('ticking a set writes that set, not the whole workout', async () => {
+  const { db } = await ready();
+  const [a, b] = await listExercises(db);
+  const plan = workout('Circuit', [item(a, 5, [8, 10]), item(b, 5, [8, 10])]);
+  const exercises = new Map([a, b].map((e) => [e.id, e]));
+  const before = buildSession(plan, exercises, new Map(), { unit: 'lb', restSeconds: 90 }, newId);
+  await saveSession(db, before);
+  const writes: string[] = [];
+  const counted: Db = { ...db, runAsync: (sql, params) => (writes.push(sql), db.runAsync(sql, params)) };
+  const [first] = before.exercises;
+  const after = completeSet(before, first.id, first.sets[0].id, 90);
+  await saveSession(counted, after, before);
+  expect(writes.length).toBeLessThanOrEqual(3);
+  expect(await getActiveSession(db)).toEqual(after);
+});
+
+test('an update repairs exercises that an import made timed, and leaves real timed ones', async () => {
+  const { db, sqlite } = memoryDb();
+  const repair = MIGRATIONS.findIndex((m) => m.includes("SET metric_type = 'weight_reps'"));
+  await migrate(db, MIGRATIONS.slice(0, repair));
+  await seedLibrary(db, library as Library);
+  const [press] = await listExercises(db);
+  const mine = (id: string, name: string) => ({
+    ...press,
+    id,
+    name,
+    metricType: 'duration' as const,
+    isCustom: true,
+    sourceId: null,
+  });
+  const [sled, hang] = [mine('own-1', 'Zigzag Sled Heave'), mine('own-2', 'Towel Hang')];
+  await saveExercise(db, sled);
+  await saveExercise(db, hang);
+  await saveSession(
+    db,
+    finished(null, '2026-03-02', [
+      [sled, [loggedSet(50, 8)]],
+      [hang, [{ ...loggedSet(0, 0), weight: null, unit: null, reps: null, seconds: 40 }]],
+    ]),
+  );
+  const history = await listSessions(db);
+  const old = await exportBackup(db);
+  await migrate(db);
+  const type = (id: string) => sqlite.prepare('SELECT metric_type AS t FROM exercises WHERE id = ?').get(id).t;
+  expect([type('own-1'), type('own-2')]).toEqual(['weight_reps', 'duration']);
+  expect(await listSessions(db)).toEqual(history);
+  // Restoring a backup from before the update does not bring the fault back.
+  await restoreBackup(db, old);
+  expect([type('own-1'), type('own-2')]).toEqual(['weight_reps', 'duration']);
+});
+
+describe('incomplete backups', () => {
+  test('the list of what each version holds matches the migrations', async () => {
+    const { db, sqlite } = memoryDb();
+    const tables = () =>
+      sqlite
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .all()
+        .map((t: { name: string }) => t.name);
+    const seen = new Set<string>();
+    for (let version = 1; version <= MIGRATIONS.length; version++) {
+      await migrate(db, MIGRATIONS.slice(0, version));
+      const added = tables().filter((t: string) => !seen.has(t));
+      added.forEach((t: string) => seen.add(t));
+      expect([version, [...added].sort()]).toEqual([
+        version,
+        SINCE.filter(([v]) => v === version)
+          .flatMap(([, names]) => [...names])
+          .sort(),
+      ]);
+    }
+  });
+  test('a table that should be there is asked for, and one that is newer is not', async () => {
+    const { db } = await ready();
+    const full = await exportBackup(db);
+    const without = (name: string, schema = full.schema) => {
+      const { [name]: _, ...tables } = full.tables;
+      return () => parseBackup(JSON.stringify({ ...full, schema, tables }));
+    };
+    expect(without('session_sets')).toThrow('not complete');
+    expect(without('meals')).toThrow('not complete');
+    expect(without('meals', 3)).not.toThrow();
+    expect(() => parseBackup(JSON.stringify({ ...full, tables: { ...full.tables, exercises: [] } }))).toThrow(
+      'not complete',
+    );
   });
 });

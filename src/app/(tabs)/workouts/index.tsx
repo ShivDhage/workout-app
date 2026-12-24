@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { CoverFigure, CoverFill, coverMuscles, coverOf } from '@/components/cover';
 import library from '@/data/library.json';
-import { localDate, WEEKDAYS } from '@/domain/dates';
+import { WEEKDAYS } from '@/domain/dates';
 import { duplicateWorkout, emptyWorkout, exerciseCount } from '@/domain/builder';
 import { estimateMinutes } from '@/domain/estimate';
 import { mainMuscles, muscleNames } from '@/domain/muscles';
@@ -16,12 +16,14 @@ import { showMenu } from '@/platform/menu';
 import { newId, useExercises, useSetSetting, useSettings, useWorkoutActions, useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
 import { useSessionActions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Button, Empty, Header, IconButton, Screen } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Press } from '@/ui/press';
 import { Text } from '@/ui/text';
 
 export default function WorkoutsScreen() {
+  const today = useToday();
   const router = useRouter();
   const schedule = useSchedule();
   const sessions = useSessionActions();
@@ -93,7 +95,7 @@ export default function WorkoutsScreen() {
     const days = schedule
       ? ([null, 'A', 'B'] as const).flatMap((week) =>
           [1, 2, 3, 4, 5, 6, 0]
-            .filter((d) => weekdayWorkouts(schedule.rules, d, localDate(), week).includes(workout.id))
+            .filter((d) => weekdayWorkouts(schedule.rules, d, today, week).includes(workout.id))
             .map((d) => `${week ? `${week} · ` : ''}${WEEKDAYS[d].slice(0, 3)}`),
         )
       : [];

@@ -217,6 +217,8 @@ function tidyName(raw: string): { name: string; notes: string[]; others: string[
     name = first;
     others = rest.map(capital);
   }
+  // "Floor press AMRAP" is the same lift; the sets already say how many reps.
+  name = name.replace(/\s+amrap$/i, '');
   if (/\s+superset$/i.test(name)) {
     name = name.replace(/\s+superset$/i, '');
     notes.push('Listed as a superset');
@@ -468,6 +470,9 @@ const ALSO_CALLED: Record<string, string> = {
   'jump rope': 'rope jumping',
   rower: 'rowing stationary',
   treadmill: 'running treadmill',
+  bike: 'bicycling stationary',
+  'exercise bike': 'bicycling stationary',
+  'stationary bike': 'bicycling stationary',
 };
 
 export function matchExercise(name: string, all: Exercise[]): Match {
@@ -517,7 +522,8 @@ export function customExercise(item: Pick<ImportItem, 'name' | 'sets'>, newId: N
     equipment: 'other',
     mechanic: null,
     movementPattern: 'other',
-    metricType: item.sets.every((s) => s.seconds != null) ? 'duration' : 'weight_reps',
+    metricType:
+      item.sets.length > 0 && item.sets.every((s) => s.seconds != null && !s.repsMin) ? 'duration' : 'weight_reps',
     cues: null,
     instructions: '',
     pinnedNote: '',

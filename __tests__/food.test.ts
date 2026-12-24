@@ -2,6 +2,7 @@
 import { addPoint, formatPace, routeClimb, routeMetres, routePaths, splits } from '@/domain/activity';
 import type { RoutePoint } from '@/domain/diary';
 import { COMMON, foodNamed, parseMeal, searchFoods } from '@/domain/foods';
+import { movementPattern } from '@/domain/classify';
 import { averages, EMPTY_PLAN, targetFor } from '@/domain/nutrition';
 import { assemble, candidates, checkPicks, choose, readRequest } from '@/domain/request';
 import { estimateMinutes } from '@/domain/estimate';
@@ -32,6 +33,38 @@ describe('meals in words', () => {
       ['Avocado', '75 g'],
     ]);
     expect(read('oatmeal with blueberries')[1]).toEqual(['Blueberries', '148 g']);
+  });
+  test('spreads and snacks get a normal helping, not a cup', () => {
+    const [toast, butter] = parseMeal('toast with butter');
+    expect([toast.kcal, butter.kcal]).toEqual([77, 100]);
+    expect(parseMeal('almonds')[0].portion).toBe('28 g');
+    expect(parseMeal('10 almonds')[0].portion).toBe('12 g');
+    expect(parseMeal('coffee with milk')[1].portion).toBe('31 g');
+    expect(parseMeal('vegetables')[0].source).toMatch(/^Vegetables, mixed/);
+  });
+  test.each([
+    ['1,5 cups rice', '237 g'],
+    ['one and a half cups of rice', '237 g'],
+    ['a cup and a half of rice', '237 g'],
+    ['2-3 eggs', '125 g'],
+    ['two or three eggs', '125 g'],
+    ['3x eggs', '150 g'],
+    ['eggs x3', '150 g'],
+    ['half a dozen eggs', '300 g'],
+    ['chicken breast 200g', '200 g'],
+    ['whey 1 scoop', '30 g'],
+    ['6 chicken nuggets', '96 g'],
+    ['I had 2 eggs for breakfast', '100 g'],
+    ['3 egg omelet', '183 g'],
+  ])('%s is %s', (text, portion) => {
+    expect(parseMeal(text).map((i) => i.portion)).toEqual([portion]);
+  });
+  test('a guess is marked, and a count of something unknown is not made up', () => {
+    expect(parseMeal('turkey sandwich')[0].guess).toBe(true);
+    expect(parseMeal('2 eggs')[0].guess).toBeUndefined();
+    expect(parseMeal('6 spring rolls')[0]).toMatchObject({ source: null, kcal: 0 });
+    // A dressing is not a salad.
+    expect(parseMeal('caesar salad')[0].source).toBeNull();
   });
   test('says so when a food is unknown', () => {
     expect(parseMeal('zorblax')[0]).toMatchObject({ source: null, kcal: 0 });
@@ -96,6 +129,49 @@ describe('workouts from a request', () => {
     expect(readRequest('an hour of heavy legs and back')).toMatchObject({ minutes: 60, goal: 'strength' });
     expect(readRequest('chest but no triceps')).toMatchObject({ focus: ['chest'], avoid: ['triceps'] });
     expect(readRequest('bodyweight, 20 minutes').equipment).toEqual(['body only']);
+  });
+  test('what is ruled out stays out, and only that', () => {
+    expect(readRequest('chest workout with no equipment')).toMatchObject({
+      focus: ['chest'],
+      avoid: [],
+      equipment: ['body only'],
+    });
+    const noBar = readRequest('back and biceps, no barbell');
+    expect(noBar).toMatchObject({ focus: ['lats', 'middle back', 'biceps'], avoid: [], without: ['barbell'] });
+    expect(noBar.equipment).not.toContain('barbell');
+    expect(noBar.equipment).toContain('cable');
+    expect(readRequest("don't train legs or arms").avoid).toEqual([
+      'quadriceps',
+      'hamstrings',
+      'glutes',
+      'calves',
+      'biceps',
+      'triceps',
+    ]);
+    expect(readRequest('chest day my shoulder is sore')).toMatchObject({ focus: ['chest'], avoid: ['shoulders'] });
+    expect(readRequest('sore shoulders legs')).toMatchObject({ avoid: ['shoulders'] });
+    expect(readRequest('heavy legs, bad knees')).toMatchObject({ goal: 'strength', limits: ['knees'] });
+    expect(readRequest('lower back hurts, chest').avoid).toEqual(['lower back']);
+    expect(readRequest('surprise me').understood).toBe(false);
+  });
+  test.each([
+    ['Heavy legs, one hour', 60],
+    ['legs, an hour and a half', 90],
+    ['1h30 push', 90],
+    ['half an hour of core', 30],
+    ['half hour abs', 30],
+    ['thirty five minutes back', 35],
+    ['1 hour 15 minutes', 75],
+    ['1.5 hours legs', 90],
+    ['legs', 45],
+  ])('%s is %i minutes', (text, minutes) => {
+    expect(readRequest(text).minutes).toBe(minutes);
+  });
+  test('sore knees leave out squats and lunges', () => {
+    const exercises = SEED_EXERCISES.map((e) => ({ ...e, movementPattern: movementPattern(e as never) }));
+    const pool = candidates(exercises, readRequest('legs, knees hurt'));
+    expect(pool.length).toBeGreaterThan(3);
+    expect(pool.some((e) => e.movementPattern === 'squat')).toBe(false);
   });
   test.each([
     '35 mins, dumbbells only, shoulders sore',

@@ -24,34 +24,37 @@ export function setActions(
       else update((s) => completeSet(s, itemId, set.id, defaultRest));
     },
     duplicate: (set) => {
-      const copy = { ...set, id: randomUUID(), completedAt: null };
-      patchSets((sets) => sets.flatMap((s) => (s.id === set.id ? [s, copy] : [s])));
-      toast({ message: 'Duplicated set', undo: () => patchSets((sets) => sets.filter((s) => s.id !== copy.id)) });
+      const id = randomUUID();
+      // From the stored set, which has a number typed a moment ago.
+      patchSets((sets) => sets.flatMap((s) => (s.id === set.id ? [s, { ...s, id, completedAt: null }] : [s])));
+      toast({ message: 'Duplicated set', undo: () => patchSets((sets) => sets.filter((s) => s.id !== id)) });
     },
     dropAfter: (set) => {
-      const unit = set.unit ?? 'lb';
-      const copy: SessionSet = {
-        ...set,
-        id: randomUUID(),
+      const id = randomUUID();
+      const drop = (s: SessionSet): SessionSet => ({
+        ...s,
+        id,
         setType: 'drop',
-        weight: set.weight == null ? null : roundTo(set.weight * 0.8, defaultStep(unit)),
+        weight: s.weight == null ? null : roundTo(s.weight * 0.8, defaultStep(s.unit ?? 'lb')),
         rpe: null,
         completedAt: null,
-      };
-      patchSets((sets) => sets.flatMap((s) => (s.id === set.id ? [s, copy] : [s])));
+      });
+      patchSets((sets) => sets.flatMap((s) => (s.id === set.id ? [s, drop(s)] : [s])));
     },
     remove: (set) => {
       let at = 0;
+      let gone = set;
       patchSets((sets) => {
         at = Math.max(
           0,
           sets.findIndex((s) => s.id === set.id),
         );
+        gone = sets[at] ?? set;
         return sets.filter((s) => s.id !== set.id);
       });
       toast({
         message: 'Deleted set',
-        undo: () => patchSets((sets) => [...sets.slice(0, at), set, ...sets.slice(at)]),
+        undo: () => patchSets((sets) => [...sets.slice(0, at), gone, ...sets.slice(at)]),
       });
     },
   };

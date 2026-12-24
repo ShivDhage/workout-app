@@ -1,7 +1,7 @@
 // The run or ride being recorded. It lives outside React, because readings keep coming with the screen locked.
 import { useSyncExternalStore } from 'react';
 
-import { writeSetting } from '@/db/settings';
+import { readSettings, writeSetting } from '@/db/settings';
 import { addPoint, routeClimb, routeMetres } from '@/domain/activity';
 import { localDate } from '@/domain/dates';
 import type { Activity, ActivityKind, RoutePoint } from '@/domain/diary';
@@ -62,7 +62,7 @@ export const liveSeconds = (a: LiveActivity, now = Date.now()) =>
 const peek = () => live;
 
 export function useLiveActivity() {
-  const { write } = useStore();
+  const { db, write } = useStore();
   const diary = useDiary();
   const setSetting = useSetSetting();
   const stored = useSettingText(KEY);
@@ -81,12 +81,21 @@ export function useLiveActivity() {
     if (now) set({ ...now, background: result.background, resumedAt: Date.now(), gap: true }, true);
     return null;
   };
+  /** Brings back one that was cut off, paused at its last reading. */
+  const recover = (left: LiveActivity) => {
+    connect();
+    const last = left.route.at(-1)?.at ?? left.resumedAt ?? 0;
+    set({ ...left, banked: liveSeconds(left, Math.max(last, left.resumedAt ?? 0)), resumedAt: null, gap: true }, true);
+  };
   return {
     current,
     /** One that was cut off when the app closed. It can be continued or saved. */
     left: current ? null : json<LiveActivity | null>(stored, null),
     /** Returns what is wrong, or null when it is recording. */
     async start(kind: ActivityKind) {
+      // The stored copy is the only one of a run that was cut off, so it is never written over.
+      if (peek() || json<LiveActivity | null>((await readSettings(db))[KEY], null))
+        return 'Another activity is not finished yet. Save or discard it first.';
       connect();
       set(
         {
@@ -112,15 +121,7 @@ export function useLiveActivity() {
       stopTracking();
     },
     resume: track,
-    /** Brings back one that was cut off, paused at its last reading. */
-    recover(left: LiveActivity) {
-      connect();
-      const last = left.route.at(-1)?.at ?? left.resumedAt ?? 0;
-      set(
-        { ...left, banked: liveSeconds(left, Math.max(last, left.resumedAt ?? 0)), resumedAt: null, gap: true },
-        true,
-      );
-    },
+    recover,
     async finish(): Promise<string | null> {
       const a = peek();
       if (!a) return null;

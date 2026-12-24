@@ -53,8 +53,13 @@ describe('sessions', () => {
   it('prefills from last time, else from the plan', () => {
     const fresh = start();
     expect(fresh.exercises[0].sets[0]).toMatchObject({ weight: null, reps: 10, unit: 'lb', completedAt: null });
-    const last = new Map([['a', [{ ...fresh.exercises[0].sets[0], weight: 20, unit: 'kg' as const, reps: 6 }]]]);
-    expect(start(last).exercises[0].sets.map((s) => [s.weight, s.unit, s.reps])).toEqual([
+    const before = { ...fresh.exercises[0].sets[0], weight: 20, unit: 'kg' as const, reps: 6 };
+    const plan = workout();
+    const again = (same: boolean) =>
+      buildSession(plan, all, new Map([[plan.groups[0].exercises[0].id, { sets: [before], same }]]), prefs, newId);
+    // Six reps in another workout do not fit a plan of ten.
+    expect(again(false).exercises[0].sets[0]).toMatchObject({ weight: null, reps: 10 });
+    expect(again(true).exercises[0].sets.map((s) => [s.weight, s.unit, s.reps])).toEqual([
       [20, 'kg', 6],
       [20, 'kg', 10],
       [20, 'kg', 10],

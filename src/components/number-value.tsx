@@ -1,8 +1,9 @@
 // A number that opens a keypad when tapped, with optional steppers that repeat while held.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { tap } from '@/platform/haptics';
+import { useDraft } from '@/ui/drafts';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { FONTS, TOUCH, useTheme } from '@/ui/theme';
@@ -41,6 +42,9 @@ function StepButton({
   );
 }
 
+const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text.trim().replace(',', '.')));
+const sameNumber = (a: string, b: string) => toNumber(a) === toNumber(b);
+
 export function NumberValue({
   label,
   value,
@@ -63,13 +67,15 @@ export function NumberValue({
   quiet?: boolean;
 }) {
   const { colors } = useTheme();
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const commit = () => {
-    const next = Number(draft?.replace(',', '.'));
-    if (draft !== null && draft.trim() !== '' && Number.isFinite(next) && next >= 0) onSet(next);
-    setDraft(null);
-  };
+  // Nothing typed, or nothing that is a number, leaves the value as it was.
+  const draft = useDraft(
+    value == null ? '' : String(value),
+    (text) => {
+      const next = toNumber(text);
+      if (Number.isFinite(next) && next >= 0 && next !== value) onSet(next);
+    },
+    sameNumber,
+  );
 
   return (
     <View
@@ -79,17 +85,17 @@ export function NumberValue({
         big && styles.bigBox,
       ]}>
       {onStep && <StepButton direction={-1} label={label} onStep={onStep} big={big} />}
-      {draft !== null ? (
+      {draft.text !== null ? (
         <TextInput
           autoFocus
           selectTextOnFocus
           accessibilityLabel={label}
           keyboardType="decimal-pad"
           returnKeyType="done"
-          value={draft}
-          onChangeText={setDraft}
-          onBlur={commit}
-          onSubmitEditing={commit}
+          value={draft.text}
+          onChangeText={draft.type}
+          onBlur={draft.close}
+          onSubmitEditing={draft.close}
           style={[styles.value, styles.input, { color: colors.text }, big && { fontSize: 42, minHeight: 76 }]}
         />
       ) : (
@@ -97,7 +103,7 @@ export function NumberValue({
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${display ?? value ?? 'none'}. Edit`}
           style={styles.value}
-          onPress={() => setDraft(value == null ? '' : String(value))}>
+          onPress={draft.open}>
           <Text
             variant={big ? 'display' : 'number'}
             quiet={quiet}

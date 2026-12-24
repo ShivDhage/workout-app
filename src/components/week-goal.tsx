@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 
-import { localDate } from '@/domain/dates';
 import { weekGoal } from '@/domain/goal';
 import type { Schedule } from '@/domain/schedule';
 import type { Session } from '@/domain/session';
 import { weeklyTotals, weekStreak } from '@/domain/stats';
 import type { Settings } from '@/state/data';
+import { useToday } from '@/state/today';
 import { Panel } from '@/ui/controls';
 import { Icon, type IconName } from '@/ui/icon';
 import { Ring } from '@/ui/ring';
@@ -35,10 +35,11 @@ export function WeekGoal({
   schedule: Schedule;
 }) {
   const { colors } = useTheme();
-  const today = localDate();
-  const goal = weekGoal(settings.weeklyGoal, schedule, today, settings.weekStartsOn);
+  const today = useToday();
   const week = weeklyTotals(sessions, today, settings.weekStartsOn, 1)[0];
-  const streak = weekStreak(sessions, today, settings.weekStartsOn, goal, settings.frozenWeeks);
+  const goalOf = (start: string) => weekGoal(settings.goals, schedule, start);
+  const goal = goalOf(week.start);
+  const streak = weekStreak(sessions, today, settings.weekStartsOn, goalOf, settings.frozenWeeks);
   return (
     <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
       <View accessible accessibilityLabel={`${week.days} of ${goal} training days this week`}>

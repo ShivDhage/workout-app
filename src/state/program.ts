@@ -13,6 +13,7 @@ import { useToast } from '@/ui/overlays';
 import { newId, useExercises, useSettings, useWorkouts } from './data';
 import { useEntries } from './diary';
 import { useStore } from './store';
+import { useToday } from './today';
 
 /** The program running on a date, with the week it is in. A one-week light week wins over a longer program. */
 export function activeRun(runs: ProgramRun[], date: DateKey) {
@@ -24,8 +25,9 @@ export function activeRun(runs: ProgramRun[], date: DateKey) {
 }
 
 export function useActiveRun() {
+  const today = useToday();
   const runs = useEntries('program_runs');
-  return runs && activeRun(runs, localDate());
+  return runs && activeRun(runs, today);
 }
 
 export const readActiveRun = async (db: Db, date: DateKey) => activeRun(await listEntries(db, 'program_runs'), date);

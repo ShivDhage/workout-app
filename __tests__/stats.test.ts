@@ -1,4 +1,6 @@
 import type { Session, SessionSet } from '@/domain/session';
+import { changeGoal, weekGoal } from '@/domain/goal';
+import { setWeekday, type Rule } from '@/domain/schedule';
 import { consistency, muscleSets, recovery, volumeLevel, weeklyTotals, weekStreak } from '@/domain/stats';
 import type { Exercise } from '@/domain/types';
 
@@ -86,11 +88,11 @@ test('volume levels', () => {
 test('the current week never breaks a streak, a missed one does, a frozen one does not', () => {
   const two = (a: string, b: string) => [session(a), session(b)];
   const met = [...two('2026-12-14', '2026-12-16'), ...two('2026-12-07', '2026-12-09')];
-  expect(weekStreak(met, '2026-12-24', 1, 2).current).toBe(2);
-  expect(weekStreak([...met, ...two('2026-12-21', '2026-12-23')], '2026-12-24', 1, 2).current).toBe(3);
+  expect(weekStreak(met, '2026-12-24', 1, () => 2).current).toBe(2);
+  expect(weekStreak([...met, ...two('2026-12-21', '2026-12-23')], '2026-12-24', 1, () => 2).current).toBe(3);
   const gap = [...two('2026-12-14', '2026-12-16'), ...two('2026-11-30', '2026-12-02')];
-  expect(weekStreak(gap, '2026-12-24', 1, 2)).toEqual({ current: 1, best: 1 });
-  expect(weekStreak(gap, '2026-12-24', 1, 2, new Set(['2026-12-07'])).current).toBe(2);
+  expect(weekStreak(gap, '2026-12-24', 1, () => 2)).toEqual({ current: 1, best: 1 });
+  expect(weekStreak(gap, '2026-12-24', 1, () => 2, new Set(['2026-12-07'])).current).toBe(2);
 });
 
 test('recovery rises with time since training', () => {
@@ -103,4 +105,23 @@ test('recovery rises with time since training', () => {
 test('the consistency grid leaves out days to come', () => {
   const grid = consistency([session('2026-12-21')], '2026-12-24', 1, 2);
   expect(grid[1].map((d) => d.sets)).toEqual([2, 0, 0, 0, null, null, null]);
+});
+
+describe('weekly goal', () => {
+  // Week A, with three days, starts on Monday 7 December. Week B has five.
+  let n = 0;
+  const anchor = '2026-12-07';
+  const plan = (days: number[], week: 'A' | 'B', rules: Rule[]) =>
+    days.reduce((all, day) => setWeekday(all, day, ['w'], anchor, () => `r${++n}`, week, anchor), rules);
+  const schedule = { rules: plan([1, 2, 3, 5, 6], 'B', plan([1, 3, 5], 'A', [])), overrides: [] };
+  test('follows the plan of each week', () => {
+    expect(['2026-12-07', '2026-12-14', '2026-12-21'].map((w) => weekGoal([], schedule, w))).toEqual([3, 5, 3]);
+    expect(weekGoal([], { rules: [], overrides: [] }, '2026-12-07')).toBe(3);
+  });
+  test('a new number counts from this week, so past weeks are judged as they were', () => {
+    const log = changeGoal([], 4, 2, '2026-12-21');
+    expect(['2026-12-14', '2026-12-21', '2026-12-28'].map((w) => weekGoal(log, schedule, w))).toEqual([4, 2, 2]);
+    const again = changeGoal(log, 2, null, '2026-12-21');
+    expect(['2026-12-14', '2026-12-21'].map((w) => weekGoal(again, schedule, w))).toEqual([4, 3]);
+  });
 });

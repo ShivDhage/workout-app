@@ -9,9 +9,24 @@ export async function shareText(name: string, text: string, mimeType: string) {
   await Sharing.shareAsync(file.uri, { mimeType });
 }
 
-/** Kept in app storage, so a restore can be undone by hand. */
+// Names sort by time. The first version of the app kept a single 'before-last-restore'.
+const COPY = /^before-(last-restore|restore-[\d-]+)\.json$/;
+const KEPT = 3;
+const copies = () =>
+  Paths.document
+    .list()
+    .filter((f): f is File => f instanceof File && COPY.test(f.name))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+/** Kept in app storage, so a restore can be undone. The last few stay, in case of two restores in a row. */
 export async function keepSafetyCopy(text: string) {
-  await new File(Paths.document, 'before-last-restore.json').write(text);
+  await new File(Paths.document, `before-restore-${Date.now()}.json`).write(text);
+  for (const old of copies().slice(0, -KEPT)) old.delete();
+}
+
+/** What was in the app before the last restore. */
+export async function lastSafetyCopy(): Promise<string | null> {
+  return (await copies().at(-1)?.text()) ?? null;
 }
 
 export async function pickText(): Promise<string | null> {

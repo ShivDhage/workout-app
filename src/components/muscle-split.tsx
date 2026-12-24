@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 
-import { addDays, localDate } from '@/domain/dates';
+import { addDays } from '@/domain/dates';
 import type { Session } from '@/domain/session';
 import { muscleSets, split } from '@/domain/stats';
 import type { Exercise } from '@/domain/types';
 import { formatNumber } from '@/domain/units';
+import { useToday } from '@/state/today';
 import { Panel } from '@/ui/controls';
 import { Text } from '@/ui/text';
 import { useTheme } from '@/ui/theme';
@@ -12,7 +13,7 @@ import { useTheme } from '@/ui/theme';
 /** How the last four weeks of sets divide over the body. */
 export function MuscleSplit({ sessions, exercises }: { sessions: Session[]; exercises: Map<string, Exercise> }) {
   const { colors } = useTheme();
-  const today = localDate();
+  const today = useToday();
   const parts = split(muscleSets(sessions, exercises, addDays(today, -27), today));
   const most = Math.max(...parts.map((p) => p.share));
   if (most === 0)

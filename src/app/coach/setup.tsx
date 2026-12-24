@@ -14,7 +14,7 @@ import {
   type Profile,
 } from '@/domain/templates';
 import { confirm } from '@/platform/confirm';
-import { newId, useSetSetting, useSettings } from '@/state/data';
+import { newId, useSetSetting, useSetWeeklyGoal, useSettings } from '@/state/data';
 import { usePrograms } from '@/state/program';
 import { Button, Chip, Choice, Panel, Screen, SectionTitle, Segmented, Stepper } from '@/ui/controls';
 import { Text } from '@/ui/text';
@@ -25,6 +25,7 @@ export default function SetupScreen() {
   const router = useRouter();
   const settings = useSettings();
   const setSetting = useSetSetting();
+  const setGoal = useSetWeeklyGoal();
   const programs = usePrograms();
   const [draft, setDraft] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ export default function SetupScreen() {
 
   const save = async () => {
     await setSetting('profile', JSON.stringify(profile));
-    await setSetting('weekly_goal', String(profile.days));
+    await setGoal(profile.days);
     await setSetting('onboarded', '1');
     if (settings.gyms.length === 0) {
       const gym = { id: newId(), name: KIT_NAMES[profile.kit], equipment: KIT_EQUIPMENT[profile.kit], plates: {} };

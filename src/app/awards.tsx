@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { badges, CHALLENGE_NAMES, challengeValue, type Badge } from '@/domain/awards';
-import { addDays, formatDate, localDate, weekOf } from '@/domain/dates';
+import { addDays, formatDate, weekOf } from '@/domain/dates';
 import { CHALLENGE_KINDS, type Challenge, type ChallengeKind } from '@/domain/diary';
 import { weekGoal } from '@/domain/goal';
 import { weeklyTotals, weekStreak } from '@/domain/stats';
@@ -11,6 +11,7 @@ import { newId, useExercises, useSetSetting, useSettings } from '@/state/data';
 import { useDiary, useEntries } from '@/state/diary';
 import { useSchedule } from '@/state/schedule';
 import { useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 import { Button, Choice, Field, IconButton, Panel, Screen, SectionTitle, Segmented, SwitchRow } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Ring } from '@/ui/ring';
@@ -21,6 +22,7 @@ const SUGGESTED: Record<ChallengeKind, number> = { workouts: 12, days: 12, sets:
 const LENGTHS = ['7', '30', '90'] as const;
 
 export default function AwardsScreen() {
+  const today = useToday();
   const { colors } = useTheme();
   const settings = useSettings();
   const sessions = useSessions();
@@ -35,9 +37,9 @@ export default function AwardsScreen() {
   const [length, setLength] = useState<(typeof LENGTHS)[number]>('30');
   if (!settings || !sessions || !exercises || !schedule || !challenges) return null;
 
-  const today = localDate();
-  const goal = weekGoal(settings.weeklyGoal, schedule, today, settings.weekStartsOn);
-  const streak = weekStreak(sessions, today, settings.weekStartsOn, goal, settings.frozenWeeks);
+  const goalOf = (start: string) => weekGoal(settings.goals, schedule, start);
+  const goal = goalOf(weekOf(today, settings.weekStartsOn)[0]);
+  const streak = weekStreak(sessions, today, settings.weekStartsOn, goalOf, settings.frozenWeeks);
   const all = badges(sessions, streak.best, settings.unit, (id) => exercises.get(id)?.trackRecords ?? true);
   const weeks = weeklyTotals(sessions, today, settings.weekStartsOn, 4).reverse();
   const nextWeek = addDays(weekOf(today, settings.weekStartsOn)[0], 7);
@@ -104,7 +106,7 @@ export default function AwardsScreen() {
             {streak.current} {streak.current === 1 ? 'week' : 'weeks'}
           </Text>
           <Text variant="small" quiet>
-            in a row with {goal} training {goal === 1 ? 'day' : 'days'} or more. Best: {streak.best}.
+            in a row reaching your goal, which is {goal} {goal === 1 ? 'day' : 'days'} this week. Best: {streak.best}.
           </Text>
         </View>
       </Panel>
@@ -115,7 +117,7 @@ export default function AwardsScreen() {
           ...weeks.map((w, i) => ({
             start: w.start,
             title: i === 0 ? 'This week' : `Week of ${formatDate(w.start)}`,
-            detail: `${w.days} of ${goal} days${w.days >= goal ? ', goal met' : ''}`,
+            detail: `${w.days} of ${goalOf(w.start)} days${w.days >= goalOf(w.start) ? ', goal met' : ''}`,
           })),
         ].map((w) => (
           <SwitchRow

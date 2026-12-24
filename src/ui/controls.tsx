@@ -1,4 +1,4 @@
-import { Children, useState, type ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import {
   Platform,
   Pressable,
@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tap } from '@/platform/haptics';
 
+import { useDraft } from './drafts';
 import { Icon, type IconName } from './icon';
 import { Press } from './press';
 import { Text } from './text';
@@ -521,23 +522,18 @@ export function CommitField({
   onCommit,
   ...props
 }: Omit<React.ComponentProps<typeof Field>, 'value'> & { value: string; onCommit: (text: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const draft = useDraft(value, (text) => text !== value && onCommit(text), sameText);
   return (
     <Field
       {...props}
-      value={draft ?? value}
-      onChangeText={setDraft}
-      onEndEditing={() => {
-        if (draft !== null && draft !== value) onCommit(draft);
-        setDraft(null);
-      }}
-      onBlur={() => {
-        if (draft !== null && draft !== value) onCommit(draft);
-        setDraft(null);
-      }}
+      value={draft.text ?? value}
+      onChangeText={draft.type}
+      onEndEditing={draft.close}
+      onBlur={draft.close}
     />
   );
 }
+const sameText = (a: string, b: string) => a.trim() === b.trim();
 
 export function Stepper({
   label,

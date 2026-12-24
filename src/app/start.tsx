@@ -1,11 +1,11 @@
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
-import { localDate } from '@/domain/dates';
 import { plannedOn } from '@/domain/schedule';
 import { useWorkouts } from '@/state/data';
 import { useSchedule } from '@/state/schedule';
 import { useActiveSession, useSessionActions, useSessions } from '@/state/session';
+import { useToday } from '@/state/today';
 
 let starting = false;
 
@@ -18,7 +18,7 @@ export default function StartScreen() {
   const active = useActiveSession();
   const actions = useSessionActions();
   const ready = workouts && schedule && sessions && active !== undefined;
-  const today = localDate();
+  const today = useToday();
   const done = new Set(sessions?.filter((s) => s.localDate === today).map((s) => s.workoutId));
   const next = ready
     ? plannedOn(today, schedule)
