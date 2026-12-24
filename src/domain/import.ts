@@ -522,7 +522,8 @@ export function customExercise(item: Pick<ImportItem, 'name' | 'sets'>, newId: N
     equipment: 'other',
     mechanic: null,
     movementPattern: 'other',
-    metricType: item.sets.every((s) => s.seconds != null) ? 'duration' : 'weight_reps',
+    metricType:
+      item.sets.length > 0 && item.sets.every((s) => s.seconds != null && !s.repsMin) ? 'duration' : 'weight_reps',
     cues: null,
     instructions: '',
     pinnedNote: '',

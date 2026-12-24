@@ -5,7 +5,7 @@ import { saveExercise } from '@/db/exercises';
 import { saveSession, setSessionDeleted } from '@/db/sessions';
 import { formatDate, localDate } from '@/domain/dates';
 import { isDuplicate, parseHistory, toSession } from '@/domain/history-import';
-import { customExercise, matchExercise, nameWords } from '@/domain/import';
+import { customExercise, matchExercise, nameWords, type ImportSet } from '@/domain/import';
 import type { Exercise, WeightUnit } from '@/domain/types';
 import { pickText } from '@/platform/documents';
 import { newId, useLibrary, useSettings } from '@/state/data';
@@ -74,11 +74,21 @@ export default function ImportHistoryScreen() {
     setFailed('');
     try {
       const made = new Map<string, Exercise>();
+      // What was logged says whether a new exercise is timed or lifted.
+      const logged = new Map<string, ImportSet[]>();
+      for (const e of fresh.flatMap((s) => s.exercises)) {
+        const sets = e.sets.map((s) => ({
+          repsMin: s.reps ?? (s.weight ? 1 : null),
+          repsMax: s.reps,
+          seconds: s.seconds,
+        }));
+        logged.set(keyOf(e.name), [...(logged.get(keyOf(e.name)) ?? []), ...sets]);
+      }
       const exerciseFor = (name: string) => {
         const key = keyOf(name);
         const known = names.get(key);
         if (known?.match && !own.has(key)) return known.match;
-        const mine = made.get(key) ?? customExercise({ name, sets: [] }, newId);
+        const mine = made.get(key) ?? customExercise({ name, sets: logged.get(key) ?? [] }, newId);
         made.set(key, mine);
         return mine;
       };

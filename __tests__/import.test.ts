@@ -298,6 +298,10 @@ describe('alternates with their own sets', () => {
     expect(read('Floor press AMRAP [1][4+]')).toEqual(['Floor press', 1, 4, []]);
   });
 
+  it('makes an exercise with no sets known one that is lifted, not timed', () => {
+    expect(customExercise({ name: 'Sled push', sets: [] }, newId).metricType).toBe('weight_reps');
+  });
+
   it('knows the usual names for cardio machines', () => {
     expect(matchExercise('Jump rope', all).exercise?.name).toBe('Rope Jumping');
     expect(matchExercise('Rower', all).exercise?.name).toBe('Rowing, Stationary');

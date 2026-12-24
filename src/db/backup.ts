@@ -1,5 +1,5 @@
 // Backup is every row of every table, so a restore matches the original.
-import { MIGRATIONS } from './migrations';
+import { MIGRATIONS, REPAIR_TIMED } from './migrations';
 import { nowIso, type Db, type SqlValue } from './types';
 
 /** Parents before children. */
@@ -79,5 +79,7 @@ export async function restoreBackup(db: Db, backup: Backup): Promise<void> {
         );
       }
     }
+    // An older backup brings back what an update has repaired since.
+    await db.runAsync(REPAIR_TIMED, []);
   });
 }

@@ -3,6 +3,12 @@ import type { Db } from './types';
 const STAMPS = `created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT`;
 
 /** Append only. Index + 1 is the PRAGMA user_version after running it. */
+/** History import used to make every new exercise a timed one, which hid its weights. */
+export const REPAIR_TIMED = `UPDATE exercises SET metric_type = 'weight_reps', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+   WHERE is_custom = 1 AND metric_type = 'duration' AND id IN (
+     SELECT e.exercise_id FROM session_exercises e JOIN session_sets s ON s.session_exercise_id = e.id
+     WHERE s.completed_at IS NOT NULL AND s.weight_value IS NOT NULL AND s.reps IS NOT NULL);`;
+
 export const MIGRATIONS: string[] = [
   `CREATE TABLE exercises (
      id TEXT PRIMARY KEY, name TEXT NOT NULL, aliases TEXT NOT NULL, primary_muscles TEXT NOT NULL,
@@ -97,6 +103,7 @@ export const MIGRATIONS: string[] = [
      id TEXT PRIMARY KEY, name TEXT NOT NULL, starts_on TEXT NOT NULL, weeks TEXT NOT NULL, ended_on TEXT, ${STAMPS});`,
   // Pulse during a workout, as JSON.
   `ALTER TABLE sessions ADD COLUMN heart TEXT;`,
+  REPAIR_TIMED,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {

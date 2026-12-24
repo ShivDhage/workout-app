@@ -232,3 +232,38 @@ test('ticking a set writes that set, not the whole workout', async () => {
   expect(writes.length).toBeLessThanOrEqual(3);
   expect(await getActiveSession(db)).toEqual(after);
 });
+
+test('an update repairs exercises that an import made timed, and leaves real timed ones', async () => {
+  const { db, sqlite } = memoryDb();
+  const repair = MIGRATIONS.findIndex((m) => m.includes("SET metric_type = 'weight_reps'"));
+  await migrate(db, MIGRATIONS.slice(0, repair));
+  await seedLibrary(db, library as Library);
+  const [press] = await listExercises(db);
+  const mine = (id: string, name: string) => ({
+    ...press,
+    id,
+    name,
+    metricType: 'duration' as const,
+    isCustom: true,
+    sourceId: null,
+  });
+  const [sled, hang] = [mine('own-1', 'Zigzag Sled Heave'), mine('own-2', 'Towel Hang')];
+  await saveExercise(db, sled);
+  await saveExercise(db, hang);
+  await saveSession(
+    db,
+    finished(null, '2026-03-02', [
+      [sled, [loggedSet(50, 8)]],
+      [hang, [{ ...loggedSet(0, 0), weight: null, unit: null, reps: null, seconds: 40 }]],
+    ]),
+  );
+  const history = await listSessions(db);
+  const old = await exportBackup(db);
+  await migrate(db);
+  const type = (id: string) => sqlite.prepare('SELECT metric_type AS t FROM exercises WHERE id = ?').get(id).t;
+  expect([type('own-1'), type('own-2')]).toEqual(['weight_reps', 'duration']);
+  expect(await listSessions(db)).toEqual(history);
+  // Restoring a backup from before the update does not bring the fault back.
+  await restoreBackup(db, old);
+  expect([type('own-1'), type('own-2')]).toEqual(['weight_reps', 'duration']);
+});
