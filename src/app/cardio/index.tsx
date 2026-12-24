@@ -7,7 +7,8 @@ import { ACTIVITY_NAMES, activitySummary, distanceUnit, formatDistance, MACHINES
 import { addDays, formatDate, weekOf } from '@/domain/dates';
 import type { ActivityKind } from '@/domain/diary';
 import { useSettings } from '@/state/data';
-import { useLiveActivity } from '@/state/activity';
+import { useLiveActivity, type LiveActivity } from '@/state/activity';
+import { showMenu } from '@/platform/menu';
 import { useEntries } from '@/state/diary';
 import { useToday } from '@/state/today';
 import { Button, ListGroup, ListRow, Panel, Screen, SectionTitle, Stats } from '@/ui/controls';
@@ -29,6 +30,26 @@ export default function CardioScreen() {
   const now = inWeek(weeks[7]);
   const go = async (kind: ActivityKind) => {
     setMessage('');
+    const left = live.left;
+    if (left) {
+      const name = ACTIVITY_NAMES[left.kind].toLowerCase();
+      return showMenu(`Your last ${name} was not finished`, [
+        { label: 'Save it, then start', onPress: () => saveLeft(left).then(() => begin(kind)) },
+        { label: 'Continue it', onPress: () => open(left) },
+        { label: 'Discard it, then start', destructive: true, onPress: () => live.discard().then(() => begin(kind)) },
+      ]);
+    }
+    return begin(kind);
+  };
+  const open = (left: LiveActivity) => {
+    live.recover(left);
+    router.push('/cardio/live');
+  };
+  const saveLeft = (left: LiveActivity) => {
+    live.recover(left);
+    return live.finish();
+  };
+  const begin = async (kind: ActivityKind) => {
     const problem = await live.start(kind);
     if (problem) setMessage(problem);
     else router.push('/cardio/live');
@@ -48,14 +69,7 @@ export default function CardioScreen() {
             <Panel>
               <Text variant="heading">Unfinished {ACTIVITY_NAMES[live.left.kind].toLowerCase()}</Text>
               <Text quiet>The app closed while it was recording. Nothing up to then is lost.</Text>
-              <Button
-                kind="primary"
-                label="Open it"
-                onPress={() => {
-                  live.recover(live.left!);
-                  router.push('/cardio/live');
-                }}
-              />
+              <Button kind="primary" label="Open it" onPress={() => open(live.left!)} />
             </Panel>
           )}
           <SectionTitle title="Go outside" note="Records your route, distance and pace with GPS." />
