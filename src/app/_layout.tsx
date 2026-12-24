@@ -14,17 +14,21 @@ import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CrashScreen } from '@/components/crash-screen';
 import library from '@/data/library.json';
 import { migrate } from '@/db/migrations';
 import { seedLibrary, type Library } from '@/db/seed';
 import type { Db } from '@/db/types';
 import { useSettings } from '@/state/data';
-import { StoreProvider } from '@/state/store';
+import { DATABASE, StoreProvider } from '@/state/store';
 import { flushDrafts } from '@/ui/drafts';
 import { Overlays } from '@/ui/overlays';
 import { ThemeProvider, useTheme } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Also catches a database that cannot be opened or updated: SQLiteProvider throws that while rendering. */
+export const ErrorBoundary = CrashScreen;
 
 // Links from the widget and shortcuts open on top of the tabs, so there is a way back.
 export const unstable_settings = { anchor: '(tabs)' };
@@ -114,7 +118,7 @@ function Screens() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Figtree_400Regular,
     Figtree_500Medium,
     Figtree_600SemiBold,
@@ -125,7 +129,8 @@ export default function RootLayout() {
     const sub = AppState.addEventListener('change', (state) => state !== 'active' && flushDrafts());
     return () => sub.remove();
   }, []);
-  if (!fontsLoaded) return null;
+  // Without its fonts the app is plainer, but it works.
+  if (!fontsLoaded && !fontError) return null;
   return (
     <GestureHandlerRootView
       style={{ flex: 1 }}
@@ -135,7 +140,7 @@ export default function RootLayout() {
         return false;
       }}>
       <SafeAreaProvider>
-        <SQLiteProvider databaseName="workout.db" onInit={prepare}>
+        <SQLiteProvider databaseName={DATABASE} onInit={prepare}>
           <StoreProvider>
             <Themed>
               <Screens />

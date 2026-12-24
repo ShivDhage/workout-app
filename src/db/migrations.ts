@@ -106,9 +106,17 @@ export const MIGRATIONS: string[] = [
   REPAIR_TIMED,
 ];
 
+/** The data was last used by a later version of the app, whose tables this one does not know. */
+export class NewerDatabaseError extends Error {
+  constructor() {
+    super('This data is from a newer version of the app.');
+  }
+}
+
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {
-  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
+  if ((row?.user_version ?? 0) > migrations.length) throw new NewerDatabaseError();
+  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   for (let version = row?.user_version ?? 0; version < migrations.length; version++) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(migrations[version]);

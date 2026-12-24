@@ -1,8 +1,12 @@
 // Screens read through useQuery and write through useWrite. A write reruns only the queries that read what it changed.
-import { useSQLiteContext } from 'expo-sqlite';
+import { openDatabaseAsync, useSQLiteContext } from 'expo-sqlite';
 import { createContext, use, useCallback, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import type { Db } from '@/db/types';
+
+export const DATABASE = 'workout.db';
+/** For when the app itself could not start. Everything else goes through the store. */
+export const openDatabase = async () => (await openDatabaseAsync(DATABASE)) as unknown as Db;
 
 /** What a write reached. `live` is a change to the workout being logged, which history and charts do not show. */
 export type Reach = 'live' | undefined;
