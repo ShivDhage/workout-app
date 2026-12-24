@@ -1,5 +1,5 @@
 // Every workout edit is a pure function, so it can be tested and undone.
-import type { Exercise, NewId, PlannedSet, Workout, WorkoutExercise, WorkoutGroup } from './types';
+import type { Exercise, NewId, PlannedSet, Workout, WorkoutExercise, WorkoutGroup, Alternate } from './types';
 
 export const GROUP_COLOURS = 3;
 
@@ -173,4 +173,42 @@ export function exerciseCount(workout: Workout): { exercises: number; warmup: bo
     exercises: workout.groups.filter((g) => g.kind !== 'warmup').reduce((n, g) => n + g.exercises.length, 0),
     warmup: workout.groups.some((g) => g.kind === 'warmup'),
   };
+}
+
+const withoutId = ({ id: _, ...set }: PlannedSet) => set;
+
+/** Trades the exercise with one of its alternates, so switching back loses nothing. */
+export function activateAlternate(item: WorkoutExercise, index: number, newId: NewId): WorkoutExercise {
+  const chosen = item.alternates?.[index];
+  if (!chosen) return item;
+  const current: Alternate = {
+    exerciseId: item.exerciseId,
+    eachSide: item.eachSide,
+    modifiers: item.modifiers,
+    sets: item.sets.map(withoutId),
+  };
+  return {
+    ...item,
+    exerciseId: chosen.exerciseId,
+    eachSide: chosen.eachSide,
+    modifiers: chosen.modifiers,
+    sets: chosen.sets.map((set) => ({ ...set, id: newId() })),
+    alternates: item.alternates!.map((a, i) => (i === index ? current : a)),
+  };
+}
+
+/** Adds a stand-in with the same sets and reps, or its own defaults when one is timed and the other is not. */
+export function addAlternate(item: WorkoutExercise, exercise: Exercise, newId: NewId): WorkoutExercise {
+  const existing = item.alternates ?? [];
+  if (exercise.id === item.exerciseId || existing.some((a) => a.exerciseId === exercise.id)) return item;
+  const timed = item.sets.some((s) => s.seconds != null);
+  const sets = timed === (exercise.metricType === 'duration') ? item.sets : newItem(newId, exercise).sets;
+  const added: Alternate = {
+    exerciseId: exercise.id,
+    eachSide: item.eachSide,
+    modifiers: [],
+    // A target weight belongs to the exercise it was set for.
+    sets: sets.map((s) => ({ ...withoutId(s), weight: null, weightUnit: null })),
+  };
+  return { ...item, alternates: [...existing, added] };
 }

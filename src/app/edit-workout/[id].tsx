@@ -91,6 +91,11 @@ export default function EditWorkoutScreen() {
   const itemMenu = (group: WorkoutGroup, item: WorkoutExercise) => {
     const items: MenuItem[] = [
       { label: 'Edit sets and reps', onPress: () => openSets(item) },
+      {
+        label: 'Add an alternate',
+        onPress: () =>
+          router.push({ pathname: '/pick-exercise', params: { workoutId: workout.id, alternateFor: item.id } }),
+      },
       { label: 'Move up', onPress: () => change(moveItem(workout, item.id, -1), 'Moved up') },
       { label: 'Move down', onPress: () => change(moveItem(workout, item.id, 1), 'Moved down') },
     ];

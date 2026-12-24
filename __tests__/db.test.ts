@@ -196,3 +196,17 @@ describe('JSON settings', () => {
     expect(JSON.parse((await readSettings(db)).story_options)).toEqual({ card: 'dark', weights: true });
   });
 });
+
+describe('alternates storage', () => {
+  it('saves them with the workout', async () => {
+    const { db } = await ready();
+    const workout = await sample(db);
+    const first = workout.groups[1].exercises[0];
+    const other = workout.groups[2].exercises[0];
+    first.alternates = [{ exerciseId: other.exerciseId, eachSide: false, modifiers: [], sets: [] }];
+    await saveWorkout(db, workout);
+    const read = (await listWorkouts(db)).find((w) => w.id === workout.id)!;
+    expect(read.groups[1].exercises[0].alternates).toEqual(first.alternates);
+    expect(read.groups[2].exercises[0].alternates).toBeUndefined();
+  });
+});

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { activateAlternate, updateItem } from '@/domain/builder';
 import { summariseSets } from '@/domain/summary';
 import type { Exercise, Workout, WorkoutGroup } from '@/domain/types';
+import { newId, useWorkoutActions } from '@/state/data';
 import { Collapsible } from '@/ui/collapsible';
-import { Panel } from '@/ui/controls';
+import { Button, Panel } from '@/ui/controls';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { TOUCH, useTheme } from '@/ui/theme';
@@ -13,17 +15,20 @@ import { ExerciseDetail } from './exercise-detail';
 import { RailRow, useGroupColours } from './group-rail';
 
 function Group({
+  workout,
   group,
   exercises,
   openId,
   onToggle,
 }: {
+  workout: Workout;
   group: WorkoutGroup;
   exercises: Map<string, Exercise>;
   openId: string | null;
   onToggle: (id: string) => void;
 }) {
   const { colors } = useTheme();
+  const actions = useWorkoutActions();
   const colours = useGroupColours(group.kind, group.colourIndex);
   const soloWarmup = group.kind === 'warmup' && group.exercises.length === 1;
   return (
@@ -54,6 +59,30 @@ function Group({
               {exercise && (
                 <View style={{ gap: 12, paddingTop: 10 }}>
                   {item.note !== '' && <Text quiet>{item.note}</Text>}
+                  {!!item.alternates?.length && (
+                    <View style={{ gap: 8 }}>
+                      <Text variant="label" quiet>
+                        Can’t do this one yet?
+                      </Text>
+                      {item.alternates.map((a, i) => {
+                        const other = exercises.get(a.exerciseId);
+                        return other ? (
+                          <Button
+                            key={a.exerciseId}
+                            icon="swap"
+                            label={`Use ${other.name}`}
+                            onPress={() =>
+                              actions.change(
+                                workout,
+                                updateItem(workout, item.id, activateAlternate(item, i, newId)),
+                                `Switched to ${other.name}`,
+                              )
+                            }
+                          />
+                        ) : null;
+                      })}
+                    </View>
+                  )}
                   <ExerciseDetail exercise={exercise} />
                 </View>
               )}
@@ -73,6 +102,7 @@ export function WorkoutRail({ workout, exercises }: { workout: Workout; exercise
       {workout.groups.map((group) => (
         <Group
           key={group.id}
+          workout={workout}
           group={group}
           exercises={exercises}
           openId={openId}

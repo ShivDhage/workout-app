@@ -93,6 +93,15 @@ export type WorkoutExercise = {
   restSeconds: number | null;
   note: string;
   sets: PlannedSet[];
+  /** Stand-ins for when this one is not possible yet. Switching trades places with the exercise above. */
+  alternates?: Alternate[];
+};
+
+export type Alternate = {
+  exerciseId: string;
+  eachSide: boolean;
+  modifiers: string[];
+  sets: Omit<PlannedSet, 'id'>[];
 };
 
 export type GroupKind = 'warmup' | 'single' | 'superset' | 'circuit';

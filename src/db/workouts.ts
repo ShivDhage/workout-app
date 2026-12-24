@@ -20,6 +20,7 @@ type I = {
   each_side: number;
   rest_seconds: number | null;
   note: string;
+  alternates: string | null;
 };
 type S = {
   id: string;
@@ -65,6 +66,7 @@ export async function listWorkouts(db: Db): Promise<Workout[]> {
           weightUnit: s.target_weight_unit,
           seconds: s.target_seconds,
         })),
+        ...(i.alternates ? { alternates: JSON.parse(i.alternates) } : {}),
       })),
     })),
   }));
@@ -114,6 +116,7 @@ export async function saveWorkout(db: Db, workout: Workout): Promise<void> {
             each_side: item.eachSide ? 1 : 0,
             rest_seconds: item.restSeconds,
             note: item.note,
+            alternates: item.alternates?.length ? JSON.stringify(item.alternates) : null,
             sort_order: ei,
           },
           now,

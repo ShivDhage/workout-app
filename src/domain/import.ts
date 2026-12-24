@@ -15,7 +15,10 @@ export type ImportItem = {
   sets: ImportSet[];
   /** Whatever the line said beyond names, sets and reps. Kept, never dropped. */
   note: string;
+  /** Stand-ins the line offered, such as "Sled push or wall sit". */
+  alternates: ImportAlternate[];
 };
+export type ImportAlternate = { name: string; sets: ImportSet[]; eachSide: boolean };
 export type WeekLetter = 'A' | 'B';
 export type ImportWorkout = {
   name: string | null;
@@ -137,20 +140,45 @@ function readLine(line: string): Parsed | string | null {
   return { names: pair.length > 1 ? pair : [title], sets: groups, eachSide, notes };
 }
 
-/** "Good morning, back extension or swing" keeps the first and notes the others. */
-function tidyName(raw: string): { name: string; notes: string[] } {
+const capital = (text: string) => text.trim().replace(/^./, (c) => c.toUpperCase());
+
+/** "until you can, do X, Y or Z", "Stage 1 option: X 2 × 7", "or X". */
+const STAND_IN =
+  /^(?:until you can,?\s*(?:do\s+)?|(?:[a-z]+\s+\d+\s+)?(?:option|alternative|alternate|swap)\s*:\s*|or\s+)(.+)$/i;
+
+/** The exercises a remark offers instead. None when it cannot be split cleanly, such as "A + B". */
+function standIns(remark: string): { name: string; sets: ImportSet[] | null; eachSide: boolean }[] {
+  const offered = remark.match(STAND_IN)?.[1];
+  if (!offered || offered.includes('+')) return [];
+  const pieces = offered
+    .split(/\s*,\s*(?:or\s+)?|\s+or\s+/i)
+    .filter(Boolean)
+    .map((piece) => {
+      const parsed = readLine(piece);
+      if (parsed && typeof parsed !== 'string') {
+        return { name: capital(parsed.names[0]), sets: parsed.sets[0], eachSide: parsed.eachSide };
+      }
+      return { name: capital(piece), sets: null, eachSide: false };
+    });
+  // A long phrase is advice, not the name of an exercise.
+  return pieces.every((p) => p.name && p.name.split(/\s+/).length <= 6 && !/\d/.test(p.name)) ? pieces : [];
+}
+
+/** "Good morning, back extension or swing" is the first, with the others as alternates. */
+function tidyName(raw: string): { name: string; notes: string[]; others: string[] } {
   const notes: string[] = [];
-  let name = raw.trim().replace(/^./, (c) => c.toUpperCase());
+  let others: string[] = [];
+  let name = capital(raw);
   if (/\s+or\s+/i.test(name)) {
-    const [first, ...others] = name.split(/\s*,\s*|\s+or\s+/i).filter(Boolean);
+    const [first, ...rest] = name.split(/\s*,\s*|\s+or\s+/i).filter(Boolean);
     name = first;
-    notes.push(`Or ${others.join(', ').toLowerCase()}`);
+    others = rest.map(capital);
   }
   if (/\s+superset$/i.test(name)) {
     name = name.replace(/\s+superset$/i, '');
     notes.push('Listed as a superset');
   }
-  return { name, notes };
+  return { name, notes, others };
 }
 
 const WARMUP = /^warm[\s-]?up$/i;
@@ -228,8 +256,18 @@ function exercisesFrom(
     }
     lastLetter = letter;
     parsed.names.forEach((raw, i) => {
-      const { name, notes } = tidyName(raw);
+      const { name, notes, others } = tidyName(raw);
       const sets = parsed.sets[i] ?? parsed.sets[0];
+      // A remark after a pair could belong to either, so it offers no stand-in.
+      const offered = parsed.names.length === 1 ? parsed.notes.flatMap(standIns) : [];
+      const alternates = [
+        ...others.map((other) => ({ name: other, sets, eachSide: parsed.eachSide })),
+        ...offered.map((o) => ({
+          name: o.name,
+          sets: o.sets ?? sets,
+          eachSide: o.sets ? o.eachSide : parsed.eachSide,
+        })),
+      ];
       const amrap = sets.find((s) => !!s.repsMin && s.repsMax == null);
       target().items.push({
         key: `${line}.${i}`,
@@ -238,6 +276,7 @@ function exercisesFrom(
         superset: !warmup && (i > 0 || superset),
         eachSide: parsed.eachSide,
         sets,
+        alternates,
         note: [
           starred ? '⭐ Optional' : '',
           ...notes,
@@ -442,7 +481,7 @@ export function customExercise(item: Pick<ImportItem, 'name' | 'sets'>, newId: N
 export function buildWorkout(
   name: string,
   items: ImportItem[],
-  exerciseFor: (item: ImportItem) => Exercise,
+  exerciseFor: (item: Pick<ImportItem, 'name' | 'sets'>) => Exercise,
   newId: NewId,
   sortOrder: number,
   focus = '',
@@ -452,6 +491,19 @@ export function buildWorkout(
   let last: WorkoutGroup | null = null;
   for (const item of items) {
     const exercise = exerciseFor(item);
+    const others = item.alternates.map((a) => ({ ...a, exercise: exerciseFor(a) }));
+    const alternates = others
+      // Two names can match one exercise in the library.
+      .filter((a, i) => a.exercise.id !== exercise.id && others.findIndex((b) => b.exercise.id === a.exercise.id) === i)
+      .map((a) => ({
+        exerciseId: a.exercise.id,
+        eachSide: a.eachSide,
+        modifiers: [],
+        sets: a.sets.map((s) => {
+          const { id: _, ...set } = newSet(newId, s);
+          return set;
+        }),
+      }));
     const built: WorkoutExercise = {
       id: newId(),
       exerciseId: exercise.id,
@@ -460,6 +512,7 @@ export function buildWorkout(
       restSeconds: exercise.defaultRestSeconds,
       note: item.note,
       sets: item.sets.map((s) => newSet(newId, { ...s, setType: item.warmup ? 'warmup' : 'working' })),
+      ...(alternates.length ? { alternates } : {}),
     };
     if (item.warmup) {
       warmup.push(built);

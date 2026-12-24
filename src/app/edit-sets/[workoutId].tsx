@@ -1,7 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { newSet, updateItem } from '@/domain/builder';
+import { activateAlternate, newSet, updateItem } from '@/domain/builder';
 import { DEFAULT_REST_SECONDS } from '@/domain/estimate';
 import { formatDuration, summariseSets } from '@/domain/summary';
 import type { PlannedSet, WorkoutExercise } from '@/domain/types';
@@ -20,6 +20,7 @@ export default function EditSetsScreen() {
   const exercises = useExercises();
   const settings = useSettings();
   const actions = useWorkoutActions();
+  const router = useRouter();
   const workout = workouts?.find((w) => w.id === workoutId);
   const item = workout?.groups.flatMap((g) => g.exercises).find((e) => e.id === itemId);
   const exercise = item && exercises?.get(item.exerciseId);
@@ -124,6 +125,55 @@ export default function EditSetsScreen() {
           patch({ sets: [...item.sets, newSet(newId, last)] });
         }}
       />
+
+      <Panel>
+        <Text variant="label" quiet>
+          Alternates, for when you can’t do this one yet
+        </Text>
+        {(item.alternates ?? []).map((a, i) => {
+          const other = exercises?.get(a.exerciseId);
+          if (!other) return null;
+          return (
+            <View key={a.exerciseId} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Button
+                grow
+                icon="swap"
+                label={`Use ${other.name}`}
+                onPress={() =>
+                  actions.change(
+                    workout,
+                    updateItem(workout, item.id, activateAlternate(item, i, newId)),
+                    `Switched to ${other.name}`,
+                  )
+                }
+              />
+              <IconButton
+                icon="close"
+                label={`Remove the alternate ${other.name}`}
+                onPress={() =>
+                  actions.change(
+                    workout,
+                    updateItem(workout, item.id, { alternates: item.alternates!.filter((_, x) => x !== i) }),
+                    `Removed ${other.name}`,
+                  )
+                }
+              />
+            </View>
+          );
+        })}
+        <Button
+          icon="plus"
+          label="Add an alternate"
+          onPress={() =>
+            router.push({ pathname: '/pick-exercise', params: { workoutId: workout.id, alternateFor: item.id } })
+          }
+        />
+        {!!item.alternates?.length && (
+          <Text variant="small" quiet>
+            The one in use is on the card, in logging and on the share card. Switch to it to change its sets.
+          </Text>
+        )}
+      </Panel>
 
       <Panel>
         <Text variant="label" quiet>

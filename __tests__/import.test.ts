@@ -1,4 +1,5 @@
 import library from '@/data/library.json';
+import { activateAlternate } from '@/domain/builder';
 import { buildWorkout, customExercise, matchExercise, parseWorkouts } from '@/domain/import';
 import { summariseSets } from '@/domain/summary';
 import type { Exercise } from '@/domain/types';
@@ -190,8 +191,9 @@ describe('a written programme', () => {
     ]);
     expect(push.items[3]).toMatchObject({ name: 'Rope slams', note: '⭐ Optional. Stage 2+' });
     expect(legs.items[0]).toMatchObject({ name: 'Skipping drill' });
-    expect(legs.items[1]).toMatchObject({ name: 'Sled push', note: 'Or wall sit' });
-    expect(legs.items[2]).toMatchObject({ name: 'Good morning', note: 'Or back extension, kettlebell swing' });
+    expect(legs.items[1]).toMatchObject({ name: 'Sled push', alternates: [{ name: 'Wall sit' }] });
+    expect(legs.items[2]).toMatchObject({ name: 'Good morning' });
+    expect(legs.items[2].alternates.map((a) => a.name)).toEqual(['Back extension', 'Kettlebell swing']);
   });
 });
 
@@ -216,3 +218,49 @@ const withIds = (item: { sets: object[]; eachSide: boolean }) =>
     eachSide: item.eachSide,
     sets: item.sets.map((s, i) => ({ ...s, id: String(i), setType: 'working', weight: null, weightUnit: null })),
   }) as never;
+
+describe('alternates', () => {
+  const text = [
+    '## Back',
+    '',
+    '1. Bench dips: 2 × 4-6 (until you can, do floor dips 2 × 9-11, rope pressdowns or band dips)',
+    '2. Good morning: 2 × 9 (until you can, do back extensions + wall sits)',
+    '3. Floor press: 2 × 7 (Stage 1 option: wall push-up 4 × 7)',
+    '4. Sled push: 2 × 4 (Stage 3: pair with sprints)',
+  ].join('\n');
+  const { items } = parseWorkouts(text).workouts[0];
+
+  it('reads the stand-ins a remark offers, with their own sets where given', () => {
+    expect(items.map((i) => i.alternates.map((a) => [a.name, a.sets.length, a.sets[0].repsMin]))).toEqual([
+      [
+        ['Floor dips', 2, 9],
+        ['Rope pressdowns', 2, 4],
+        ['Band dips', 2, 4],
+      ],
+      [],
+      [['Wall push-up', 4, 7]],
+      [],
+    ]);
+    expect(items[1].note).toContain('back extensions + wall sits');
+  });
+
+  it('switches to an alternate and back without losing anything', () => {
+    const made = new Map<string, Exercise>();
+    const built = buildWorkout(
+      'Back',
+      items,
+      (i) => made.get(i.name) ?? (made.set(i.name, customExercise(i, newId)), made.get(i.name)!),
+      newId,
+      0,
+    );
+    const item = built.groups[0].exercises[0];
+    const swapped = activateAlternate(item, 0, newId);
+    expect(swapped.sets[0].repsMin).toBe(9);
+    const back = activateAlternate(swapped, 0, newId);
+    expect([back.exerciseId, back.sets.map((s) => s.repsMin), back.alternates]).toEqual([
+      item.exerciseId,
+      item.sets.map((s) => s.repsMin),
+      item.alternates,
+    ]);
+  });
+});

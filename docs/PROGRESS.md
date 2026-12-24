@@ -25,6 +25,7 @@ Phases 5 to 9 are in [SPEC.md](SPEC.md). Version 1 is phases 1 to 4.
 ## Added after version 1
 
 - Import workouts from pasted text, including a whole written plan.
+- Alternate exercises per planned exercise, switchable on the card, while editing and mid-workout.
 - Alternating A and B weeks in the schedule (a small part of phase 8).
 - A more compact share card with its own title band. Before a workout it has no circles; a logged workout can be
   shared as "Workout done" with ticks. Exercises are grouped in colored blocks of two or three; supersets are labelled.

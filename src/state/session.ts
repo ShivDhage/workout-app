@@ -5,7 +5,7 @@ import { getExercise } from '@/db/exercises';
 import { getActiveSession, getSession, lastSets, listSessions, saveSession } from '@/db/sessions';
 import { readSettings } from '@/db/settings';
 import { buildSession, prefill, restLeft, sessionExercise, type Prefs, type Session } from '@/domain/session';
-import { newSet } from '@/domain/builder';
+import { activateAlternate, newSet } from '@/domain/builder';
 import type { Db } from '@/db/types';
 import type { Exercise, Workout } from '@/domain/types';
 import { cancel, scheduleAt } from '@/platform/notifications';
@@ -125,12 +125,18 @@ export function useSessionActions() {
         const old = session?.exercises.find((e) => e.id === itemId);
         if (!session || !old) return;
         const last = (await lastSets(db, [exercise.id])).get(exercise.id) ?? [];
-        const planned = old.sets.map(() =>
-          newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
-        );
+        // A saved alternate comes with its own sets and reps.
+        const at = old.plan?.alternates?.findIndex((a) => a.exerciseId === exercise.id) ?? -1;
+        const plan = old.plan && at >= 0 ? activateAlternate(old.plan, at, randomUUID) : null;
+        const planned =
+          plan?.sets ??
+          old.sets.map(() =>
+            newSet(randomUUID, exercise.metricType === 'duration' ? { repsMin: null, repsMax: null, seconds: 30 } : {}),
+          );
         const sets = prefill(exercise, planned, last, await readPrefs(db), randomUUID);
         const swapped = {
           ...old,
+          plan: plan ?? old.plan,
           exerciseId: exercise.id,
           name: exercise.name,
           swappedFromId: old.swappedFromId ?? old.exerciseId,

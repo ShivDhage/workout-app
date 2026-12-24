@@ -1,4 +1,4 @@
-import { updateItem, addExercise, removeExercise } from './builder';
+import { activateAlternate, updateItem, addExercise, removeExercise } from './builder';
 import { localDate } from './dates';
 import { weightKg } from './records';
 import type { Exercise, GroupKind, NewId, PlannedSet, SetType, WeightUnit, Workout, WorkoutExercise } from './types';
@@ -274,7 +274,18 @@ export function updatedWorkout(
       };
     });
     if (done.plan) {
-      next = updateItem(next, done.plan.id, { exerciseId: done.exerciseId, sets: planned });
+      // Switching to a saved alternate keeps the original as an alternate rather than losing it.
+      const item = next.groups.flatMap((g) => g.exercises).find((e) => e.id === done.plan!.id);
+      const at = item?.alternates?.findIndex((a) => a.exerciseId === done.exerciseId) ?? -1;
+      const swapped =
+        item && at >= 0 && item.exerciseId !== done.exerciseId ? activateAlternate(item, at, newId) : null;
+      next = updateItem(next, done.plan.id, {
+        ...(swapped
+          ? { alternates: swapped.alternates, eachSide: swapped.eachSide, modifiers: swapped.modifiers }
+          : {}),
+        exerciseId: done.exerciseId,
+        sets: planned,
+      });
     } else {
       next = addExercise(next, exercise, newId, done.group.kind === 'warmup');
       const added = next.groups

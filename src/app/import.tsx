@@ -79,7 +79,7 @@ export default function ImportScreen() {
   const parsed = useMemo(() => parseWorkouts(text), [text]);
   const matches = useMemo(() => {
     const found = new Map<string, Match>();
-    for (const item of parsed.workouts.flatMap((w) => w.items)) {
+    for (const item of parsed.workouts.flatMap((w) => w.items.flatMap((i) => [i, ...i.alternates]))) {
       const key = keyOf(item.name);
       if (!found.has(key)) found.set(key, matchExercise(item.name, library ?? []));
     }
@@ -87,7 +87,7 @@ export default function ImportScreen() {
   }, [parsed, library]);
   if (!library || !workouts) return null;
 
-  const chosen = (item: ImportItem): Exercise | null => {
+  const chosen = (item: Pick<ImportItem, 'name'>): Exercise | null => {
     const key = keyOf(item.name);
     return key in picks ? picks[key] : (matches.get(key)?.exercise ?? null);
   };
@@ -104,7 +104,7 @@ export default function ImportScreen() {
       const order = Math.max(0, ...workouts.map((w) => w.sortOrder)) + 1;
       const made = new Map<string, Exercise>();
       const added: Exercise[] = [];
-      const exerciseFor = (item: ImportItem) => {
+      const exerciseFor = (item: Pick<ImportItem, 'name' | 'sets'>) => {
         const existing = chosen(item);
         if (existing) return existing;
         const key = keyOf(item.name);
@@ -225,6 +225,9 @@ export default function ImportScreen() {
                       [item.warmup ? 'Warm up' : item.superset ? 'Superset' : '', sets, status]
                         .filter(Boolean)
                         .join(' · '),
+                      item.alternates.length
+                        ? `Alternates: ${item.alternates.map((a) => chosen(a)?.name ?? `${a.name} (new)`).join(', ')}`
+                        : '',
                       item.note,
                     ]
                       .filter(Boolean)

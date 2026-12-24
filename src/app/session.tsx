@@ -21,6 +21,7 @@ import type { Exercise } from '@/domain/types';
 import { useScreenAwake } from '@/platform/keep-awake';
 import { confirm } from '@/platform/confirm';
 import { useExercises, useSettings } from '@/state/data';
+import { showMenu } from '@/platform/menu';
 import { useActiveSession, useLastSets, useNow, useSessionActions } from '@/state/session';
 import { Collapsible } from '@/ui/collapsible';
 import { Button, CommitField, IconButton, Panel, Screen } from '@/ui/controls';
@@ -123,9 +124,16 @@ function Row({ item, first, last, session, exercises, previous, openId, onToggle
             <Action
               icon="swap"
               label="Swap"
-              onPress={() =>
-                router.push({ pathname: '/pick-exercise', params: { sessionId: session.id, swap: item.id } })
-              }
+              onPress={() => {
+                const another = () =>
+                  router.push({ pathname: '/pick-exercise', params: { sessionId: session.id, swap: item.id } });
+                const saved = (item.plan?.alternates ?? []).flatMap((a) => exercises.get(a.exerciseId) ?? []);
+                if (saved.length === 0) return another();
+                showMenu(`Swap ${item.name}`, [
+                  ...saved.map((e) => ({ label: e.name, onPress: () => actions.swapExercise(session.id, item.id, e) })),
+                  { label: 'Another exercise…', onPress: another },
+                ]);
+              }}
             />
             <Action
               icon="skip"

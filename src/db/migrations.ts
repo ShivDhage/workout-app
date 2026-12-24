@@ -55,6 +55,8 @@ export const MIGRATIONS: string[] = [
   // Alternating A and B weeks. NULL keeps a rule repeating every week.
   `ALTER TABLE schedule_rules ADD COLUMN week TEXT;
    ALTER TABLE schedule_rules ADD COLUMN anchor TEXT;`,
+  // Stand-in exercises for a planned one, as JSON.
+  `ALTER TABLE workout_exercises ADD COLUMN alternates TEXT;`,
 ];
 
 export async function migrate(db: Db, migrations: string[] = MIGRATIONS): Promise<void> {
