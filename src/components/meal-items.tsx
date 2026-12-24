@@ -6,6 +6,7 @@ import { scale, type MealItem } from '@/domain/foods';
 import { formatNumber } from '@/domain/units';
 import { Button, Field, IconButton, Panel, Stepper } from '@/ui/controls';
 import { Text } from '@/ui/text';
+import { useTheme } from '@/ui/theme';
 
 /** `base` is the item as read. `by` scales it, so changing the amount twice does not add rounding errors. */
 export type DraftItem = { key: string; base: MealItem; by: number; foodId?: string | null };
@@ -40,6 +41,7 @@ export function MealItemEditor({
   onChange: (item: DraftItem) => void;
   onRemove: () => void;
 }) {
+  const { colors } = useTheme();
   const now = current(item);
   const unknown = !item.base.source && now.kcal === 0;
   const [open, setOpen] = useState(unknown);
@@ -59,6 +61,11 @@ export function MealItemEditor({
               ? 'Not in the food list. Type the numbers from the label.'
               : [now.portion, macros(now)].filter(Boolean).join(' · ')}
           </Text>
+          {item.base.guess && (
+            <Text variant="small" color={colors.accentText}>
+              Best guess: {item.base.source}. Check the amount.
+            </Text>
+          )}
         </View>
         <Text variant="number">{now.kcal}</Text>
         <Text variant="small" quiet>

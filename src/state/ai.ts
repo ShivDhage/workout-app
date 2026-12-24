@@ -35,7 +35,7 @@ export async function readMeal(text: string, image?: string): Promise<MealItem[]
     MEAL,
     image,
   );
-  return items.map((i) => foodItem(i.food, 1, null, i.grams));
+  return items.map((i) => foodItem(i.food, null, null, i.grams));
 }
 
 /** Asks the model to choose from the pool. Returns null when the answer is not good enough to use. */

@@ -33,6 +33,38 @@ describe('meals in words', () => {
     ]);
     expect(read('oatmeal with blueberries')[1]).toEqual(['Blueberries', '148 g']);
   });
+  test('spreads and snacks get a normal helping, not a cup', () => {
+    const [toast, butter] = parseMeal('toast with butter');
+    expect([toast.kcal, butter.kcal]).toEqual([77, 100]);
+    expect(parseMeal('almonds')[0].portion).toBe('28 g');
+    expect(parseMeal('10 almonds')[0].portion).toBe('12 g');
+    expect(parseMeal('coffee with milk')[1].portion).toBe('31 g');
+    expect(parseMeal('vegetables')[0].source).toMatch(/^Vegetables, mixed/);
+  });
+  test.each([
+    ['1,5 cups rice', '237 g'],
+    ['one and a half cups of rice', '237 g'],
+    ['a cup and a half of rice', '237 g'],
+    ['2-3 eggs', '125 g'],
+    ['two or three eggs', '125 g'],
+    ['3x eggs', '150 g'],
+    ['eggs x3', '150 g'],
+    ['half a dozen eggs', '300 g'],
+    ['chicken breast 200g', '200 g'],
+    ['whey 1 scoop', '30 g'],
+    ['6 chicken nuggets', '96 g'],
+    ['I had 2 eggs for breakfast', '100 g'],
+    ['3 egg omelet', '183 g'],
+  ])('%s is %s', (text, portion) => {
+    expect(parseMeal(text).map((i) => i.portion)).toEqual([portion]);
+  });
+  test('a guess is marked, and a count of something unknown is not made up', () => {
+    expect(parseMeal('turkey sandwich')[0].guess).toBe(true);
+    expect(parseMeal('2 eggs')[0].guess).toBeUndefined();
+    expect(parseMeal('6 spring rolls')[0]).toMatchObject({ source: null, kcal: 0 });
+    // A dressing is not a salad.
+    expect(parseMeal('caesar salad')[0].source).toBeNull();
+  });
   test('says so when a food is unknown', () => {
     expect(parseMeal('zorblax')[0]).toMatchObject({ source: null, kcal: 0 });
   });
