@@ -80,7 +80,14 @@ function parseSets(count: string, effort: string): ImportSet[] | string {
   return list.length > 1 ? list : Array.from({ length: n }, () => ({ ...list[0] }));
 }
 
-type Parsed = { names: string[]; sets: ImportSet[][]; eachSide: boolean; notes: string[] };
+type Parsed = {
+  names: string[];
+  sets: ImportSet[][];
+  eachSide: boolean;
+  notes: string[];
+  /** Alternates written with their own sets, as in "A [3][5] or B [3][10]". */
+  offers?: ImportAlternate[];
+};
 
 /** Reads one exercise line. Null means it has no sets and reps at all. */
 function readLine(line: string): Parsed | string | null {
@@ -138,6 +145,42 @@ function readLine(line: string): Parsed | string | null {
   const pair = title.split(/\s+\+\s+/);
   title = pair.length > 1 ? title : pair[0];
   return { names: pair.length > 1 ? pair : [title], sets: groups, eachSide, notes };
+}
+
+// An "or" outside round brackets.
+const OR = /\s*,?\s+or\s+(?![^()]*\))/i;
+
+/** A line whose alternates have their own sets. Alternates given none share the first exercise's. */
+function readOptions(line: string): Parsed | string | null {
+  const segments: Parsed[] = [];
+  let waiting: string[] = [];
+  for (const piece of line.split(OR)) {
+    const parsed = readLine([...waiting, piece].join(' or '));
+    if (typeof parsed === 'string') return readLine(line);
+    if (parsed && readLine(piece)) {
+      segments.push(parsed);
+      waiting = [];
+    } else waiting.push(piece);
+  }
+  const [main, ...rest] = segments;
+  const loose = waiting.filter(Boolean);
+  if (!main || (rest.length === 0 && loose.length === 0) || main.names.length > 1 || loose.some((n) => /\d/.test(n))) {
+    return readLine(line);
+  }
+  const offer = (name: string, from: Parsed) => ({ name: capital(name), sets: from.sets[0], eachSide: from.eachSide });
+  return {
+    ...main,
+    notes: [...main.notes, ...rest.flatMap((s) => s.notes)],
+    offers: [
+      ...rest.flatMap((s) =>
+        s.names[0]
+          .split(/\s*,\s*|\s+or\s+/i)
+          .filter(Boolean)
+          .map((n) => offer(n, s)),
+      ),
+      ...loose.map((n) => offer(n, main)),
+    ],
+  };
 }
 
 const capital = (text: string) => text.trim().replace(/^./, (c) => c.toUpperCase());
@@ -221,7 +264,7 @@ function exercisesFrom(
       rest = prefixed[1];
     }
 
-    let parsed = readLine(rest);
+    let parsed = readOptions(rest);
     if (parsed === null) {
       const heading = inDocument ? null : (rest.match(/^([^[\]]+):$/) ?? null);
       if (heading) {
@@ -267,6 +310,7 @@ function exercisesFrom(
           sets: o.sets ?? sets,
           eachSide: o.sets ? o.eachSide : parsed.eachSide,
         })),
+        ...(parsed.offers ?? []),
       ];
       const amrap = sets.find((s) => !!s.repsMin && s.repsMax == null);
       target().items.push({
@@ -419,8 +463,16 @@ export type Match = {
   suggestions: Exercise[];
 };
 
+// Everyday names the library lists differently.
+const ALSO_CALLED: Record<string, string> = {
+  'jump rope': 'rope jumping',
+  rower: 'rowing stationary',
+  treadmill: 'running treadmill',
+};
+
 export function matchExercise(name: string, all: Exercise[]): Match {
-  const typed = [...new Set(nameWords(name))];
+  const words = nameWords(name).join(' ');
+  const typed = [...new Set(nameWords(ALSO_CALLED[words] ?? name))];
   if (typed.length === 0) return { kind: 'none', exercise: null, suggestions: [] };
   const scored = all.map((exercise) => {
     let score = 0;

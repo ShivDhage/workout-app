@@ -264,3 +264,38 @@ describe('alternates', () => {
     ]);
   });
 });
+
+describe('alternates with their own sets', () => {
+  const read = (line: string) => {
+    const [item] = parseWorkouts(line).workouts[0].items;
+    const alternates = item.alternates.map((a) => [a.name, a.sets.length, a.sets[0].repsMin]);
+    return [item.name, item.sets.length, item.sets[0].repsMin, alternates];
+  };
+
+  it('takes the numbers next to each name, and shares the first ones otherwise', () => {
+    expect(read('Bench dips [2][4-6] or floor dips [4][9-11] or rope pressdown')).toEqual([
+      'Bench dips',
+      2,
+      4,
+      [
+        ['Floor dips', 4, 9],
+        ['Rope pressdown', 2, 4],
+      ],
+    ]);
+    expect(read('Bench dips or floor dips [2][4] or shrugs or rope pressdown 3x13')).toEqual([
+      'Bench dips',
+      2,
+      4,
+      [
+        ['Floor dips', 2, 4],
+        ['Shrugs', 3, 13],
+        ['Rope pressdown', 3, 13],
+      ],
+    ]);
+  });
+
+  it('knows the usual names for cardio machines', () => {
+    expect(matchExercise('Jump rope', all).exercise?.name).toBe('Rope Jumping');
+    expect(matchExercise('Rower', all).exercise?.name).toBe('Rowing, Stationary');
+  });
+});

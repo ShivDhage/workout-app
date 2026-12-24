@@ -163,8 +163,8 @@ export default function ImportScreen() {
           style={{ minHeight: 190, textAlignVertical: 'top' }}
         />
         <Text variant="small" quiet>
-          One exercise per line: Name [sets][reps], or Name 4x8-10. Start a line with + (or label pairs A1, A2) to
-          superset. “Warm up:” marks a warm up, and a line ending in a colon names a new workout.
+          One exercise per line: Name [sets][reps], or Name 4x8-10. Add alternates with “or”. Start a line with + (or
+          label pairs A1, A2) to superset. “Warm up:” marks a warm up, and a line ending in a colon names a new workout.
         </Text>
         {text === '' && <Button label="Try the example" onPress={() => setText(EXAMPLE)} />}
       </Panel>
