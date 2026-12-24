@@ -70,6 +70,7 @@
     "@expo/ngrok": "^4.1.3",
     "@testing-library/react-native": "~14.1.1",
     "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
@@ -85,10 +86,15 @@
     "android": "expo start --go --android",
     "ios": "expo start --go --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
+    "library": "node scripts/build-library.mjs",
+    "format": "prettier --write .",
     "test": "jest",
-    "library": "node scripts/build-library.mjs"
+    "data:lock": "node scripts/data-lock.mjs",
+    "check:files": "node scripts/ci/check-files.mjs",
+    "check:commits": "node scripts/ci/check-commits.mjs origin/main",
+    "verify": "npm run check:files && prettier --check . && npm run lint && npm run typecheck && npm test && npm run check:commits"
   },
   "private": true,
   "jest": {
@@ -104,7 +110,21 @@
     "moduleNameMapper": {
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
-    }
+    },
+    "coverageThreshold": {
+      "./src/domain/": {
+        "lines": 92,
+        "branches": 75
+      },
+      "./src/db/": {
+        "lines": 92,
+        "branches": 75
+      }
+    },
+    "collectCoverageFrom": [
+      "src/domain/**/*.ts",
+      "src/db/**/*.ts"
+    ]
   },
   "overrides": {
     "css-select": "^7.0.0",
