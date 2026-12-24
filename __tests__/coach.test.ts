@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import library from '@/data/library.json';
-import { fatigueSigns, readinessScore, suggestWeight } from '@/domain/coach';
+import { fatigueSigns, readinessScore, suggestedWeights, suggestWeight } from '@/domain/coach';
 import { buildWorkout, matchExercise, parseWorkouts } from '@/domain/import';
 import { COOLDOWN, mobilityFor, WARMUP } from '@/domain/mobility';
 import { blankSet, type SessionSet } from '@/domain/session';
@@ -87,18 +87,45 @@ const did = (weight: number, reps: number[], rpe: number | null = null): Session
 
 test('weight goes up, holds or comes down for a stated reason', () => {
   const sets = plan(3, 8, 12);
-  expect(suggestWeight(sets, [], 'lb', 5)).toBeNull();
-  expect(suggestWeight(sets, [did(100, [12, 12, 12])], 'lb', 5)).toMatchObject({ kind: 'up', weight: 105 });
-  expect(suggestWeight(sets, [did(100, [12, 12, 12], 10)], 'lb', 5)).toMatchObject({ kind: 'hold', weight: 100 });
-  expect(suggestWeight(sets, [did(100, [12, 12, 12])], 'lb', 5, true)).toMatchObject({ kind: 'hold' });
-  expect(suggestWeight(sets, [did(100, [12, 10, 9])], 'lb', 5)).toMatchObject({ kind: 'hold', weight: 100 });
-  expect(suggestWeight(sets, [did(100, [7, 6, 6]), did(100, [7, 7, 6])], 'lb', 5)).toMatchObject({
-    kind: 'down',
-    weight: 90,
-  });
-  expect(suggestWeight(sets, [did(100, [7, 6, 6]), did(100, [9, 8, 8])], 'lb', 5)?.kind).toBe('hold');
+  const advise = (past: SessionSet[][], options = {}, planned = sets) =>
+    suggestWeight(
+      planned,
+      past.map((p) => ({ sets: p, plan: planned })),
+      'lb',
+      5,
+      options,
+    );
+  expect(advise([])).toBeNull();
+  expect(advise([did(100, [12, 12, 12])])).toMatchObject({ kind: 'up', weights: [105, 105, 105] });
+  expect(advise([did(100, [12, 12, 12], 10)])).toMatchObject({ kind: 'hold', weights: [100, 100, 100] });
+  expect(advise([did(100, [12, 12, 12])], { tired: true })).toMatchObject({ kind: 'hold' });
+  expect(advise([did(100, [12, 10, 9])])).toMatchObject({ kind: 'hold' });
+  // Two good sets out of three are not the plan.
+  expect(advise([did(100, [12, 12])])).toMatchObject({ kind: 'hold' });
+  expect(advise([did(100, [7, 6, 6]), did(100, [7, 7, 6])])).toMatchObject({ kind: 'down', weights: [90, 90, 90] });
+  expect(advise([did(100, [7, 6, 6]), did(100, [9, 8, 8])])?.kind).toBe('hold');
   // Light weights still move.
-  expect(suggestWeight(sets, [did(7, [12, 12, 12])], 'lb', 5)?.weight).toBeGreaterThan(7);
+  expect(advise([did(7, [12, 12, 12])])?.weights[0]).toBeGreaterThan(7);
+  // Assistance works the other way round.
+  expect(advise([did(60, [12, 12, 12])], { name: 'Assisted dip' })).toBeNull();
+});
+
+test('a pyramid is judged set by set, and an open top at its lowest number', () => {
+  const steps = [plan(1, 12, 12), plan(1, 10, 10), plan(1, 8, 8)].flat();
+  const pyramid = () => [did(90, [12]), did(100, [10]), did(110, [8])].flat();
+  const past = [
+    { sets: pyramid(), plan: steps },
+    { sets: pyramid(), plan: steps },
+  ];
+  const up = suggestWeight(steps, past, 'lb', 5)!;
+  expect(up).toMatchObject({ kind: 'up', weights: [95, 105, 115] });
+  const today = pyramid().map((s) => ({ ...s, completedAt: null }));
+  expect([...suggestedWeights(today, up, 'lb').values()]).toEqual([95, 105, 115]);
+
+  const open = [{ ...plan(1, 4, 4)[0], repsMax: null }];
+  expect(suggestWeight(open, [{ sets: did(200, [6]), plan: open }], 'lb', 5)?.kind).toBe('up');
+  // A new rep range starts fresh.
+  expect(suggestWeight(plan(3, 4, 6), [{ sets: did(100, [12, 12, 12]), plan: plan(3, 8, 12) }], 'lb', 5)).toBeNull();
 });
 
 test('readiness is scored from 0 to 100, and a quiet log shows no fatigue', () => {

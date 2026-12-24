@@ -13,9 +13,8 @@ import { sessionGroups } from '@/domain/arrange';
 import { VoiceSet } from '@/components/voice-set';
 import { DEFAULT_PLATES, warmupSets } from '@/domain/tools';
 import { defaultStep } from '@/domain/units';
-import { isTired, suggestWeight } from '@/domain/coach';
+import { isTired, pastTries, suggestedWeights, suggestWeight } from '@/domain/coach';
 import { formatClock } from '@/domain/dates';
-import { exerciseHistory } from '@/domain/progress';
 import { SuggestionNote } from '@/components/suggestion';
 import { useEntries } from '@/state/diary';
 import {
@@ -93,16 +92,14 @@ function Row({ item, first, last, session, exercises, previous, log, tired, open
     open && settings.suggestions && item.plan && log && fresh.length > 0 && doneSets(item) === 0
       ? suggestWeight(
           item.plan.sets,
-          exerciseHistory(log, item.exerciseId).map((h) => h.sets),
+          pastTries(log, session.workoutId, item.plan.id, item.exerciseId),
           liftUnit,
           exercise.weightStep ?? defaultStep(liftUnit),
-          tired,
+          { tired, name: exercise.name },
         )
       : null;
   const toChange =
-    advice && advice.kind !== 'hold'
-      ? fresh.filter((x) => x.weight !== advice.weight || x.unit !== liftUnit).map((x) => x.id)
-      : [];
+    advice && advice.kind !== 'hold' ? suggestedWeights(item.sets, advice, liftUnit) : new Map<string, number>();
   const rows = setActions(item.id, update, toast, settings.restSeconds);
 
   const more = () => {
@@ -207,13 +204,13 @@ function Row({ item, first, last, session, exercises, previous, log, tired, open
                 suggestion={advice}
                 unit={liftUnit}
                 onUse={
-                  toChange.length
+                  toChange.size
                     ? () =>
                         update((s) =>
                           mapExercise(s, item.id, (e) => ({
                             ...e,
                             sets: e.sets.map((x) =>
-                              toChange.includes(x.id) ? { ...x, weight: advice.weight, unit: liftUnit } : x,
+                              toChange.has(x.id) ? { ...x, weight: toChange.get(x.id)!, unit: liftUnit } : x,
                             ),
                           })),
                         )

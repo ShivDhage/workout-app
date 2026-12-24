@@ -9,68 +9,120 @@ import type { PlannedSet, WeightUnit } from './types';
 import { formatNumber, fromKg } from './units';
 import { weightKg } from './records';
 
-export type Suggestion = { kind: 'up' | 'down' | 'hold'; weight: number; reason: string };
+export type Suggestion = {
+  kind: 'up' | 'down' | 'hold';
+  /** One for each working set, in order. A pyramid keeps its steps. */
+  weights: number[];
+  reason: string;
+};
+/** One earlier time in the same spot of the same workout. */
+export type PastTry = { sets: SessionSet[]; plan: PlannedSet[] };
 
-const working = (sets: SessionSet[]) =>
-  sets.filter(
-    (s) => s.completedAt && s.setType !== 'warmup' && s.setType !== 'drop' && s.side !== 'right' && s.weight && s.reps,
-  );
+type Counted = Pick<SessionSet, 'setType'> & Partial<Pick<SessionSet, 'side'>>;
+/** Warm-ups, drop sets and the second side do not decide the next weight. */
+const counts = (s: Counted) => s.setType !== 'warmup' && s.setType !== 'drop' && s.side !== 'right';
+const targets = (plan: PlannedSet[]) => JSON.stringify(plan.filter(counts).map((s) => [s.repsMin, s.repsMax]));
+
+/** Earlier tries of one planned exercise, oldest first. A lift done twice in a workout has two separate histories. */
+export function pastTries(
+  sessions: Session[],
+  workoutId: string | null,
+  planId: string | undefined,
+  exerciseId: string,
+): PastTry[] {
+  if (!workoutId || !planId) return [];
+  return sessions
+    .filter((s) => s.workoutId === workoutId)
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+    .flatMap((s) => {
+      const item = s.exercises.find((e) => e.plan?.id === planId && e.exerciseId === exerciseId);
+      return item?.sets.some((x) => x.completedAt) ? [{ sets: item.sets, plan: item.plan!.sets }] : [];
+    });
+}
 
 /**
- * Double progression: reach the top of the rep range on every set, then add weight. Falling short of the
- * bottom twice in a row takes a tenth off. `past` is this exercise's logged sets, oldest session first.
+ * Double progression: reach the top of the rep range on every set, then add weight. Falling short of the bottom
+ * twice in a row takes a tenth off. Each set is held against what was planned for it.
  */
 export function suggestWeight(
   planned: PlannedSet[],
-  past: SessionSet[][],
+  past: PastTry[],
   unit: WeightUnit,
   step: number,
-  tired = false,
+  { tired = false, name = '' }: { tired?: boolean; name?: string } = {},
 ): Suggestion | null {
-  const goals = planned.filter((s) => s.setType !== 'warmup' && s.setType !== 'drop');
-  const top = goals[0]?.repsMax ?? goals[0]?.repsMin;
-  const low = goals[0]?.repsMin ?? top;
-  if (!top || !low || goals.some((s) => s.percent || s.seconds != null)) return null;
-  const sessions = past.map(working).filter((s) => s.length > 0);
-  const last = sessions.at(-1);
-  if (!last) return null;
-  const heaviest = Math.max(...last.map(weightKg));
-  // Back-off sets and ramp-up sets do not count against the top sets.
-  const main = last.filter((s) => weightKg(s) >= heaviest * 0.95);
-  const weightOf = (s: SessionSet) => (s.unit === unit ? s.weight! : fromKg(weightKg(s), unit));
-  const weight = Math.round(Math.max(...main.map(weightOf)) * 100) / 100;
-  const shown = `${formatNumber(weight)} ${unit}`;
-  const reps = main.map((s) => s.reps!);
-  const effort = Math.max(0, ...main.map((s) => s.rpe ?? 0));
+  const goals = planned.filter(counts);
+  if (!goals.length || goals.some((s) => !s.repsMin || s.percent || s.seconds != null)) return null;
+  // On an assisted lift more weight makes it easier, so "add weight" would be backwards.
+  if (/\bassist/i.test(name)) return null;
+  const last = past.at(-1);
+  // Reps from a different plan say nothing about this one.
+  if (!last || targets(last.plan) !== targets(planned)) return null;
+  /** The sets that were ticked, each in its place in the plan. */
+  const row = (t: PastTry) =>
+    t.sets
+      .filter(counts)
+      .slice(0, goals.length)
+      .map((s) => (s.completedAt && s.weight && s.reps ? s : null));
+  const done = row(last);
+  const logged = done.filter((s) => s !== null);
+  if (!logged.length) return null;
+  const weightOf = (s: SessionSet) => Math.round((s.unit === unit ? s.weight! : fromKg(weightKg(s), unit)) * 100) / 100;
+  const before = logged.map(weightOf);
+  const level = before.every((w) => w === before[0]);
+  const reps = logged.map((s) => s.reps!);
+  const effort = Math.max(0, ...logged.map((s) => s.rpe ?? 0));
+  const hold = (reason: string): Suggestion => ({ kind: 'hold', weights: before, reason });
 
-  const enough = main.length >= Math.min(goals.length, 2) && reps.every((r) => r >= top);
-  if (enough && effort >= 9.5)
-    return {
-      kind: 'hold',
-      weight,
-      reason: `You reached ${top} reps, but it was close to your limit. Do it once more.`,
-    };
-  if (enough && tired)
-    return { kind: 'hold', weight, reason: 'You earned more weight, but you checked in tired today. Keep it here.' };
-  if (enough)
+  const full = done.length === goals.length && logged.length === goals.length;
+  // An open top ("5+") is reached at the bottom number.
+  const reached = full && goals.every((g, i) => reps[i] >= (g.repsMax ?? g.repsMin!));
+  if (reached && effort >= 9.5)
+    return hold('You reached the top of every set, but it was close to your limit. Do it once more.');
+  if (reached && tired) return hold('You earned more weight, but you checked in tired today. Keep it here.');
+  if (reached)
     return {
       kind: 'up',
-      weight: Math.max(roundTo(weight + step, step), roundTo(weight, step) + step),
-      reason: `You did ${top} or more on every set at ${shown} last time.`,
+      weights: before.map((w) => Math.max(roundTo(w + step, step), roundTo(w, step) + step)),
+      reason: level
+        ? `You reached the top of every set at ${formatNumber(before[0])} ${unit} last time.`
+        : 'You reached the top of every set last time.',
     };
 
-  const short = (sets: SessionSet[]) => sets.some((s) => s.reps! < low && weightKg(s) >= heaviest * 0.95);
-  const before = sessions.at(-2);
-  if (before && short(last) && short(before)) {
-    const less = Math.min(roundTo(weight * 0.9, step), weight - step);
-    if (less > 0)
+  const short = (t: PastTry) =>
+    targets(t.plan) === targets(planned) && row(t).some((s, i) => s && s.reps! < goals[i].repsMin!);
+  const earlier = past.at(-2);
+  if (earlier && short(last) && short(earlier)) {
+    const less = before.map((w) => Math.min(roundTo(w * 0.9, step), roundTo(w - step, step)));
+    if (less.every((w) => w > 0))
       return {
         kind: 'down',
-        weight: less,
-        reason: `Under ${low} reps two workouts in a row. Build back up from here.`,
+        weights: less,
+        reason: 'Under the lowest rep target two workouts in a row. Build back up from here.',
       };
   }
-  return { kind: 'hold', weight, reason: `Last time: ${reps.join(', ')} at ${shown}. Aim for one more rep.` };
+  const did = level
+    ? `${reps.join(', ')} at ${formatNumber(before[0])} ${unit}`
+    : logged.map((s, i) => `${formatNumber(before[i])} × ${s.reps}`).join(', ');
+  return hold(
+    full
+      ? `Last time: ${did}. Aim for one more rep.`
+      : `Last time: ${did}, ${logged.length} of ${goals.length} sets. Finish them all before adding weight.`,
+  );
+}
+
+/** Which sets of a workout a suggestion would change, and to what. */
+export function suggestedWeights(sets: SessionSet[], { weights }: Suggestion, unit: WeightUnit): Map<string, number> {
+  const out = new Map<string, number>();
+  let at = -1;
+  for (const s of sets) {
+    if (s.setType === 'warmup' || s.setType === 'drop') continue;
+    // The right side follows the left one.
+    if (s.side !== 'right') at += 1;
+    const weight = weights[Math.min(Math.max(at, 0), weights.length - 1)];
+    if (!s.completedAt && (s.weight !== weight || s.unit !== unit)) out.set(s.id, weight);
+  }
+  return out;
 }
 
 /** 0 to 100. Every answer counts the same. */
