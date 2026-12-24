@@ -21,19 +21,19 @@ gradient, so the app and the shared image look like one product. Everything else
 
 ## Screens
 
-| Screen | Change |
-| --- | --- |
-| Today | Date eyebrow, week strip in one panel, hero with Start inside, then the rail |
-| Workouts | Cards with group-colour stripe, facts, muscles and scheduled days; + in the header |
-| Workout | Same hero, Share and Edit side by side |
-| Active workout | Fixed header with timer and progress bar, icon actions in one row, rest bar that drains |
-| Summary | Tick, four stat tiles, records with trophies |
-| History | Filled days in the calendar, list with date tiles |
-| Exercises | Search field with icon, filter button beside it, grouped rows |
-| Exercise, progress | Stat tiles for records, chart with rounded ends, cleaner set list |
-| Schedule | One panel of days, one panel for this week, reminder as a switch |
-| Settings, backup, about | Grouped lists |
-| Share | Preview on a stage, background swatches, two clear actions |
+| Screen                  | Change                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Today                   | Date eyebrow, week strip in one panel, hero with Start inside, then the rail            |
+| Workouts                | Cards with group-colour stripe, facts, muscles and scheduled days; + in the header      |
+| Workout                 | Same hero, Share and Edit side by side                                                  |
+| Active workout          | Fixed header with timer and progress bar, icon actions in one row, rest bar that drains |
+| Summary                 | Tick, four stat tiles, records with trophies                                            |
+| History                 | Filled days in the calendar, list with date tiles                                       |
+| Exercises               | Search field with icon, filter button beside it, grouped rows                           |
+| Exercise, progress      | Stat tiles for records, chart with rounded ends, cleaner set list                       |
+| Schedule                | One panel of days, one panel for this week, reminder as a switch                        |
+| Settings, backup, about | Grouped lists                                                                           |
+| Share                   | Preview on a stage, background swatches, two clear actions                              |
 
 ## Checks
 

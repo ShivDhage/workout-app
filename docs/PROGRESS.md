@@ -1,16 +1,16 @@
 # Progress
 
-| Phase | Status |
-| --- | --- |
-| 1. Workout cards and exercise library | Built, waiting to be tried on the iPhone |
-| 2. Logging, history and backup | Built, waiting to be tried on the iPhone |
-| 3. Weekly schedule | Built, waiting to be tried on the iPhone |
-| 4. Instagram story export | Built, waiting to be tried on the iPhone |
-| 5. iPhone extras | Built, native parts untested until installed |
-| 6. Advanced logging | Built, waiting to be tried on the iPhone |
-| 7. Progress, body and photos | Built, waiting to be tried on the iPhone |
-| 8. Programs and coaching | Built, waiting to be tried on the iPhone |
-| 9. Food, water, cardio and requests | Built, waiting to be tried on the iPhone |
+| Phase                                 | Status                                       |
+| ------------------------------------- | -------------------------------------------- |
+| 1. Workout cards and exercise library | Built, waiting to be tried on the iPhone     |
+| 2. Logging, history and backup        | Built, waiting to be tried on the iPhone     |
+| 3. Weekly schedule                    | Built, waiting to be tried on the iPhone     |
+| 4. Instagram story export             | Built, waiting to be tried on the iPhone     |
+| 5. iPhone extras                      | Built, native parts untested until installed |
+| 6. Advanced logging                   | Built, waiting to be tried on the iPhone     |
+| 7. Progress, body and photos          | Built, waiting to be tried on the iPhone     |
+| 8. Programs and coaching              | Built, waiting to be tried on the iPhone     |
+| 9. Food, water, cardio and requests   | Built, waiting to be tried on the iPhone     |
 
 Plan and design notes: [plans/full-app.md](plans/full-app.md). Version 1 was phases 1 to 4.
 

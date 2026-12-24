@@ -39,17 +39,17 @@ You are building a personal, phone-first workout app for one user (me). It is **
 
 The signature element is the **group rail**. Each exercise is a row with a coloured circular icon, a bold name and a quiet "4 × 6" line. Exercises done together as a superset share one rounded panel and one colour, and a vertical line joins their icons. Warm up gets its own panel with a flame icon.
 
-| Token | Dark (default) | Light |
-| --- | --- | --- |
-| Background | `#111015` | `#F0EFF4` |
-| Panel | `#1E1C24` | `#FFFFFF` |
-| Control | `#2C2A35` | `#F0EFF4` |
-| Text | `#F4F3F7` | `#1B1A20` |
-| Quiet text | `#A9A6B5` | `#6D6B78` |
-| Accent (buttons, ticks) | `#C2255C` | `#C2255C` |
-| Group 1 | `#EE7F35` | `#EE7F35` |
-| Group 2 | `#8A3FA6` | `#8A3FA6` |
-| Group 3 | `#E4E2EA`, dark icon | `#1B1A20`, white icon |
+| Token                   | Dark (default)       | Light                 |
+| ----------------------- | -------------------- | --------------------- |
+| Background              | `#111015`            | `#F0EFF4`             |
+| Panel                   | `#1E1C24`            | `#FFFFFF`             |
+| Control                 | `#2C2A35`            | `#F0EFF4`             |
+| Text                    | `#F4F3F7`            | `#1B1A20`             |
+| Quiet text              | `#A9A6B5`            | `#6D6B78`             |
+| Accent (buttons, ticks) | `#C2255C`            | `#C2255C`             |
+| Group 1                 | `#EE7F35`            | `#EE7F35`             |
+| Group 2                 | `#8A3FA6`            | `#8A3FA6`             |
+| Group 3                 | `#E4E2EA`, dark icon | `#1B1A20`, white icon |
 
 - Fonts: Figtree for text, Barlow Condensed Bold for headings and for weight and rep numbers. Bundle both.
 - Dark is the default. Settings offers dark, light and system.
