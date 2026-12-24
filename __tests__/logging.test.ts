@@ -50,6 +50,12 @@ const tick = (s: Session, exerciseIndex: number, setIndex: number, at = new Date
   completeSet(s, s.exercises[exerciseIndex].id, s.exercises[exerciseIndex].sets[setIndex].id, 90, at);
 
 describe('sessions', () => {
+  it('goes back to an exercise that was left out when the last one is finished', () => {
+    let s = start();
+    s.exercises[2].sets.forEach((_, i) => (s = tick(s, 2, i)));
+    expect(s.currentId).toBe(s.exercises[0].id);
+  });
+
   it('prefills from last time, else from the plan', () => {
     const fresh = start();
     expect(fresh.exercises[0].sets[0]).toMatchObject({ weight: null, reps: 10, unit: 'lb', completedAt: null });

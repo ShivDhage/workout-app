@@ -6,7 +6,7 @@ import { seedLibrary, type Library } from '@/db/seed';
 import { readSettings, patchSetting, writeSetting } from '@/db/settings';
 import type { Db } from '@/db/types';
 import { exportBackup, parseBackup, restoreBackup, SINCE } from '@/db/backup';
-import { getActiveSession, lastSets, listSessions, saveSession, slotsOf } from '@/db/sessions';
+import { bestOneRepMax, getActiveSession, lastSets, listSessions, saveSession, slotsOf } from '@/db/sessions';
 import { buildSession, completeSet } from '@/domain/session';
 import { readSchedule, saveSchedule } from '@/db/schedule';
 import { setWeekday } from '@/domain/schedule';
@@ -55,11 +55,11 @@ describe('database', () => {
   it('never overwrites an edited exercise or brings back removed media', async () => {
     const { db } = await ready();
     const goblet = (await listExercises(db)).find((e) => e.sourceId === 'Goblet_Squat')!;
-    await saveExercise(db, { ...goblet, pinnedNote: 'Heel wedge' });
+    await saveExercise(db, { ...goblet, name: 'My goblet squat' });
     const [photos] = await listMedia(db, goblet.id);
     await setMediaDeleted(db, photos.id, true);
     await seedLibrary(db, { ...(library as Library), version: 'next' });
-    expect((await listExercises(db)).find((e) => e.id === goblet.id)?.pinnedNote).toBe('Heel wedge');
+    expect((await listExercises(db)).find((e) => e.id === goblet.id)?.name).toBe('My goblet squat');
     expect(await listMedia(db, goblet.id)).toEqual([]);
   });
 
@@ -303,4 +303,23 @@ describe('incomplete backups', () => {
       'not complete',
     );
   });
+});
+
+test('a workout that was thrown away, and a set that was removed, count for nothing', async () => {
+  const { db } = await ready();
+  const [press] = await listExercises(db);
+  const plan = workout('Push', [item(press, 1, [5, 5])]);
+  const [planned] = plan.groups[0].exercises;
+  await saveWorkout(db, plan);
+  const kept = finished(plan, '2026-03-02', [[press, [loggedSet(50, 5), loggedSet(90, 5)], planned]]);
+  await saveSession(db, kept);
+  const [entry] = kept.exercises;
+  await saveSession(db, { ...kept, exercises: [{ ...entry, sets: entry.sets.slice(0, 1) }] });
+  await saveSession(db, {
+    ...finished(plan, '2026-03-04', [[press, [loggedSet(120, 5)], planned]]),
+    status: 'discarded',
+  });
+  expect((await lastSets(db, slotsOf(plan))).get(planned.id)?.sets.map((s) => s.weight)).toEqual([50]);
+  // 50 lb is 22.68 kg, and Epley gives 22.68 * (1 + 5 / 30).
+  expect(await bestOneRepMax(db, press.id)).toBeCloseTo(26.46, 1);
 });
