@@ -11,7 +11,6 @@ Install [Git](https://git-scm.com/download/win) and [Node.js 26 LTS](https://nod
 ```powershell
 git clone https://github.com/ShivDhage/workout-app
 cd workout-app
-git switch phase-1
 npm install
 ```
 
@@ -76,8 +75,7 @@ days.
 ## Install it as its own app (free)
 
 1. On GitHub: **Actions → Build iPhone app**. Open the latest successful run and download `Workout-ipa`, then unzip it.
-   To build again from the latest code: `git push origin phase-1:ipa/build`. (The **Run workflow** button appears once this
-   branch is merged into `main`.)
+   To build again from the latest code: `git push origin main:ipa/build`, or press **Run workflow** there.
 2. Install [Sideloadly](https://sideloadly.io) with the iTunes and iCloud versions its site links to.
 3. Plug in the iPhone, drag `Workout.ipa` into Sideloadly, enter your Apple ID and press Start. Keep app extensions if it
    asks: they are the lock screen timer and the widget. If signing or opening fails, use `Workout-basic.ipa`, which

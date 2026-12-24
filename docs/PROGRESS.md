@@ -49,6 +49,25 @@ Sleep, Bluetooth gym machines and scales, Spotify and Apple Music controls.
   shared as "Workout done" with ticks. Exercises are grouped in colored blocks of two or three; supersets are labelled.
 - Exercises with no sets or reps given show no numbers.
 
+## Fixed after the first full review
+
+- A typed number is handed over on the next touch, when the app goes away and when the field closes (`src/ui/drafts.ts`).
+- Swapping mid-workout keeps the sets already ticked and can be undone.
+- "Last time" and weight suggestions follow the same place in the same workout, and borrow from another workout only
+  when its reps fit the plan.
+- The weekly goal follows each week's own plan, so A and B weeks can differ. A changed goal leaves past weeks alone.
+- Dates on screen come from `useToday()`, which moves on at midnight.
+- The store reruns only the queries that read what a write changed, and a tick writes only its own rows.
+- A restore keeps a dated copy first, can be undone, and refuses a file with parts missing.
+- An unfinished run is saved, continued or discarded before another can start.
+- Portions, counts and "no ..." in typed meals and workout requests.
+
+## Tests
+
+`__tests__/screens` opens the real routes on a real SQLite database, with only the phone's own features stood in for
+(`jest.setup.js`). `touch` in `__tests__/support/app.tsx` taps the way iPhone does, leaving an open text field open.
+React Native Testing Library was installed with npm, because the Expo installer could not reach its server.
+
 ## Visual polish
 
 Done on every version 1 screen ([plan](plans/polish.md)), checked in the browser preview in dark and light at 375 and
