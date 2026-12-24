@@ -12,7 +12,7 @@ If documents disagree: the owner's latest message, then this file, then `docs/PR
 
 ## Start of every session
 
-1. Use the Node version in `.nvmrc`; `npm ci` fails on older ones.
+1. Use the Node version in `.nvmrc`; `npm ci` refuses any other.
 2. `git fetch && git status && git log --oneline -10 origin/main`. Read `docs/PROGRESS.md`. Read only the part of
    `docs/SPEC.md` for the area you will change.
 3. Look up any fact you will rely on or repeat (see "Facts go stale").
@@ -20,7 +20,7 @@ If documents disagree: the owner's latest message, then this file, then `docs/PR
 ## Commands
 
 - `npm run verify`: files, format, lint, types, tests and commit messages. About a minute. Fetch `origin/main` first.
-  CI also scans for secrets, audits packages, builds both apps, and checks the app's size and iPhone permissions.
+  CI also runs the tests in a second time zone and with coverage limits, scans for secrets, audits packages, builds both apps, and checks the app's size and iPhone permissions.
 - `npm test -- <file>` while working. `npm run phone`: Expo Go through a tunnel, which is what works from WSL.
 - Add a package with `npx expo install <name>`, never `npm install <name>`. Packages may not run install scripts.
   Held versions are in `docs/PROGRESS.md`.

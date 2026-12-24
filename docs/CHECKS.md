@@ -3,17 +3,17 @@
 Every pull request runs `.github/workflows/ci.yml`. Each check is here because something slipped through, or because
 breaking the code on purpose showed that nothing would notice. When a mistake gets past all of them, add a row.
 
-| Mistake                                               | What stops it now                                                                           |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `.gitignore` missed `.env`, backups and notes         | `check-files.mjs` lets only known kinds of files in, so an unknown one fails too            |
-| Lines from a real workout plan in tests and help text | No tool can know them. CLAUDE.md, "Personal data", and the pull request template ask for it |
-| Personal files readable through `npm run phone`       | `blockList` in `metro.config.js`                                                            |
-| Photos that carry places or names                     | `check-files.mjs` refuses images with notes inside                                          |
-| A key in any commit                                   | gitleaks on the whole history, and GitHub's own push protection                             |
-| Huge commits, or commits without the owner as author  | `check-commits.mjs`                                                                         |
-| 121 passing tests, and no screen ever opened          | `every-screen.test.tsx` opens each route it finds in `src/app`                              |
-| Tests that pass whatever the code does                | Not automatic. Break the code on purpose when adding a test                                 |
-| "The repository is private"                           | CLAUDE.md, "Facts go stale": the command that answers it                                    |
+| Mistake                                               | What stops it now                                                                                     |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `.gitignore` missed `.env`, backups and notes         | `check-files.mjs` lets only known kinds of files in, so an unknown one fails too                      |
+| Lines from a real workout plan in tests and help text | No tool can know them. CLAUDE.md, "Personal data", and the pull request template ask for it           |
+| Personal files readable through `npm run phone`       | `metro.config.js` lets the server see only the folders the app is made of. Checked by hand, not by CI |
+| Photos that carry places or names                     | `check-files.mjs` refuses images with notes inside                                                    |
+| A key in any commit                                   | gitleaks on the whole history, and GitHub's own push protection                                       |
+| Huge commits, or commits without the owner as author  | `check-commits.mjs`                                                                                   |
+| 121 passing tests, and no screen ever opened          | `every-screen.test.tsx` opens each route it finds in `src/app`                                        |
+| Tests that pass whatever the code does                | Not automatic. Break the code on purpose when adding a test                                           |
+| "The repository is private"                           | CLAUDE.md, "Facts go stale": the command that answers it                                              |
 
 ## The 13 serious findings of the first review
 
@@ -47,7 +47,8 @@ breaking the code on purpose showed that nothing would notice. When a mistake ge
 - **A coverage target for screens:** it rewards easy tests. Every screen is opened, and risky ones are used.
 - **Crash reporting services:** they send data away from the phone.
 - **Signed releases, SBOM, release branches, a hand-written changelog:** nobody but the owner installs the app.
-- **`expo-doctor` as a blocker:** it fails when Expo publishes a patch. CI shows its result.
+- **`expo-doctor` as a blocker:** it fails when Expo publishes a patch. CI shows its result. `npm audit` does block, at
+  high severity only: that is rare, and worth stopping for even when the change did not cause it.
 
 ## Not covered
 
