@@ -6,6 +6,7 @@ import { describeBackup, exportBackup, parseBackup, restoreBackup, type Backup }
 import { listEntries } from '@/db/diary';
 import { seedLibrary, type Library } from '@/db/seed';
 import { listSessions } from '@/db/sessions';
+import type { Db } from '@/db/types';
 import { mealsCsv, setsCsv } from '@/domain/csv';
 import { localDate } from '@/domain/dates';
 import { keepSafetyCopy, lastSafetyCopy, pickText, shareText } from '@/platform/documents';
@@ -14,7 +15,7 @@ import { Button, Header, Panel, Screen } from '@/ui/controls';
 import { Text } from '@/ui/text';
 
 export default function BackupScreen() {
-  const { db, write } = useStore();
+  const { write } = useStore();
   const [chosen, setChosen] = useState<Backup | null>(null);
   const [message, setMessage] = useState('');
   const [earlier, setEarlier] = useState<Backup | null>(null);
@@ -25,6 +26,12 @@ export default function BackupScreen() {
   useEffect(() => {
     look();
   }, []);
+  /** Reads in the write queue, so that a save that is under way is in the file whole or not at all. */
+  const settled = async <T,>(read: (db: Db) => Promise<T>): Promise<T> => {
+    let found: T;
+    await write(async (db) => void (found = await read(db)), true);
+    return found!;
+  };
   const run = (task: () => Promise<void>) => async () => {
     setMessage('');
     try {
@@ -61,21 +68,29 @@ export default function BackupScreen() {
           icon="upload"
           label="Export backup"
           onPress={run(async () =>
-            shareText(`workout-backup-${localDate()}.json`, JSON.stringify(await exportBackup(db)), 'application/json'),
+            shareText(
+              `workout-backup-${localDate()}.json`,
+              JSON.stringify(await settled(exportBackup)),
+              'application/json',
+            ),
           )}
         />
         <Button
           icon="download"
           label="Export sets as CSV"
           onPress={run(async () =>
-            shareText(`workout-sets-${localDate()}.csv`, setsCsv(await listSessions(db)), 'text/csv'),
+            shareText(`workout-sets-${localDate()}.csv`, setsCsv(await settled(listSessions)), 'text/csv'),
           )}
         />
         <Button
           icon="download"
           label="Export food as CSV"
           onPress={run(async () =>
-            shareText(`workout-food-${localDate()}.csv`, mealsCsv(await listEntries(db, 'meals')), 'text/csv'),
+            shareText(
+              `workout-food-${localDate()}.csv`,
+              mealsCsv(await settled((db) => listEntries(db, 'meals'))),
+              'text/csv',
+            ),
           )}
         />
       </Panel>

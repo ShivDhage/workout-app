@@ -66,3 +66,9 @@ it('the app killed during any upgrade step leaves the database at the old or the
   }
   rmSync(dir, { recursive: true });
 });
+
+it('refuses to open a database made by a newer version of the app', async () => {
+  const { db } = await at(MIGRATIONS.length);
+  await migrate(db, [...MIGRATIONS, `ALTER TABLE sessions ADD COLUMN x TEXT`]);
+  await expect(migrate(db)).rejects.toThrow(/newer/i);
+});

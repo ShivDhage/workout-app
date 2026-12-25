@@ -7,12 +7,15 @@ jest.mock('expo-sqlite', () => {
     SQLiteProvider: ({ children, onInit }) => {
       const { db } = require('./__tests__/support/app');
       const [ready, setReady] = useState(false);
+      const [error, setError] = useState(null);
       useEffect(() => {
-        onInit(db).then(() => setReady(true));
+        onInit(db).then(() => setReady(true), setError);
       }, [db, onInit]);
+      if (error) throw error;
       return ready ? createElement(Context, { value: db }, children) : null;
     },
     useSQLiteContext: () => use(Context),
+    openDatabaseAsync: async () => require('./__tests__/support/app').db,
   };
 });
 // The browser versions, which do nothing or say that the phone is needed.

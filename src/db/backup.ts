@@ -51,10 +51,19 @@ export const SINCE: [number, readonly (typeof TABLES)[number][]][] = [
 type Row = Record<string, SqlValue>;
 export type Backup = { app: 'workout-app'; schema: number; exportedAt: string; tables: Record<string, Row[]> };
 
+/**
+ * Says what is really in the database: its own version and tables. They differ from this app's when an update failed or
+ * a newer version was used, which is when a backup matters most.
+ */
 export async function exportBackup(db: Db): Promise<Backup> {
+  const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
+  const names = await db.getAllAsync<{ name: string }>(
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`,
+    [],
+  );
   const tables: Record<string, Row[]> = {};
-  for (const table of TABLES) tables[table] = await db.getAllAsync<Row>(`SELECT * FROM ${table}`, []);
-  return { app: 'workout-app', schema: MIGRATIONS.length, exportedAt: nowIso(), tables };
+  for (const { name } of names) tables[name] = await db.getAllAsync<Row>(`SELECT * FROM "${name}"`, []);
+  return { app: 'workout-app', schema: version?.user_version ?? 0, exportedAt: nowIso(), tables };
 }
 
 export function parseBackup(text: string): Backup {
