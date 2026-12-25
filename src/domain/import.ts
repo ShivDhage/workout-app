@@ -477,9 +477,12 @@ const ALSO_CALLED: Record<string, string> = {
 
 export function matchExercise(name: string, all: Exercise[]): Match {
   const words = nameWords(name).join(' ');
-  const typed = [...new Set(nameWords(ALSO_CALLED[words] ?? name))];
-  if (typed.length === 0) return { kind: 'none', exercise: null, suggestions: [] };
+  const asTyped = [...new Set(nameWords(name))];
+  const asListed = [...new Set(nameWords(ALSO_CALLED[words] ?? name))];
+  if (asTyped.length === 0) return { kind: 'none', exercise: null, suggestions: [] };
   const scored = all.map((exercise) => {
+    // Your own exercises go by the name you gave them.
+    const typed = exercise.isCustom ? asTyped : asListed;
     let score = 0;
     let exact = false;
     let covered = false;
@@ -492,14 +495,18 @@ export function matchExercise(name: string, all: Exercise[]): Match {
       if (common === typed.length) covered = true;
       score = Math.max(score, dice);
     }
-    // Ties go to your own exercises and the ones with written cues, which are the common lifts.
+    // Ties go to your own exercises, then to the ones with written cues, which are the common lifts.
     const rank = score + (covered ? 0.2 : 0) + (exercise.isCustom || exercise.cues ? 0.05 : 0);
     return { exercise, exact, covered, score, rank };
   });
   const best = scored
     .filter((s) => s.exact || s.score >= 0.4)
     .sort(
-      (a, b) => Number(b.exact) - Number(a.exact) || b.rank - a.rank || a.exercise.name.localeCompare(b.exercise.name),
+      (a, b) =>
+        Number(b.exact) - Number(a.exact) ||
+        b.rank - a.rank ||
+        Number(b.exercise.isCustom) - Number(a.exercise.isCustom) ||
+        a.exercise.name.localeCompare(b.exercise.name),
     )
     .slice(0, 5);
   const suggestions = best.map((s) => s.exercise);
