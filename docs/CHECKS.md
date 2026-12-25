@@ -40,6 +40,15 @@ breaking the code on purpose showed that nothing would notice. When a mistake ge
 - Test coverage of `src/domain` and `src/db`: `coverageThreshold` in `package.json`
 - Lines in one commit: a line `Large-change: <reason>` in its message
 
+## The README badges
+
+- **CI** is GitHub's own, for `main`. The iPhone build has none: it also fails when GitHub has no free Mac, as on
+  2026-12-25, which says nothing about the app.
+- **tests** and **logic coverage** are written by the `badges` job after each push to `main`, from the run in the two
+  time zones that did worse. The numbers live on the `badges` branch, so nothing is pushed to `main`. shields.io draws
+  them, a few minutes late at most. When a test run ends without numbers they say "no result".
+- Coverage is of `src/domain` and `src/db` only, for the reason below.
+
 ## Left out on purpose
 
 - **Required approval, CODEOWNERS:** one person, who cannot approve pull requests opened under their own account.

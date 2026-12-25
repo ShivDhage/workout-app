@@ -1,113 +1,100 @@
 # Workout
 
-A phone-first workout app for one person. iPhone first, built with Expo so Android can follow. No account, no server.
+[![CI](https://github.com/ShivDhage/workout-app/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/ShivDhage/workout-app/actions/workflows/ci.yml?query=branch%3Amain)
+[![Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FShivDhage%2Fworkout-app%2Fbadges%2Ftests.json)](https://github.com/ShivDhage/workout-app/actions/workflows/ci.yml?query=branch%3Amain)
+[![Logic coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FShivDhage%2Fworkout-app%2Fbadges%2Fcoverage.json)](docs/CHECKS.md)
 
-- [Original spec](docs/SPEC.md) · [Progress](docs/PROGRESS.md) · [Rules for changes](CLAUDE.md) · [Automatic checks](docs/CHECKS.md)
+A workout planner and logger for iPhone that keeps everything on the phone. No account, no server, no ads.
 
-## First time on your Windows PC
+<p align="center">
+  <img src="docs/images/today.png" width="24%" alt="Today: the week, today's upper body workout and its exercises">
+  <img src="docs/images/logging.png" width="24%" alt="Logging a bench press set, with last time's numbers and a rest timer">
+  <img src="docs/images/progress.png" width="24%" alt="Progress: weekly goal, streak and training volume by week">
+  <img src="docs/images/share.png" width="24%" alt="A workout as an image to share as an Instagram story">
+</p>
 
-Install [Git](https://git-scm.com/download/win) and [Node.js 26 LTS](https://nodejs.org) (if you have an older Node, install 26 over it), then in PowerShell:
+<p align="center"><sub>Taken in the browser preview, with made-up workouts.</sub></p>
 
-```powershell
+## Features
+
+- **Plan:** build workouts with supersets and alternates, paste them in as text, or start a ready-made program. Give each
+  one its days, with A and B weeks if you alternate.
+- **Log:** one large set at a time, with last time's numbers, a suggested weight and a rest timer. Each set is saved the
+  moment you tap it.
+- **Learn:** 898 exercises with their target muscles, almost all with written instructions.
+- **Progress:** records, streaks, weekly volume, muscle balance, body measurements and photos.
+- **Beyond lifting:** cardio, meals and water, and a daily readiness check-in.
+- **Share:** turn a workout into an image for an Instagram story.
+- **Your data:** full backup and restore, CSV export, and history import from Strong, Hevy and Jefit.
+
+## Status
+
+A personal project, built for one person and in active development. The tests open every screen, but the parts that need
+a real iPhone, such as the lock screen timer, widget, Apple Health and Siri, are
+[not confirmed on a device yet](docs/PROGRESS.md#not-yet-checked-on-a-device). Android is planned: CI bundles its code,
+but nobody has run it there.
+
+## Built with
+
+| Part       | Choice                                                         |
+| ---------- | -------------------------------------------------------------- |
+| App        | Expo SDK 58, React Native, Expo Router, React Compiler         |
+| Language   | TypeScript in strict mode, Swift for the widget and Siri       |
+| Storage    | SQLite on the phone                                            |
+| Tests      | Jest and React Native Testing Library, on a real SQLite engine |
+| Automation | GitHub Actions: [what each check is for](docs/CHECKS.md)       |
+
+## Run it
+
+You need [Node.js 26](https://nodejs.org) and, on the iPhone, [Expo Go](https://expo.dev/go) for SDK 58.
+
+```bash
 git clone https://github.com/ShivDhage/workout-app
 cd workout-app
 npm ci
+npm start
 ```
 
-To get newer changes later, run `git pull` and `npm ci` in that folder.
+Sign in to the same free Expo account on the computer (`npx expo login`) and in Expo Go, then scan the QR code. From WSL,
+or when the phone cannot reach the computer, use `npm run phone`. The [setup guide](docs/SETUP.md) has the details,
+including how to install the app without a Mac or a paid Apple account.
 
-## Try it with Expo Go (quickest)
+| Command          | What it does                                                         |
+| ---------------- | -------------------------------------------------------------------- |
+| `npm start`      | Development server for Expo Go on the same Wi-Fi                     |
+| `npm run phone`  | The same through a public tunnel                                     |
+| `npm test`       | Unit, database and screen tests                                      |
+| `npm run verify` | Files, format, lint, types, tests and commit messages, before a push |
 
-1. Make a free account at [expo.dev/signup](https://expo.dev/signup). On the computer, in the project folder, run
-   `npx expo login`.
-2. Install **Expo Go** from the App Store and sign in with the **same account** (account icon, top right). An iPhone will
-   not open the project without this.
-3. Run `npm run phone` and scan the QR code with the iPhone camera.
+## Project layout
 
-`npm run phone` goes through a public tunnel, so it works from WSL and across networks. It is slower to load, and its
-random address can be opened by anyone who has it, so stop it with Ctrl+C when you are done.
+```
+src/domain      calculations and parsers, with no React, database or clock
+src/db          SQL: migrations, backup and one file per area
+src/state       hooks between the screens and the database
+src/app         screens and routes
+src/components  workout and exercise pieces
+src/ui          generic building blocks
+src/platform    phone features behind small interfaces
+```
 
-`npm start` is faster, but the phone must reach the computer directly over the same Wi-Fi. From Windows PowerShell, allow
-Node.js through the firewall when asked. From WSL it does not work by default, because WSL has its own private network.
-On Windows 11 22H2 or newer you can change that once:
+## Documentation
 
-1. Put this in `C:\Users\<you>\.wslconfig`:
+- [Setup guide](docs/SETUP.md): Expo Go, installing on an iPhone, the Instagram button
+- [Using the app](docs/GUIDE.md): text import, alternates, A and B weeks
+- [Progress](docs/PROGRESS.md): what is built, and what is not yet tested on a phone
+- [Automatic checks](docs/CHECKS.md) and [rules for changes](CLAUDE.md)
+- [Original brief](docs/SPEC.md)
 
-   ```ini
-   [wsl2]
-   networkingMode=mirrored
-   ```
+## Privacy
 
-2. In PowerShell as administrator:
+What you log is stored on the phone and is never sent to a server of this project, because there is none. The app goes
+online only for YouTube videos, exercise photos, and online food search and barcodes. Speech is recognised on the phone
+where iOS supports it; otherwise Apple's servers may do it.
 
-   ```powershell
-   New-NetFirewallHyperVRule -Name Expo -DisplayName Expo -Direction Inbound -VMCreatorId '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -Protocol TCP -LocalPorts 8081
-   wsl --shutdown
-   ```
+## Credits
 
-The computer has to stay on. Data in Expo Go is separate from data in the installed app below, so keep the workouts you
-care about in the installed app. To move them, export a backup in one and restore it in the other.
-
-Each Expo Go version runs one Expo SDK. When the App Store version moves to SDK 59, planned for early January 2027, it
-stops opening this SDK 58 project. Export a backup before then, and turn off automatic updates for Expo Go.
-
-### npm messages
-
-`deprecated` lines during `npm ci` are notices about the tools' own dependencies, not errors. Do not run
-`npm audit fix --force`: it swaps Expo for an old version. If `git pull` complains about `package-lock.json`, run
-`git restore package.json package-lock.json` and pull again.
-
-## Import workouts from text
-
-Workouts, then **Import from text**. Paste one exercise per line, such as `Floor press [2][9-11]` or
-`Sled push 3 x 4, then 1 x 4+`. A longer written plan can be pasted whole: each section of exercises under a `##` or `###`
-heading becomes a workout, other sections are left out, and remarks are kept as notes on the exercise. Check the
-preview before importing; tap any exercise to change what it matched.
-
-## Alternate exercises
-
-Open an exercise in a workout, or its sets and reps while editing, to add alternates for a move you cannot do yet and
-to switch which one is in use. The one in use shows on the card, in logging and on the share card. History is kept for
-each exercise separately. Import picks them up from lines such as `Bench dips or shrugs` and
-`(until you can, do floor dips 2 x 9)`.
-
-## A and B weeks
-
-On the weekly schedule, switch **Repeats** to **A and B weeks**, say which one this week is, then give each week its
-days.
-
-## Install it as its own app (free)
-
-1. On GitHub: **Actions → Build iPhone app**. Open the latest successful run and download `Workout-ipa`, then unzip it.
-   To build again from the latest code: `git push origin main:ipa/build`, or press **Run workflow** there.
-2. Install [Sideloadly](https://sideloadly.io) with the iTunes and iCloud versions its site links to.
-3. Plug in the iPhone, drag `Workout.ipa` into Sideloadly, enter your Apple ID and press Start. Keep app extensions if it
-   asks: they are the lock screen timer and the widget. If signing or opening fails, use `Workout-basic.ipa`, which
-   leaves out those and Apple Health.
-4. On the iPhone: **Settings → Privacy & Security → Developer Mode** on (it restarts), then
-   **Settings → General → VPN & Device Management** and trust your Apple ID.
-
-Limits of a free Apple ID: the app stops opening after 7 days until it is signed again. Sideloadly can refresh it
-automatically while the PC is on. Install over the old app and **never delete it**, because deleting erases your data.
-Now and then, save a backup with **Settings → Backup and export** and keep the file outside the app.
-
-## The Instagram story button
-
-The direct button needs a Meta (Facebook) App ID and the installed app. It is hidden in Expo Go and without an ID;
-**Save image** and **More** work either way.
-
-1. Sign in at [developers.facebook.com/apps](https://developers.facebook.com/apps) and choose **Create app**. Give it any
-   name and your email. If it asks for a use case or type, pick **Other**, then **Business**. You do not need to publish it.
-2. Copy the **App ID** shown in the app's dashboard. Do not copy the app secret; this app never needs it.
-3. In GitHub, open [Actions variables](https://github.com/ShivDhage/workout-app/settings/variables/actions), add a
-   repository variable named `FACEBOOK_APP_ID` with that number, then build the app again.
-
-## Commands
-
-| Command                                     | What it does                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------- |
-| `npm run phone`                             | Development server for Expo Go, through a tunnel (use this from WSL) |
-| `npm start`                                 | Development server for Expo Go on the same Wi-Fi                     |
-| `npm test`                                  | Unit, database and screen tests                                      |
-| `npm run verify`                            | Every check that runs here: files, format, lint, types, tests        |
-| `npm run library -- path/to/exercises.json` | Rebuild the bundled exercise library                                 |
+Exercises and photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense; the photos'
+copyright is unconfirmed, so the app loads them for personal use and this repository does not contain them). Foods come
+from USDA FoodData Central, by way of [tempo-food-db](https://www.npmjs.com/package/tempo-food-db), and online food search and barcodes from [Open Food Facts](https://world.openfoodfacts.org) (Open Database License).
+The body map is [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT).
