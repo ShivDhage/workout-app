@@ -3,7 +3,6 @@
 [![CI](https://github.com/ShivDhage/workout-app/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/ShivDhage/workout-app/actions/workflows/ci.yml?query=branch%3Amain)
 [![Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FShivDhage%2Fworkout-app%2Fbadges%2Ftests.json)](https://github.com/ShivDhage/workout-app/actions/workflows/ci.yml?query=branch%3Amain)
 [![Logic coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FShivDhage%2Fworkout-app%2Fbadges%2Fcoverage.json)](docs/CHECKS.md)
-[![Build iPhone app](https://github.com/ShivDhage/workout-app/actions/workflows/ios-sideload.yml/badge.svg?branch=ipa%2Fbuild)](https://github.com/ShivDhage/workout-app/actions/workflows/ios-sideload.yml)
 
 A workout planner and logger for iPhone that keeps everything on the phone. No account, no server, no ads.
 

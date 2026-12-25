@@ -42,7 +42,8 @@ breaking the code on purpose showed that nothing would notice. When a mistake ge
 
 ## The README badges
 
-- **CI** and **Build iPhone app** are GitHub's own, for `main` and for the last installable build.
+- **CI** is GitHub's own, for `main`. The iPhone build has none: it also fails when GitHub has no free Mac, as on
+  2026-12-25, which says nothing about the app.
 - **tests** and **logic coverage** are written by the `badges` job after each push to `main`, from the run in the two
   time zones that did worse. The numbers live on the `badges` branch, so nothing is pushed to `main`. shields.io draws
   them, a few minutes late at most. When a test run ends without numbers they say "no result".
