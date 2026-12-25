@@ -8,7 +8,7 @@ import { isDateKey, localDate } from '@/domain/dates';
 import { buildSession } from '@/domain/session';
 import type { Workout } from '@/domain/types';
 import { useWorkouts } from '@/state/data';
-import { readPrefs } from '@/state/session';
+import { readPrefs, useNow } from '@/state/session';
 import { useStore } from '@/state/store';
 import { Field, ListGroup, ListRow, Screen, SectionTitle } from '@/ui/controls';
 import { Text } from '@/ui/text';
@@ -20,8 +20,9 @@ export default function AddPastScreen() {
   const [date, setDate] = useState(localDate);
   const [time, setTime] = useState('18:00');
   const startedAt = new Date(`${date}T${time.padStart(5, '0')}:00`);
+  const now = useNow(true);
   const valid =
-    isDateKey(date) && /^\d{1,2}:\d{2}$/.test(time) && !Number.isNaN(startedAt.getTime()) && startedAt <= new Date();
+    isDateKey(date) && /^\d{1,2}:\d{2}$/.test(time) && !Number.isNaN(startedAt.getTime()) && startedAt.getTime() <= now;
 
   const add = async (workout: Workout) => {
     let id = '';

@@ -3,6 +3,8 @@ import type { InferSchema, ModelSchema } from 'expo-ai';
 
 import type { AiStatus } from './ai';
 
+export { schema } from 'expo-ai';
+
 export const aiStatus = async (): Promise<AiStatus> => ({
   text: false,
   images: false,

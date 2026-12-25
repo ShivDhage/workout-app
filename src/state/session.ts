@@ -248,6 +248,7 @@ const slot = (session: Session, exercise: Exercise, planId: string | null = null
 
 /** The current time, ticking once a second while `running`. */
 export function useNow(running: boolean): number {
+  // eslint-disable-next-line local/no-clock-in-render -- only the first value, the timer below replaces it
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!running) return;

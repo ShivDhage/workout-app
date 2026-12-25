@@ -1,10 +1,9 @@
-import { schema } from 'expo-ai';
 import { useEffect, useState } from 'react';
 
 import { foodItem, type MealItem } from '@/domain/foods';
 import { checkPicks, type Pick, type Request } from '@/domain/request';
 import type { Exercise } from '@/domain/types';
-import { aiStatus, askAi, type AiStatus } from '@/platform/ai';
+import { aiStatus, askAi, schema, type AiStatus } from '@/platform/ai';
 
 export function useAi(): AiStatus | null {
   const [status, setStatus] = useState<AiStatus | null>(null);

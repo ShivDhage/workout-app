@@ -9,7 +9,7 @@ jest.mock('expo-sqlite', () => {
       const [ready, setReady] = useState(false);
       useEffect(() => {
         onInit(db).then(() => setReady(true));
-      }, [onInit]);
+      }, [db, onInit]);
       return ready ? createElement(Context, { value: db }, children) : null;
     },
     useSQLiteContext: () => use(Context),
@@ -25,3 +25,6 @@ jest.mock('@/platform/quick-actions', () => ({
 }));
 jest.mock('@/platform/chime', () => ({ chime: () => {}, prepareChime: () => {} }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => require('node:crypto').randomUUID() }));
+jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true, isInternetReachable: true }) }));
+// Held at a version that only comes as an ES module, which Jest cannot require. Only SVG style sheets use it.
+jest.mock('css-select', () => ({}));

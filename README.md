@@ -2,7 +2,7 @@
 
 A phone-first workout app for one person. iPhone first, built with Expo so Android can follow. No account, no server.
 
-- [Spec](docs/SPEC.md) · [Progress](docs/PROGRESS.md) · [Phase 1 plan](docs/plans/phase-1.md) · [Phases 2 to 4 plan](docs/plans/phases-2-4.md)
+- [Original spec](docs/SPEC.md) · [Progress](docs/PROGRESS.md) · [Rules for changes](CLAUDE.md) · [Automatic checks](docs/CHECKS.md)
 
 ## First time on your Windows PC
 
@@ -11,10 +11,10 @@ Install [Git](https://git-scm.com/download/win) and [Node.js 26 LTS](https://nod
 ```powershell
 git clone https://github.com/ShivDhage/workout-app
 cd workout-app
-npm install
+npm ci
 ```
 
-To get newer changes later, run `git pull` and `npm install` in that folder.
+To get newer changes later, run `git pull` and `npm ci` in that folder.
 
 ## Try it with Expo Go (quickest)
 
@@ -45,11 +45,15 @@ On Windows 11 22H2 or newer you can change that once:
    wsl --shutdown
    ```
 
-The computer has to stay on. Data in Expo Go is separate from data in the installed app below.
+The computer has to stay on. Data in Expo Go is separate from data in the installed app below, so keep the workouts you
+care about in the installed app. To move them, export a backup in one and restore it in the other.
+
+Each Expo Go version runs one Expo SDK. When the App Store version moves to SDK 59, planned for early January 2027, it
+stops opening this SDK 58 project. Export a backup before then, and turn off automatic updates for Expo Go.
 
 ### npm messages
 
-`deprecated` lines during `npm install` are notices about the tools' own dependencies, not errors. Do not run
+`deprecated` lines during `npm ci` are notices about the tools' own dependencies, not errors. Do not run
 `npm audit fix --force`: it swaps Expo for an old version. If `git pull` complains about `package-lock.json`, run
 `git restore package.json package-lock.json` and pull again.
 
@@ -100,10 +104,10 @@ The direct button needs a Meta (Facebook) App ID and the installed app. It is hi
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run phone` | Development server for Expo Go, through a tunnel (use this from WSL) |
-| `npm start` | Development server for Expo Go on the same Wi-Fi |
-| `npm test` | Unit, database and screen tests |
-| `npm run typecheck` / `npm run lint` | Checks |
-| `npm run library -- path/to/exercises.json` | Rebuild the bundled exercise library |
+| Command                                     | What it does                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| `npm run phone`                             | Development server for Expo Go, through a tunnel (use this from WSL) |
+| `npm start`                                 | Development server for Expo Go on the same Wi-Fi                     |
+| `npm test`                                  | Unit, database and screen tests                                      |
+| `npm run verify`                            | Every check that runs here: files, format, lint, types, tests        |
+| `npm run library -- path/to/exercises.json` | Rebuild the bundled exercise library                                 |

@@ -14,9 +14,7 @@
         "ITSAppUsesNonExemptEncryption": false
       },
       "entitlements": {
-        "com.apple.security.application-groups": [
-          "group.com.shivdhage.workout"
-        ]
+        "com.apple.security.application-groups": ["group.com.shivdhage.workout"]
       }
     },
     "android": {
@@ -65,13 +63,8 @@
       [
         "react-native-share",
         {
-          "ios": [
-            "instagram-stories",
-            "instagram"
-          ],
-          "android": [
-            "com.instagram.android"
-          ]
+          "ios": ["instagram-stories", "instagram"],
+          "android": ["com.instagram.android"]
         }
       ],
       [
@@ -129,9 +122,7 @@
         "react-native-ble-plx",
         {
           "isBackgroundEnabled": true,
-          "modes": [
-            "central"
-          ],
+          "modes": ["central"],
           "neverForLocation": true,
           "bluetoothAlwaysPermission": "Read your pulse from a heart-rate strap."
         }
@@ -149,9 +140,7 @@
       "typedRoutes": true,
       "reactCompiler": true,
       "inlineModules": {
-        "watchedDirectories": [
-          "app-intents"
-        ]
+        "watchedDirectories": ["app-intents"]
       }
     }
   }

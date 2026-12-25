@@ -1,6 +1,9 @@
 // Opens the real app, with its real routes and database code, for the screen tests. Only the phone itself is stood in
 // for: SQLite is Node's, and a few device features are mocked in jest.setup.js.
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ActionSheetIOS } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -11,7 +14,7 @@ import { seedLibrary, type Library } from '@/db/seed';
 import type { Db } from '@/db/types';
 import type { Exercise } from '@/domain/types';
 
-import { memoryDb } from './db';
+import { openDb } from './db';
 
 // The router's test helper fakes the clock, so waiting has to go around it.
 const realImmediate: typeof setImmediate = require('node:timers').setImmediate;
@@ -19,10 +22,25 @@ const realImmediate: typeof setImmediate = require('node:timers').setImmediate;
 /** The database the next app that is opened will use. */
 export let db: Db;
 
+// Filling the library takes a while, so it is done once per test file and copied from there.
+const dir = mkdtempSync(join(tmpdir(), 'workout-'));
+afterAll(() => rmSync(dir, { recursive: true }));
+let seeded: string | undefined;
+let copies = 0;
+
 export async function freshDb() {
-  db = memoryDb().db;
+  if (!seeded) {
+    const first = openDb();
+    await migrate(first.db);
+    await seedLibrary(first.db, library as Library);
+    seeded = join(dir, 'seeded.db');
+    first.sqlite.exec(`VACUUM INTO '${seeded}'`);
+    first.sqlite.close();
+  }
+  const copy = `${seeded}-${++copies}`;
+  copyFileSync(seeded, copy);
+  db = openDb(copy).db;
   await migrate(db);
-  await seedLibrary(db, library as Library);
   const all = await listExercises(db);
   return (name: string): Exercise => {
     const found = all.find((e) => e.name === name);

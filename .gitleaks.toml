@@ -1,0 +1,8 @@
+# Secret scan of every commit. The rest of what must stay out is checked by scripts/ci/check-files.mjs.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exercise names in the bundled library look like keys"
+targetRules = ["generic-api-key"]
+paths = ['''^src/data/library\.json$''']

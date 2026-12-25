@@ -23,6 +23,7 @@ type State =
 
 export default function ScanFoodScreen() {
   const today = useToday();
+  // eslint-disable-next-line local/no-clock-in-render -- the meal that fits the time this screen was opened
   const { date = today, slot = slotAt(new Date().getHours()) } = useLocalSearchParams<{
     date?: string;
     slot?: MealSlot;

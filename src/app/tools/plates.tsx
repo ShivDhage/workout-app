@@ -61,7 +61,10 @@ export default function PlatesScreen() {
   const { side, total } = platesFor(target, set);
   const save = (next: PlateSet) => {
     const { gym, gyms } = settings;
-    if (!gym) return patch('plates', { [unit]: next });
+    if (!gym) {
+      patch('plates', { [unit]: next });
+      return;
+    }
     setSetting(
       'gyms',
       JSON.stringify(gyms.map((g) => (g.id === gym.id ? { ...g, plates: { ...g.plates, [unit]: next } } : g))),

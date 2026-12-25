@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "engines": {
-    "node": ">=26"
+    "node": ">=26 <27"
   },
   "dependencies": {
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
@@ -70,6 +70,7 @@
     "@expo/ngrok": "^4.1.3",
     "@testing-library/react-native": "~14.1.1",
     "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
@@ -85,10 +86,16 @@
     "android": "expo start --go --android",
     "ios": "expo start --go --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
+    "library": "node scripts/build-library.mjs",
+    "format": "prettier --write .",
     "test": "jest",
-    "library": "node scripts/build-library.mjs"
+    "data:lock": "node scripts/data-lock.mjs",
+    "check:files": "node scripts/ci/check-files.mjs origin/main",
+    "check:commits": "node scripts/ci/check-commits.mjs origin/main",
+    "verify": "npm run check:files && npm run format:check && npm run lint && npm run typecheck && npm test && npm run check:commits",
+    "format:check": "prettier --check ."
   },
   "private": true,
   "jest": {
@@ -104,13 +111,34 @@
     "moduleNameMapper": {
       "^@/assets/(.*)$": "<rootDir>/assets/$1",
       "^@/(.*)$": "<rootDir>/src/$1"
-    }
+    },
+    "coverageThreshold": {
+      "./src/domain/": {
+        "lines": 92,
+        "branches": 75
+      },
+      "./src/db/": {
+        "lines": 92,
+        "branches": 75
+      }
+    },
+    "collectCoverageFrom": [
+      "src/domain/**/*.ts",
+      "src/db/**/*.ts"
+    ]
   },
   "overrides": {
     "css-select": "^7.0.0",
     "minimatch@>=7": "^11.0.22",
     "glob@>=9": "^15.0.10",
     "parse5@>=7": "^8.1.1",
-    "uuid@<11.1.1": "^11.1.1"
+    "uuid@<11.1.1": "^11.1.1",
+    "@bacons/xcode": {
+      "@expo/plist": "^0.10.3"
+    }
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "fsevents": false
   }
 }

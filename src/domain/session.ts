@@ -318,7 +318,7 @@ export function adjustRest(session: Session, seconds: number, now: Date = new Da
 export const restLeft = (session: Session, now: number) =>
   session.restEndsAt ? Math.max(0, Math.ceil((new Date(session.restEndsAt).getTime() - now) / 1000)) : 0;
 
-export function summary(session: Session) {
+export function summary(session: Session, now: number = Date.now()) {
   let sets = 0;
   let volumeKg = 0;
   let done = 0;
@@ -331,7 +331,7 @@ export function summary(session: Session) {
       volumeKg += (weightKg(s) + (e.bodyKg ?? 0)) * (s.reps ?? 0) * (e.plan?.eachSide && s.side === 'both' ? 2 : 1);
     }
   }
-  const end = session.endedAt ? new Date(session.endedAt).getTime() : Date.now();
+  const end = session.endedAt ? new Date(session.endedAt).getTime() : now;
   return {
     exercisesDone: done,
     exercisesTotal: session.exercises.length,

@@ -1,0 +1,117 @@
+# Every pull request has to pass "CI passed" before it can be merged into main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Files, secrets, commits, lint and types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Empty on main, where every commit has been checked in its pull request.
+      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          # The commits themselves, not GitHub's trial merge.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: No personal or unknown files
+        run: node scripts/ci/check-files.mjs ${BASE:+"$BASE"}
+      - name: No secrets in any commit
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tgz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/gitleaks.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --log-opts=HEAD --redact=100 --no-banner
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Commit author, message and size
+        if: github.event_name == 'pull_request'
+        run: node scripts/ci/check-commits.mjs "$BASE"
+      - name: Released migrations and exercise ids are unchanged
+        if: github.event_name == 'pull_request'
+        run: node scripts/data-lock.mjs --check "$BASE"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+
+  test:
+    # Dates broke more than once, so everything runs in the owner's zone and in one that is most of a day ahead.
+    name: Tests (${{ matrix.zone }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        zone: [America/New_York, Pacific/Auckland]
+    env:
+      TZ: ${{ matrix.zone }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --ci --coverage --coverageReporters=text-summary
+
+  build:
+    name: App builds, size and iPhone permissions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform ios --output-dir "$RUNNER_TEMP/ios"
+      - run: node scripts/ci/check-bundle.mjs "$RUNNER_TEMP/ios"
+      - run: npx expo export --platform android --output-dir "$RUNNER_TEMP/android"
+      - name: iPhone project and what the app may do
+        run: |
+          npx expo prebuild --platform ios --no-install
+          node scripts/ci/check-ios.mjs
+      # Not a blocker: it also fails when Expo publishes a patch, which has nothing to do with the change.
+      - run: npx --yes expo-doctor@1.21.9
+        continue-on-error: true
+
+  passed:
+    # The one check main requires. Without always(), a failed job would skip this one, and skipped counts as passed.
+    name: CI passed
+    if: always()
+    needs: [checks, test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done
