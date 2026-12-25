@@ -244,6 +244,7 @@ export const EASIER: Record<Limit, Record<string, string>> = {
     Barbell_Deadlift: 'Barbell_Hip_Thrust',
     Romanian_Deadlift: 'Lying_Leg_Curls',
     'custom:db-deadlift': 'Single_Leg_Glute_Bridge',
+    'custom:db-romanian-deadlift': 'Lying_Leg_Curls',
     Bent_Over_Barbell_Row: 'Seated_Cable_Rows',
     'Bent_Over_Two-Dumbbell_Row': 'One-Arm_Dumbbell_Row',
     Superman: 'Dead_Bug',

@@ -193,6 +193,11 @@ describe('workouts from a request', () => {
       expect(e.primaryMuscles.some((m) => request.avoid.includes(m))).toBe(false);
     }
   });
+  test('a neutral grip pull-up is offered only when there is something to hang from', () => {
+    const names = (text: string) => candidates(SEED_EXERCISES, readRequest(text), text).map((e) => e.name);
+    expect(names('back, bodyweight, pull-up bar')).toContain('Neutral grip pull-up');
+    expect(names('back, bodyweight')).not.toContain('Neutral grip pull-up');
+  });
   test('drops made-up and repeated answers', () => {
     const pool = SEED_EXERCISES.filter((e) => e.cues).slice(0, 3);
     const picks = checkPicks(

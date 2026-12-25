@@ -169,7 +169,7 @@ const strains = (e: Exercise, limit: Limit) =>
   (limit === 'lower back' && e.movementPattern === 'hinge' && e.equipment === 'barbell');
 
 const TEMPLATE_KEYS = new Set(TEMPLATES.flatMap((t) => t.lines.map((l) => l.replace(/^\+ /, '').split(' ')[0])));
-const NEEDS_BAR = new Set(['Pullups', 'Chin-Up', 'Hanging_Leg_Raise']);
+const NEEDS_BAR = new Set(['Pullups', 'Chin-Up', 'custom:neutral-grip-pull-up', 'Hanging_Leg_Raise']);
 
 /** Well-known exercises that fit the limits, plus your own. */
 export function candidates(all: Exercise[], request: Request, text = ''): Exercise[] {

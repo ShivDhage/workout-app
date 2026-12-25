@@ -270,7 +270,8 @@
         "Out as you pull, in as you lower.",
         "Swinging or shrugging at the top."
       ],
-      "name": "Chin-up"
+      "name": "Chin-up",
+      "aliases": ["Reverse grip pull-up"]
     },
     "Wide-Grip_Lat_Pulldown": {
       "cues": [
@@ -416,6 +417,45 @@
         "Swinging for momentum."
       ]
     },
+    "Dumbbell_Incline_Row": {
+      "aliases": ["Chest-supported row", "Chest-supported DB row"]
+    },
+    "Leverage_Deadlift": {
+      "aliases": ["Ground base machine deadlift", "Machine deadlift"]
+    },
+    "Standing_Dumbbell_Triceps_Extension": {
+      "aliases": ["Overhead triceps extension", "DB overhead triceps extension"]
+    },
+    "Standing_Overhead_Barbell_Triceps_Extension": {
+      "aliases": ["Barbell overhead triceps extension"]
+    },
+    "custom:neutral-grip-pull-up": {
+      "aliases": ["Parallel grip pull-up", "Hammer grip pull-up"],
+      "cues": [
+        "Hang from the parallel handles with your palms facing each other and your shoulders pulled down.",
+        "Drive your elbows toward your ribs until your chin passes your hands, then lower to straight arms.",
+        "Out as you pull, in as you lower.",
+        "Swinging your legs or stopping short of the bottom."
+      ]
+    },
+    "custom:db-romanian-deadlift": {
+      "aliases": ["Dumbbell Romanian deadlift", "Dumbbell RDL"],
+      "cues": [
+        "Stand tall with the bells against your thighs and a soft bend in your knees.",
+        "Slide the bells down your legs as your hips go back, stop when your hamstrings are tight, then stand up.",
+        "In as you hinge, out as you stand.",
+        "Rounding your back or reaching for the floor."
+      ]
+    },
+    "custom:half-kneeling-landmine-press": {
+      "aliases": ["Half-kneeling single-arm landmine press"],
+      "cues": [
+        "Wedge one end of the bar in a corner or landmine. Kneel on the pressing side and hold the other end at that shoulder.",
+        "Press up and forward until your arm is straight, then lower to your shoulder. Finish one side, then switch.",
+        "Out as you press, in as you lower.",
+        "Arching your lower back or twisting toward the bar."
+      ]
+    },
     "custom:db-deadlift": {
       "aliases": ["Dumbbell deadlift"],
       "cues": [
@@ -437,6 +477,48 @@
       "primaryMuscles": ["glutes", "hamstrings"],
       "secondaryMuscles": ["lower back", "quadriceps", "traps"],
       "instructions": ["Hinge to the bells, keep a flat back, and stand up tall."],
+      "images": []
+    },
+    {
+      "id": "custom:neutral-grip-pull-up",
+      "name": "Neutral grip pull-up",
+      "force": "pull",
+      "category": "strength",
+      "equipment": "body only",
+      "mechanic": "compound",
+      "primaryMuscles": ["lats"],
+      "secondaryMuscles": ["biceps", "middle back", "forearms"],
+      "instructions": [
+        "Hang from parallel handles with your palms facing each other, pull until your chin passes your hands, and lower under control."
+      ],
+      "images": []
+    },
+    {
+      "id": "custom:db-romanian-deadlift",
+      "name": "DB Romanian deadlift",
+      "force": "pull",
+      "category": "strength",
+      "equipment": "dumbbell",
+      "mechanic": "compound",
+      "primaryMuscles": ["hamstrings"],
+      "secondaryMuscles": ["glutes", "lower back"],
+      "instructions": [
+        "Hold a dumbbell in each hand, push your hips back with a flat back until your hamstrings are tight, and stand up tall."
+      ],
+      "images": []
+    },
+    {
+      "id": "custom:half-kneeling-landmine-press",
+      "name": "Half-kneeling landmine press",
+      "force": "push",
+      "category": "strength",
+      "equipment": "barbell",
+      "mechanic": "compound",
+      "primaryMuscles": ["shoulders"],
+      "secondaryMuscles": ["chest", "triceps", "abdominals"],
+      "instructions": [
+        "Kneel on one knee and press the free end of an anchored barbell up and forward with the arm on that side."
+      ],
       "images": []
     }
   ]

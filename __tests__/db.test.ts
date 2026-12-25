@@ -13,6 +13,7 @@ import { setWeekday } from '@/domain/schedule';
 import { listWorkouts, saveWorkout, setWorkoutDeleted } from '@/db/workouts';
 import { groupWithNext, removeExercise, updateItem } from '@/domain/builder';
 import { estimateMinutes } from '@/domain/estimate';
+import { matchExercise } from '@/domain/import';
 import { sampleWorkout } from '@/domain/sample';
 import { summariseSets } from '@/domain/summary';
 
@@ -322,4 +323,42 @@ test('a workout that was thrown away, and a set that was removed, count for noth
   expect((await lastSets(db, slotsOf(plan))).get(planned.id)?.sets.map((s) => s.weight)).toEqual([50]);
   // 50 lb is 22.68 kg, and Epley gives 22.68 * (1 + 5 / 30).
   expect(await bestOneRepMax(db, press.id)).toBeCloseTo(26.46, 1);
+});
+
+test('a library update that brings the name of your own exercise leaves yours and its history alone', async () => {
+  const { db } = memoryDb();
+  await migrate(db);
+  const added = ['custom:neutral-grip-pull-up', 'custom:db-romanian-deadlift', 'custom:half-kneeling-landmine-press'];
+  const { exercises } = library as Library;
+  const before = { version: 'before', exercises: exercises.filter((e) => !added.includes(e.key)) };
+  expect(before.exercises).toHaveLength(exercises.length - 3);
+  await seedLibrary(db, before);
+  const [any] = await listExercises(db);
+  const mine = { ...any, id: 'own-1', name: 'Half-kneeling landmine press', isCustom: true, sourceId: null };
+  await saveExercise(db, mine);
+  const plan = workout('Invented day', [item(mine, 3, [6, 9])]);
+  await saveWorkout(db, plan);
+  await saveSession(db, finished(plan, '2026-03-02', [[mine, [loggedSet(35, 9), loggedSet(40, 6)]]]));
+  const read = async () => ({
+    mine: (await listExercises(db)).find((e) => e.id === 'own-1'),
+    workouts: await listWorkouts(db),
+    sessions: await listSessions(db),
+  });
+  const kept = await read();
+  expect(kept.mine).toBeTruthy();
+  expect(kept.sessions[0].exercises[0].sets).toHaveLength(2);
+  const backup = await exportBackup(db);
+
+  await seedLibrary(db, library as Library);
+  expect(await read()).toEqual(kept);
+
+  // The app fills the library in again after a restore.
+  await restoreBackup(db, backup);
+  await seedLibrary(db, library as Library);
+  expect(await read()).toEqual(kept);
+
+  // Importing the same name again carries on with yours.
+  expect(matchExercise('Half-kneeling landmine press', await listExercises(db)).exercise?.id).toBe('own-1');
+  const named = (await listExercises(db)).filter((e) => e.name === 'Half-kneeling landmine press');
+  expect(named.map((e) => e.isCustom).sort()).toEqual([false, true]);
 });

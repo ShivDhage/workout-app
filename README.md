@@ -57,7 +57,7 @@ server and no ads.
   program. Give each one its days, with A and B weeks if you alternate.
 - ✅ **Log in a tap:** one large set at a time, with last time's numbers, a suggested weight and a rest timer. Each set is
   saved the moment you tap it.
-- 💪 **Learn the moves:** 898 exercises with their target muscles, almost all with written instructions.
+- 💪 **Learn the moves:** 901 exercises with their target muscles, almost all with written instructions.
 - 📈 **See progress:** records, streaks, weekly volume, muscle balance, body measurements and photos.
 - 🏃 **Track more than lifting:** cardio, meals and water, and a daily readiness check-in.
 - 🎨 **Share it:** turn a workout into an image for an Instagram story.
@@ -153,6 +153,6 @@ where iOS supports it; otherwise Apple's servers may do it.
 ## 🙏 Credits
 
 Exercises and photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense; the photos'
-copyright is unconfirmed, so the app loads them for personal use and this repository does not contain them). Foods come
+copyright is unconfirmed, so the app loads them for personal use and this repository does not contain them), plus a few added by hand. Foods come
 from USDA FoodData Central, by way of [tempo-food-db](https://www.npmjs.com/package/tempo-food-db), and online food search and barcodes from [Open Food Facts](https://world.openfoodfacts.org) (Open Database License).
 The body map is [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) (MIT).

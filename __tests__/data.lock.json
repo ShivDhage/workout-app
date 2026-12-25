@@ -1265,6 +1265,12 @@
     "Zercher_Squats": ["5cc70e92-b166-5178-9d35-f95de1bbec05", "a6935acf-062e-5e74-82b6-f40a7d72e117"],
     "Zottman_Curl": ["e479f38d-b447-5264-af22-e1e4ab966c22", "6fd46a99-6cad-581b-b749-05b3f6e19897"],
     "Zottman_Preacher_Curl": ["bafe97a0-366e-5eb1-b9b4-8c07a4bf82ed", "7c7bcf05-0ed4-5041-9f8a-66a52535ec65"],
-    "custom:db-deadlift": ["40cf9c49-1a5b-58bf-b8ca-6222667ffbac", "9afc1e9e-e357-5d3c-8085-0e0e97f82508"]
+    "custom:db-deadlift": ["40cf9c49-1a5b-58bf-b8ca-6222667ffbac", "9afc1e9e-e357-5d3c-8085-0e0e97f82508"],
+    "custom:neutral-grip-pull-up": ["4cb48b74-d0d7-5682-af65-f51411fa1db6", "c90d9097-8a57-558a-ad6f-b9b2b7d41774"],
+    "custom:db-romanian-deadlift": ["3774857b-d7d0-5fac-a7cb-61343f1e45b0", "089f62a5-b621-546b-bc11-845b6213d076"],
+    "custom:half-kneeling-landmine-press": [
+      "3f675cee-adb9-5111-83ad-ff4cf3ec9733",
+      "d0b0fb7c-4c8a-5835-94bd-0c44f19eb100"
+    ]
   }
 }

@@ -90,6 +90,31 @@ describe('matchExercise', () => {
     expect(matchExercise('Zorbing flips', all).kind).toBe('none');
   });
 
+  it.each([
+    ['Chest-supported row', 'Dumbbell Incline Row'],
+    ['Ground base machine deadlift', 'Leverage Deadlift'],
+    ['Overhead triceps extension', 'Standing Dumbbell Triceps Extension'],
+    ['Neutral grip pull-ups', 'Neutral grip pull-up'],
+    ['DB Romanian deadlift', 'DB Romanian deadlift'],
+    ['Dumbbell RDL', 'DB Romanian deadlift'],
+    ['Half-kneeling landmine press', 'Half-kneeling landmine press'],
+  ])('knows "%s"', (typed, name) => {
+    const match = matchExercise(typed, all);
+    expect([match.kind, match.exercise?.name]).toEqual(['exact', name]);
+  });
+
+  it('leaves the neighbours of those names alone', () => {
+    const find = (name: string) => matchExercise(name, all).exercise?.name;
+    expect(find('Romanian deadlift')).toBe('Romanian deadlift');
+    expect(find('RDL')).toBe('Romanian deadlift');
+    expect(find('DB deadlift')).toBe('DB deadlift');
+    expect(find('Pull-up')).toBe('Pull-up');
+    expect(find('Reverse grip pull-up')).toBe('Chin-up');
+    expect(find('Seated barbell overhead triceps extension')).toBe('Standing Overhead Barbell Triceps Extension');
+    expect(find('Cable rope overhead triceps extension')).toBe('Cable Rope Overhead Triceps Extension');
+    expect(find('Kettlebell overhead triceps extension')).toBe('Kettlebell Overhead Triceps Extension');
+  });
+
   it('prefers your own exercise to a library one that matches as well', () => {
     // The plural sorts after the library's "Goblet squat", so the name must not decide.
     const mine = customExercise({ name: 'Goblet squats', sets: [] }, newId);
