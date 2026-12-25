@@ -65,6 +65,10 @@ jobs:
       fail-fast: false
       matrix:
         zone: [America/New_York, Pacific/Auckland]
+    # For the badges. Each run fills in its own line and leaves the other empty.
+    outputs:
+      New_York: ${{ steps.numbers.outputs.New_York }}
+      Auckland: ${{ steps.numbers.outputs.Auckland }}
     env:
       TZ: ${{ matrix.zone }}
     steps:
@@ -76,7 +80,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test -- --ci --coverage --coverageReporters=text-summary
+      - run: >-
+          npm test -- --ci --json --outputFile="$RUNNER_TEMP/tests.json"
+          --coverage --coverageReporters=text-summary --coverageReporters=json-summary
+      - name: Numbers for the badges
+        id: numbers
+        if: always()
+        run: |
+          numbers=$(node scripts/ci/badges.mjs read "$RUNNER_TEMP/tests.json" coverage/coverage-summary.json)
+          echo "${TZ#*/}=$numbers" | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: App builds, size and iPhone permissions
@@ -115,3 +127,41 @@ jobs:
         run: |
           echo "$RESULTS"
           for result in $RESULTS; do test "$result" = success; done
+
+  badges:
+    # Puts the numbers from main on the `badges` branch, where the README's badges read them. It holds nothing else, and
+    # main refuses this job like any other push. Only this job can write, and it runs no installed packages.
+    name: Update the README badges
+    if: github.event_name == 'push' && always()
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          RUNS: |
+            ${{ needs.test.outputs.New_York || 'null' }}
+            ${{ needs.test.outputs.Auckland || 'null' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          url="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+          main=$(git ls-remote "$url" refs/heads/main | cut -f1)
+          if [ "$main" != "$GITHUB_SHA" ]; then echo "main has moved on; its own run writes the numbers."; exit 0; fi
+          out="$RUNNER_TEMP/badges"
+          if ! git clone -q --depth 1 --branch badges "$url" "$out"; then
+            git init -q -b badges "$out"
+            git -C "$out" remote add origin "$url"
+          fi
+          node scripts/ci/badges.mjs write "$out"
+          cd "$out"
+          git add tests.json coverage.json
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "chore: update badge numbers for ${GITHUB_SHA:0:7}"
+          git push -q origin badges
