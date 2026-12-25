@@ -89,6 +89,18 @@ describe('matchExercise', () => {
     expect(close.exercise?.name.toLowerCase()).toContain('lateral raise');
     expect(matchExercise('Zorbing flips', all).kind).toBe('none');
   });
+
+  it('prefers your own exercise to a library one that matches as well', () => {
+    // The plural sorts after the library's "Goblet squat", so the name must not decide.
+    const mine = customExercise({ name: 'Goblet squats', sets: [] }, newId);
+    expect(matchExercise('Goblet squats', [...all, mine]).exercise?.id).toBe(mine.id);
+  });
+
+  it('prefers your own exercise to one the library has under an everyday name', () => {
+    const mine = customExercise({ name: 'Treadmill', sets: [] }, newId);
+    expect(matchExercise('Treadmill', [...all, mine]).exercise?.id).toBe(mine.id);
+    expect(matchExercise('Treadmill', all).exercise?.name).toBe('Running, Treadmill');
+  });
 });
 
 describe('buildWorkout', () => {
